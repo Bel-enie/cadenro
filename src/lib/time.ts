@@ -35,3 +35,8 @@ export function watToUtc(localDate: string, hhmm: string): Date {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(localDate) || !/^\d{2}:\d{2}$/.test(hhmm)) throw new RangeError("expected YYYY-MM-DD and HH:MM");
   return new Date(`${localDate}T${hhmm}:00+01:00`);
 }
+
+/** The current time for a server render. Server components render once per request, so this is the request's clock. */
+export function requestTime(): number {
+  return Date.now();
+}

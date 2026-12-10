@@ -1,5 +1,5 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual, type ScryptOptions } from "node:crypto";
-import { one, q, type Tx } from "./db";
+import { isUniqueViolation, one, q, withTx, type Tx } from "./db";
 import { DomainError } from "./errors";
 
 /**
@@ -87,14 +87,66 @@ export async function registerUser(input: { email: string; password: string; dis
 }
 
 export async function authenticate(email: string, password: string): Promise<string | null> {
-  const row = await one<{ id: string; password_hash: string; status: string }>(
+  const row = await one<{ id: string; password_hash: string | null; status: string }>(
     "select id, password_hash, status from users where lower(email) = lower($1)",
     [email.trim()],
   );
-  // Always run the hash comparison to keep timing similar for unknown emails.
+  // Always run the hash comparison to keep timing similar for unknown emails. Accounts created through Google have
+  // no password (null hash) and fall through to the dummy hash, so they can never be opened with a password.
   const ok = await verifyPassword(password, row?.password_hash ?? "scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAA");
   if (!row || !ok || row.status !== "ACTIVE") return null;
   return row.id;
+}
+
+// ---------------------------------------------------------------------------
+// Sign in with Google
+// ---------------------------------------------------------------------------
+export type GoogleAccountResult =
+  | { ok: true; userId: string; created: boolean }
+  | { ok: false; reason: "exists" | "disabled" };
+
+/**
+ * Resolves a checked Google profile to a Cadenro account, keyed on Google's stable `sub`.
+ *
+ * - A known `sub` signs into its account (unless the account is disabled).
+ * - An unknown `sub` whose email no Cadenro account uses gets a new password-less account.
+ * - An unknown `sub` whose email already belongs to a Cadenro account is refused, not linked. Cadenro does not
+ *   verify email ownership at password sign-up, so auto-linking would let someone who pre-registered a victim's
+ *   address with a password keep access to the account the victim then uses through Google.
+ *
+ * Concurrent first sign-ins for the same Google account converge on one user (unique keys + retry).
+ */
+export async function findOrCreateGoogleUser(p: { sub: string; email: string; name: string }): Promise<GoogleAccountResult> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await withTx<GoogleAccountResult>(async (tx) => {
+        const linked = await one<{ user_id: string; status: string }>(
+          `select i.user_id, u.status from user_identities i join users u on u.id = i.user_id
+            where i.provider = 'google' and i.subject = $1`,
+          [p.sub],
+          tx,
+        );
+        if (linked) {
+          if (linked.status !== "ACTIVE") return { ok: false, reason: "disabled" };
+          await q("update user_identities set last_used_at = now(), email = $2 where provider = 'google' and subject = $1", [p.sub, p.email], tx);
+          return { ok: true, userId: linked.user_id, created: false };
+        }
+        const taken = await one<{ id: string }>("select id from users where lower(email) = lower($1)", [p.email], tx);
+        if (taken) return { ok: false, reason: "exists" };
+        const user = await one<{ id: string }>(
+          "insert into users (email, password_hash, display_name) values ($1, null, $2) returning id",
+          [p.email, p.name],
+          tx,
+        );
+        await q("insert into user_identities (provider, subject, user_id, email) values ('google', $1, $2, $3)", [p.sub, user!.id, p.email], tx);
+        return { ok: true, userId: user!.id, created: true };
+      });
+    } catch (err) {
+      // Another request created the same account first; the next pass finds it.
+      if (isUniqueViolation(err) && attempt < 2) continue;
+      throw err;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

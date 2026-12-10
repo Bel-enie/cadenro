@@ -47,6 +47,9 @@ const schema = z.object({
   ENABLE_AI: flag,
   ENABLE_FORECAST: flag,
   GEMINI_API_KEY: z.string().optional(),
+  // Sign in with Google (OpenID Connect, server-side code flow). Off unless both are set.
+  GOOGLE_CLIENT_ID: optionalText,
+  GOOGLE_CLIENT_SECRET: optionalText,
 });
 
 export type AppConfig = z.infer<typeof schema>;
@@ -139,6 +142,22 @@ export function withPlatformDefaults(env: Record<string, string | undefined>): R
     if (!out.JOB_AUTH_SECRET) out.JOB_AUTH_SECRET = deriveSecret("job-auth", out.DATABASE_URL);
   }
   return out;
+}
+
+/**
+ * Why Google sign-in is off, or null when it is configured. An optional sign-in method never stops the app from
+ * booting: a half-set or malformed client simply leaves the button disabled (and the reason on /admin/system).
+ */
+export function googleConfigProblem(c: AppConfig = config()): string | null {
+  if (!c.GOOGLE_CLIENT_ID && !c.GOOGLE_CLIENT_SECRET) return "GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are not set.";
+  if (!c.GOOGLE_CLIENT_ID || !c.GOOGLE_CLIENT_SECRET) return "Only one of GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET is set; both are needed.";
+  if (!/^[A-Za-z0-9._-]+\.apps\.googleusercontent\.com$/.test(c.GOOGLE_CLIENT_ID)) return "GOOGLE_CLIENT_ID does not look like a Google OAuth client ID (…apps.googleusercontent.com).";
+  return null;
+}
+
+/** Google sign-in is offered only when the deployment has a well-formed OAuth client configured. */
+export function googleSignInEnabled(c: AppConfig = config()): boolean {
+  return googleConfigProblem(c) === null;
 }
 
 export function config(): AppConfig {

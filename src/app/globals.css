@@ -33,14 +33,67 @@
   --radius-card: 18px;
   --radius-showcase: 28px;
 
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans:
+    var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    Roboto, sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
 
-  --shadow-card: 0 1px 2px rgb(43 26 16 / 0.05), 0 10px 28px -14px rgb(43 26 16 / 0.18);
-  --shadow-showcase: 0 2px 4px rgb(43 26 16 / 0.06), 0 28px 56px -28px rgb(43 26 16 / 0.35);
+  --shadow-card:
+    0 1px 2px rgb(43 26 16 / 0.05), 0 10px 28px -14px rgb(43 26 16 / 0.18);
+  --shadow-showcase:
+    0 2px 4px rgb(43 26 16 / 0.06), 0 28px 56px -28px rgb(43 26 16 / 0.35);
 
+  /* Motion system. Durations: control feedback 140ms, menus/tabs/drawers 240ms, larger entrances 320ms.
+     Easing: "out-soft" for things arriving, "in-out-soft" for things moving between two places.
+     Everything animates opacity/transform only; prefers-reduced-motion collapses it (see the bottom). */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+
+  --animate-enter: enter 320ms var(--ease-out-soft) backwards;
+  --animate-enter-fast: enter 220ms var(--ease-out-soft) backwards;
+  --animate-pop: pop 240ms var(--ease-out-soft) backwards;
+  --animate-bump: bump 320ms var(--ease-out-soft);
+  --animate-arrive: arrive 1800ms ease-out 1;
   --animate-fade-up: fade-up 220ms ease-out both;
+  @keyframes enter {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes bump {
+    0% {
+      transform: scale(1);
+    }
+    40% {
+      transform: scale(1.22);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+  /* A newly arrived item settles from a warm tint to its normal surface once; no flashing, no loop. */
+  @keyframes arrive {
+    from {
+      background-color: var(--color-accent-soft);
+    }
+  }
   @keyframes fade-up {
     from {
       opacity: 0;
@@ -69,6 +122,9 @@
 
 :root {
   color-scheme: light;
+  --motion-fast: 140ms;
+  --motion-base: 240ms;
+  --motion-slow: 320ms;
 }
 
 html {
@@ -80,12 +136,15 @@ body {
   font-feature-settings: "tnum", "cv11";
 }
 
-/* Headings use the display serif for a menu-board feel; body copy stays in the sans. */
-h1,
-h2,
+/* Headings use the display serif for a menu-board feel; body copy stays in the sans. A heading that asks for
+   `font-sans` keeps it (this rule is unlayered, so it would otherwise beat the utility). */
+h1:not(.font-sans),
+h2:not(.font-sans),
 .font-display {
   font-family: var(--font-display);
-  font-variation-settings: "SOFT" 40, "opsz" 72;
+  font-variation-settings:
+    "SOFT" 40,
+    "opsz" 72;
   letter-spacing: -0.015em;
 }
 
@@ -101,7 +160,10 @@ h2,
 
 /* Subtle paper grain for hero and dark sections. Pure CSS, no assets. */
 .grain {
-  background-image: radial-gradient(rgb(43 26 16 / 0.045) 0.6px, transparent 0.6px);
+  background-image: radial-gradient(
+    rgb(43 26 16 / 0.045) 0.6px,
+    transparent 0.6px
+  );
   background-size: 7px 7px;
 }
 
@@ -109,12 +171,95 @@ h2,
   html {
     scroll-behavior: auto;
   }
+  [data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+  .lift:hover,
+  .lift:active {
+    transform: none;
+  }
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* One-time section reveal (see components/motion.tsx). Content is only hidden after hydration and only
+   when it starts below the fold, so nothing above the fold waits on script. */
+[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(14px);
+}
+[data-reveal="shown"] {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--motion-slow) var(--ease-out-soft),
+    transform var(--motion-slow) var(--ease-out-soft);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* Hero sequencing: headline, copy, then actions, 60ms apart. Starts visible-but-shifted for 320ms at most. */
+.enter-seq > * {
+  animation: var(--animate-enter);
+}
+.enter-seq > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.enter-seq > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.enter-seq > *:nth-child(4) {
+  animation-delay: 180ms;
+}
+.enter-seq > *:nth-child(n + 5) {
+  animation-delay: 240ms;
+}
+
+/* An item that arrived or changed column since the last refresh: short rise plus a warm tint that settles. */
+.arrived {
+  animation:
+    enter 220ms var(--ease-out-soft) backwards,
+    arrive 1800ms ease-out 1;
+}
+
+/* Clickable cards lift slightly; static cards never do. */
+.lift {
+  transition:
+    transform var(--motion-base) var(--ease-out-soft),
+    box-shadow var(--motion-base) var(--ease-out-soft),
+    border-color var(--motion-fast) ease;
+}
+@media (hover: hover) {
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-showcase);
+  }
+}
+.lift:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Logo hover: the ring turns a few degrees toward the handover dot, which grows slightly. Stable otherwise. */
+.logo-mark .logo-ring,
+.logo-mark .logo-dot {
+  transform-box: view-box;
+  transform-origin: 24px 24px;
+  transition: transform var(--motion-slow) var(--ease-out-soft);
+}
+.logo-mark .logo-dot {
+  transform-origin: 39.5px 24px;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .logo-link:hover .logo-ring {
+    transform: rotate(-14deg);
+  }
+  .logo-link:hover .logo-dot {
+    transform: scale(1.15);
   }
 }
 
@@ -131,47 +276,271 @@ h2,
   border: 0;
 }
 
-/* Ecosystem marquee. One track holds the entries twice and slides by exactly half its width, so the
-   loop never jumps; each item carries its own right margin instead of a flex gap to keep both halves
-   identical in width. Hover or keyboard focus pauses it; reduced motion turns it into a static wrap. */
+/* Logo marquee (components/marketing/marquee-shell.tsx). One track holds the entries twice and slides by
+   exactly half its width, so the loop never jumps; each item carries its own right margin instead of a flex
+   gap so both halves are identical. Hover, keyboard focus, the Pause button and being off-screen pause it;
+   reduced motion turns it into a static wrapped row. Marks are monochrome until hovered. */
 .marquee {
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 12%,
+    #000 88%,
+    transparent
+  );
 }
 .marquee-track {
   display: flex;
   width: max-content;
-  animation: marquee 40s linear infinite;
+  animation: marquee var(--marquee-seconds, 46s) linear infinite;
+}
+.marquee[data-reverse] .marquee-track {
+  animation-direction: reverse;
 }
 .marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track {
+.marquee:focus-within .marquee-track,
+.marquee[data-paused] .marquee-track,
+.marquee[data-offscreen] .marquee-track {
   animation-play-state: paused;
 }
 .marquee-item {
   display: inline-flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
-  margin-right: 0.75rem;
-  padding: 0.7rem 1.1rem;
-  font-size: 0.9rem;
+  gap: 0.85rem;
+  margin-right: 4.5rem;
+  padding: 0.25rem 0;
+  font-size: 1rem;
   font-weight: 500;
   white-space: nowrap;
+  color: var(--color-muted);
   filter: grayscale(1);
   opacity: 0.8;
-  transition: filter 200ms ease, opacity 200ms ease, color 200ms ease;
+  transition:
+    filter var(--motion-base) ease,
+    opacity var(--motion-base) ease,
+    color var(--motion-base) ease;
 }
 .marquee-item:hover {
   filter: none;
   opacity: 1;
+  color: var(--color-ink);
+}
+.marquee-logo {
+  display: grid;
+  height: 2.75rem;
+  place-items: center;
+  color: #8a7a6d;
+}
+.marquee-item:hover .marquee-logo {
+  color: var(--color-ink);
+}
+/* An organisation without a supplied logo file is shown by its name alone, set large. */
+.marquee-wordmark {
+  display: grid;
+  height: 2.75rem;
+  place-items: center;
+  font-size: 1.375rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #8a7a6d;
+}
+.marquee-item:hover .marquee-wordmark {
+  color: var(--color-ink);
 }
 @keyframes marquee {
-  from { transform: translateX(0); }
-  to { transform: translateX(-50%); }
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .marquee { -webkit-mask-image: none; mask-image: none; }
-  .marquee-track { animation: none; width: auto; flex-wrap: wrap; justify-content: center; row-gap: 0.75rem; }
-  .marquee-track > [aria-hidden="true"] { display: none; }
-  .marquee-item { filter: none; opacity: 1; }
+  .marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .marquee-track {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0.5rem;
+  }
+  .marquee-track > [aria-hidden="true"] {
+    display: none;
+  }
+  .marquee-item {
+    filter: none;
+    opacity: 1;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Brand film (homepage hero). Ambient loops are slow and small; the mark assembles once on load. Everything pauses
+   off screen ([data-offscreen] from FilmViewport) and stops under reduced motion, leaving the finished frame.
+   --------------------------------------------------------------------------------------------------------------- */
+.film-glow {
+  background: linear-gradient(115deg, var(--color-primary), var(--color-accent), var(--color-primary-dark), var(--color-accent));
+  background-size: 300% 300%;
+  animation: film-glow 10s ease-in-out infinite alternate;
+}
+@keyframes film-glow {
+  from { background-position: 0% 50%; }
+  to { background-position: 100% 50%; }
+}
+/* One 10 s loop: scene A (stall + mark) 0–3.8 s, dissolve, scene B (phone) 4.6–8.8 s, dissolve back. */
+.film-a { animation: film-a 10s ease-in-out infinite; }
+@keyframes film-a {
+  0%, 38% { opacity: 1; }
+  46%, 88% { opacity: 0; }
+  96%, 100% { opacity: 1; }
+}
+.film-b { opacity: 0; animation: film-b 10s ease-in-out infinite; }
+@keyframes film-b {
+  0%, 38% { opacity: 0; }
+  46%, 88% { opacity: 1; }
+  96%, 100% { opacity: 0; }
+}
+.film-scene {
+  transform-box: view-box;
+  transform-origin: 640px 470px;
+  animation: film-push 10s ease-in-out infinite;
+}
+@keyframes film-push {
+  0% { transform: scale(1); }
+  46% { transform: scale(1.08) translate(-10px, -4px); }
+  47%, 100% { transform: scale(1); }
+}
+.film-phone {
+  transform-box: view-box;
+  transform-origin: 640px 400px;
+  animation: film-phone 10s ease-in-out infinite;
+}
+@keyframes film-phone {
+  0%, 38% { transform: translateY(60px) rotate(-6deg) scale(0.94); }
+  52% { transform: translateY(0) rotate(-2deg) scale(1); }
+  88%, 100% { transform: translateY(-14px) rotate(1.5deg) scale(1.02); }
+}
+.film-screen-order { animation: film-screen-order 10s linear infinite; }
+@keyframes film-screen-order {
+  0%, 67% { opacity: 1; }
+  70%, 97% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.film-screen-ready { opacity: 0; animation: film-screen-ready 10s linear infinite; }
+@keyframes film-screen-ready {
+  0%, 67% { opacity: 0; }
+  70%, 96% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.film-chip-bg { animation: film-chip-bg 10s linear infinite; }
+@keyframes film-chip-bg {
+  0%, 54% { fill: #fffaf0; stroke: #ecdfca; }
+  56%, 100% { fill: #c8441c; stroke: #c8441c; }
+}
+.film-chip-text { animation: film-chip-text 10s linear infinite; }
+@keyframes film-chip-text {
+  0%, 54% { fill: #2b1a10; }
+  56%, 100% { fill: #fffaf0; }
+}
+.film-press {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: film-press 10s ease-in-out infinite;
+}
+@keyframes film-press {
+  0%, 61% { transform: none; }
+  63% { transform: scale(0.94); }
+  65%, 100% { transform: none; }
+}
+.film-float { animation: film-float 10s ease-in-out infinite; }
+@keyframes film-float {
+  0%, 40% { transform: translate(var(--x0), var(--y0)) rotate(var(--r0)); }
+  92%, 100% { transform: translate(var(--x1), var(--y1)) rotate(var(--r1)); }
+}
+.film-toast { opacity: 0; animation: film-toast 10s ease-out infinite; }
+@keyframes film-toast {
+  0%, 71% { opacity: 0; transform: translateX(40px); }
+  75%, 87% { opacity: 1; transform: none; }
+  91%, 100% { opacity: 0; transform: none; }
+}
+.film-sun { animation: film-sun 7s ease-in-out infinite alternate; }
+@keyframes film-sun {
+  from { opacity: 0.82; }
+  to { opacity: 1; }
+}
+.film-rays { animation: film-sun 9s ease-in-out infinite alternate-reverse; }
+.film-sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: film-sway 6s ease-in-out infinite alternate;
+}
+@keyframes film-sway {
+  from { transform: rotate(-2deg); }
+  to { transform: rotate(2deg); }
+}
+.film-steam {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: film-steam 5.1s ease-in infinite;
+}
+@keyframes film-steam {
+  0% { opacity: 0; transform: translateY(14px) scaleX(0.8); }
+  30% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-64px) scaleX(1.3); }
+}
+.film-mote {
+  opacity: 0;
+  animation: film-mote var(--d, 12s) linear var(--delay, 0s) infinite;
+}
+@keyframes film-mote {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15% { opacity: 0.9; }
+  85% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(var(--dx, 16px), -130px); }
+}
+/* The mark re-assembles at the start of every loop: demand, preparation, collection, then the handover dot. */
+.film-stage,
+.film-word {
+  animation: film-in 10s var(--ease-out-soft) var(--at, 0s) infinite both;
+}
+@keyframes film-in {
+  0% { opacity: 0; transform: translateY(5px); }
+  5%, 40% { opacity: 1; transform: none; }
+  46%, 100% { opacity: 0; transform: none; }
+}
+.film-dot {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: film-drop 10s var(--ease-out-soft) var(--at, 0s) infinite both;
+}
+@keyframes film-drop {
+  0% { opacity: 0; transform: translateY(-16px) scale(0.5); }
+  4% { opacity: 1; transform: translateY(1.5px) scale(1.12); }
+  6.5%, 40% { opacity: 1; transform: none; }
+  46%, 100% { opacity: 0; transform: none; }
+}
+[data-offscreen] .brand-film *,
+[data-offscreen] .film-glow {
+  animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-film *,
+  .film-glow {
+    animation: none !important;
+  }
+  .film-b { display: none; }
+  .film-steam { opacity: 0.6; }
+  .film-mote { opacity: 0.5; }
 }

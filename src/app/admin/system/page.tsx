@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { resetDemoAction, runJobsAction } from "@/app/admin/actions";
 import { Flash } from "@/components/flash";
 import { Button, Card, DemoLabel, inputClass, Notice, PageHeader } from "@/components/ui";
-import { config } from "@/lib/config";
+import { config, googleConfigProblem } from "@/lib/config";
+import { googleRedirectUri } from "@/lib/google-oauth";
 import { isSampleEnvironment } from "@/modules/demo/seed";
 import { requireContext } from "@/lib/session";
 
@@ -48,6 +49,10 @@ export default async function SystemPage({ searchParams }: { searchParams: Promi
             <dd>
               {c.ENABLE_FORECAST ? "forecast on" : "forecast off"} / {c.ENABLE_AI ? "AI on" : "AI off"}
             </dd>
+            <dt className="text-muted">Google sign-in</dt>
+            <dd>{googleConfigProblem(c) ? `off: ${googleConfigProblem(c)}` : "on"}</dd>
+            <dt className="text-muted">Google redirect URI</dt>
+            <dd className="break-all font-mono text-xs">{googleRedirectUri(c.APP_URL)}</dd>
           </dl>
         </Card>
         <Card className="p-5">

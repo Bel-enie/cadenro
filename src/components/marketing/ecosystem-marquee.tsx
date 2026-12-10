@@ -1,46 +1,152 @@
-import type { LucideIcon } from "lucide-react";
-import { Building2, CalendarDays, ChefHat, Code2, CreditCard, GraduationCap, LifeBuoy, Users } from "lucide-react";
+import { modeCopy } from "@/lib/mode-copy";
+import { MarqueeShell } from "./marquee-shell";
+import { TECH_MARKS, type TechMarkKey } from "./tech-marks";
 
 /**
- * "Built for the campus ecosystem" strip under the hero.
- *
- * The entries are categories, deliberately not organisations: no university, community or payment
- * provider is named or shown with a logo until the relationship is confirmed in writing and the logo
- * is licensed for this use. When that happens, replace the icon of the matching entry with the logo
- * and keep the label; the layout, motion and accessibility behaviour stay the same.
+ * "Powered by" strip under the hero, laid out like a partner strip (logo over name, continuous scroll) but
+ * truthful about what it lists. Every entry is something this repository actually uses, labelled with
+ * its real relationship to Cadenro: framework, language, database, hosting, payments. Technology providers are
+ * not partners, investors or endorsers and are never described as such. Novac appears only when checkout really
+ * runs through Novac, and its sandbox is called a sandbox.
  */
-const ENTRIES: Array<{ label: string; icon: LucideIcon }> = [
-  { label: "Universities", icon: GraduationCap },
-  { label: "Campus kitchens", icon: ChefHat },
-  { label: "Student communities", icon: Users },
-  { label: "Hostels and faculties", icon: Building2 },
-  { label: "Payment providers", icon: CreditCard },
-  { label: "Developer communities", icon: Code2 },
-  { label: "Convocations and events", icon: CalendarDays },
-  { label: "Campus support desks", icon: LifeBuoy },
+const STACK: Array<{ key: TechMarkKey; name: string; role: string }> = [
+  { key: "next", name: "Next.js", role: "App framework" },
+  { key: "react", name: "React", role: "Interface" },
+  { key: "typescript", name: "TypeScript", role: "Language" },
+  { key: "tailwind", name: "Tailwind CSS", role: "Styling" },
+  { key: "postgresql", name: "PostgreSQL", role: "Orders and ledger" },
+  { key: "neon", name: "Neon", role: "Managed Postgres" },
+  { key: "vercel", name: "Vercel", role: "Hosting" },
 ];
 
-export function EcosystemMarquee() {
-  const track = [...ENTRIES, ...ENTRIES]; // one duplicate so the loop is seamless; the copy is hidden from assistive tech
+/**
+ * Organisations that back Cadenro. An entry is shown only once `confirmed` holds the date the team confirmed a
+ * direct relationship with Cadenro itself (not, for example, sponsorship of the Builders Jam it is entered in).
+ * Names the owner gave that are still awaiting that confirmation stay listed with `confirmed: null` and are not
+ * rendered. `logo` stays null until the organisation supplies its own file with permission to use it.
+ * Regulators (for example NAFDAC) are never listed: naming one reads as product approval. See DECISIONS 2026-12-11.
+ */
+const SUPPORTERS: Array<{
+  name: string;
+  logo: string | null;
+  confirmed: string | null;
+}> = [
+  { name: "NACOS OAU", logo: null, confirmed: "2026-12-11" },
+  { name: "GDG OAU", logo: null, confirmed: "2026-12-11" },
+  { name: "Chowdeck", logo: null, confirmed: null },
+  { name: "Kilimanjaro", logo: null, confirmed: null },
+  { name: "Chicken Republic", logo: null, confirmed: null },
+  { name: "Heyfood", logo: null, confirmed: null },
+  { name: "Orda Africa", logo: null, confirmed: null },
+  { name: "NIFST", logo: null, confirmed: null },
+  // Exact office name to confirm with the university before it is shown.
+  { name: "OAU Student Affairs (DSA)", logo: null, confirmed: null },
+  // Already credited in "Powered by" as the payment provider; listed here only if it backs Cadenro directly.
+  { name: "Novac", logo: "/logos/novac.svg", confirmed: null },
+];
+const SHOWN_SUPPORTERS = SUPPORTERS.filter((s) => s.confirmed !== null);
+/** Enough copies per half that the loop is always wider than the widest container (about 10 names). */
+const SUPPORTER_REPEAT = Math.max(
+  2,
+  Math.ceil(10 / Math.max(1, SHOWN_SUPPORTERS.length)),
+);
+
+function TechItem({ k, name }: { k: TechMarkKey; name: string }) {
+  const m = TECH_MARKS[k];
   return (
-    <section aria-labelledby="ecosystem-h" className="border-y border-border bg-surface">
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <h2 id="ecosystem-h" className="font-sans text-xs font-semibold uppercase tracking-[0.18em] text-muted">
-            Built for the campus ecosystem
-          </h2>
-          <p className="text-xs text-faint">Partner logos appear here as relationships are confirmed.</p>
-        </div>
-        <div className="marquee mt-6">
-          <ul className="marquee-track" aria-label="Who Cadenro is built for">
-            {track.map((e, i) => (
-              <li key={`${e.label}-${i}`} aria-hidden={i >= ENTRIES.length || undefined} className="marquee-item rounded-full border border-border bg-canvas text-muted hover:text-ink">
-                <e.icon className="size-5 shrink-0 text-primary" aria-hidden />
-                <span>{e.label}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <>
+      <span className="marquee-logo">
+        <svg
+          viewBox={m.viewBox}
+          className="size-10"
+          fill="currentColor"
+          aria-hidden
+          focusable="false"
+        >
+          <path d={m.d} />
+        </svg>
+      </span>
+      <span className="marquee-name">{name}</span>
+    </>
+  );
+}
+
+export function EcosystemMarquee() {
+  const mode = modeCopy();
+  const novac =
+    mode.paymentMode === "mock"
+      ? null
+      : mode.paymentMode === "novac_sandbox"
+        ? "Payments, test mode"
+        : "Payments";
+  const entries = [
+    ...STACK.map((s) => ({
+      id: s.key,
+      label: `${s.name}: ${s.role}`,
+      node: <TechItem k={s.key} name={s.name} />,
+    })),
+    ...(novac
+      ? [
+          {
+            id: "novac",
+            label: `Novac: ${novac}`,
+            node: (
+              <>
+                <span className="marquee-logo">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- static official SVG, no optimisation needed */}
+                  <img
+                    src="/logos/novac.svg"
+                    alt=""
+                    width={132}
+                    height={24}
+                    className="h-6 w-auto"
+                  />
+                </span>
+                <span className="marquee-name">Novac</span>
+              </>
+            ),
+          },
+        ]
+      : []),
+  ];
+  return (
+    <section
+      aria-label="Supporters and technology"
+      className="border-y border-border bg-surface"
+    >
+      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-20">
+        {SHOWN_SUPPORTERS.length > 0 && (
+          <div className="mb-14 lg:mb-20">
+            <MarqueeShell
+              headingId="supporters-h"
+              heading="Supported by"
+              listLabel="Organisations that support Cadenro"
+              repeat={SUPPORTER_REPEAT}
+              seconds={6 * SUPPORTER_REPEAT * SHOWN_SUPPORTERS.length}
+              items={SHOWN_SUPPORTERS.map((s) => ({
+                id: s.name,
+                label: s.name,
+                node: s.logo ? (
+                  <>
+                    <span className="marquee-logo">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- small static logo supplied by the organisation */}
+                      <img src={s.logo} alt="" className="h-11 w-auto" />
+                    </span>
+                    <span className="marquee-name">{s.name}</span>
+                  </>
+                ) : (
+                  <span className="marquee-wordmark">{s.name}</span>
+                ),
+              }))}
+            />
+          </div>
+        )}
+        <MarqueeShell
+          headingId="stack-h"
+          heading="Powered by"
+          listLabel="Technologies Cadenro is built with"
+          items={entries}
+        />
       </div>
     </section>
   );

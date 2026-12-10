@@ -29,20 +29,25 @@ export async function requireContext(nextPath: string): Promise<SessionContext> 
   return ctx;
 }
 
+/** Cookie attributes for the session token, shared by server actions and route handlers that build a response. */
+export function sessionCookieOptions(expiresAt: Date) {
+  return { httpOnly: true, sameSite: "lax" as const, secure: config().APP_ENV === "production", path: "/", expires: expiresAt };
+}
+
 export async function setSessionCookie(token: string, expiresAt: Date): Promise<void> {
   const jar = await cookies();
-  jar.set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: config().APP_ENV === "production",
-    path: "/",
-    expires: expiresAt,
-  });
+  jar.set(SESSION_COOKIE, token, sessionCookieOptions(expiresAt));
 }
 
 export async function clearSessionCookie(): Promise<void> {
   const jar = await cookies();
   jar.set(SESSION_COOKIE, "", { httpOnly: true, sameSite: "lax", secure: config().APP_ENV === "production", path: "/", maxAge: 0 });
+}
+
+/** Default landing page for a user id (same rule as homeFor), for flows that have no request session yet. */
+export async function homeForUser(userId: string): Promise<string> {
+  const [memberships, roles] = await Promise.all([listMemberships(userId), platformRoles(userId)]);
+  return memberships.length > 0 ? "/vendor" : roles.length > 0 ? "/admin" : "/app";
 }
 
 /** Where a signed-in user lands by default: vendor staff → /vendor, platform staff → /admin, else /app. */

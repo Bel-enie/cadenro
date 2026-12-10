@@ -1,24 +1,62 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AuthFrame } from "@/components/auth/auth-frame";
 import { SignUpForm } from "@/components/auth/auth-forms";
-import { Card } from "@/components/ui";
+import { googleSignInEnabled } from "@/lib/config";
+import { GOOGLE_FAILURE_MESSAGES, isGoogleFailure } from "@/lib/google-oauth";
 import { safeNextPath } from "@/lib/redirects";
 import { currentContext, homeFor } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Create account" };
 
-export default async function SignUpPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+export default async function SignUpPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string; google?: string }>;
+}) {
   const sp = await searchParams;
   const ctx = await currentContext();
   if (ctx) redirect(safeNextPath(sp.next, homeFor(ctx)));
+  const next = safeNextPath(sp.next, "");
+  const google = {
+    enabled: googleSignInEnabled(),
+    href: `/api/v1/auth/google/start?intent=sign-up${next ? `&next=${encodeURIComponent(next)}` : ""}`,
+  };
+  const notice = isGoogleFailure(sp.google)
+    ? GOOGLE_FAILURE_MESSAGES[sp.google]
+    : undefined;
   return (
-    <Card className="p-6 sm:p-8">
-      <h1 className="text-2xl font-semibold tracking-tight">Create your account</h1>
-      <p className="mt-1 text-sm text-muted">One account works for ordering and, if you run a kitchen, for the vendor workspace too.</p>
-      <div className="mt-6">
-        <SignUpForm next={safeNextPath(sp.next, "/app")} />
-      </div>
-      <p className="mt-6 text-xs text-muted">We store your name, email, orders and pickup events. Pickup codes never contain personal data. See the privacy page for details.</p>
-    </Card>
+    <AuthFrame
+      title="Create your account"
+      lead="Order from campus kitchens, pick a pickup time and skip the queue."
+      switchPrompt="Already have an account?"
+      switchLabel="Sign in"
+      switchHref={
+        next
+          ? `/auth/sign-in?next=${encodeURIComponent(next)}`
+          : "/auth/sign-in"
+      }
+      footer={
+        <>
+          By creating an account, you agree to our{" "}
+          <a
+            href="/terms"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Pilot terms
+          </a>{" "}
+          and{" "}
+          <a
+            href="/privacy"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Privacy policy
+          </a>
+          .
+        </>
+      }
+    >
+      <SignUpForm next={next || "/app"} google={google} notice={notice} />
+    </AuthFrame>
   );
 }
