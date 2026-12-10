@@ -1,10 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { Check, Plus } from "lucide-react";
-import { addToCart } from "@/lib/cart";
+import { addToCart, readCart } from "@/lib/cart";
 import { buttonClass } from "@/components/ui";
 
+/**
+ * Adds a meal to the browser cart. "Added" means added to the cart only: nothing is reserved until the
+ * student picks a pickup window and the server places a hold, and the copy never suggests otherwise.
+ * Switching kitchens asks first instead of silently discarding the other kitchen's cart.
+ */
 export function AddToCartButton({
   vendor,
   item,
@@ -12,41 +18,125 @@ export function AddToCartButton({
   disabledReason,
 }: {
   vendor: { id: string; slug: string; name: string };
-  item: { menuItemId: string; name: string; priceKobo: string; version: number };
+  item: {
+    menuItemId: string;
+    name: string;
+    priceKobo: string;
+    version: number;
+  };
   disabled?: boolean;
   disabledReason?: string;
 }) {
-  const [state, setState] = useState<"idle" | "added" | "replaced">("idle");
+  const [state, setState] = useState<
+    | { kind: "idle" }
+    | { kind: "added" }
+    | { kind: "confirm"; otherVendor: string; otherCount: number }
+  >({ kind: "idle" });
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
   if (disabled) {
     return (
-      <button type="button" disabled className={buttonClass("secondary", "sm")} title={disabledReason}>
+      <button
+        type="button"
+        disabled
+        className={buttonClass("secondary", "sm")}
+        title={disabledReason}
+      >
         {disabledReason ?? "Unavailable"}
       </button>
     );
   }
+
+  function add(replace = false) {
+    const current = readCart();
+    if (
+      !replace &&
+      current &&
+      current.vendorId !== vendor.id &&
+      current.lines.length > 0
+    ) {
+      setState({
+        kind: "confirm",
+        otherVendor: current.vendorName,
+        otherCount: current.lines.reduce((n, l) => n + l.quantity, 0),
+      });
+      return;
+    }
+    addToCart(vendor, item);
+    setState({ kind: "added" });
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setState({ kind: "idle" }), 1800);
+  }
+
   return (
-    <div className="flex flex-col items-end gap-1">
+    <div className="flex flex-col items-end gap-1.5">
       <button
         type="button"
-        className={buttonClass(state === "idle" ? "primary" : "secondary", "sm")}
-        onClick={() => {
-          const r = addToCart(vendor, item);
-          setState(r.replacedVendor ? "replaced" : "added");
-          window.setTimeout(() => setState("idle"), 1800);
-        }}
-        aria-live="polite"
+        className={buttonClass(
+          state.kind === "added" ? "secondary" : "primary",
+          "sm",
+          "min-w-[5.5rem]",
+        )}
+        onClick={() => add()}
+        aria-describedby={
+          state.kind === "confirm" ? `switch-${item.menuItemId}` : undefined
+        }
       >
-        {state === "idle" ? (
+        {state.kind === "added" ? (
           <>
-            <Plus className="size-4" aria-hidden /> Add
+            <Check className="size-4 animate-pop text-success" aria-hidden />{" "}
+            Added
           </>
         ) : (
           <>
-            <Check className="size-4" aria-hidden /> Added
+            <Plus className="size-4" aria-hidden /> Add
           </>
         )}
       </button>
-      {state === "replaced" && <p className="text-xs text-warning">Your cart now holds items from {vendor.name} only (one vendor per order).</p>}
+      <p className="sr-only" aria-live="polite">
+        {state.kind === "added"
+          ? `${item.name} added to your cart. It is not reserved until you choose a pickup window.`
+          : ""}
+      </p>
+      {state.kind === "added" && (
+        <Link
+          href="/app/cart"
+          className="animate-enter-fast text-xs font-medium text-primary underline-offset-4 hover:underline"
+        >
+          View cart
+        </Link>
+      )}
+      {state.kind === "confirm" && (
+        <div
+          id={`switch-${item.menuItemId}`}
+          role="alert"
+          className="w-64 animate-enter-fast rounded-control border border-warning/30 bg-warning-bg p-3 text-left text-xs text-ink"
+        >
+          <p>
+            Your cart has {state.otherCount} item
+            {state.otherCount === 1 ? "" : "s"} from{" "}
+            <strong>{state.otherVendor}</strong>. Each order comes from one
+            kitchen.
+          </p>
+          <div className="mt-2 flex gap-2">
+            <button
+              type="button"
+              className={buttonClass("primary", "sm", "h-8 px-2.5 text-xs")}
+              onClick={() => add(true)}
+            >
+              Start a new cart
+            </button>
+            <button
+              type="button"
+              className={buttonClass("secondary", "sm", "h-8 px-2.5 text-xs")}
+              onClick={() => setState({ kind: "idle" })}
+            >
+              Keep my cart
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

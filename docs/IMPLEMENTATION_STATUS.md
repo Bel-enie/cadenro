@@ -1,6 +1,6 @@
 # Implementation status
 
-**Project:** Cadenro (spec name "Demanova") · **Team:** Offscript · **Updated:** 10 December 2026
+**Project:** Cadenro (spec name "Demanova") · **Team:** Offscript · **Updated:** 11 December 2026
 
 Ledger states: `DONE` (with evidence), `IN_PROGRESS`, `BLOCKED` (exact blocker), `NOT_STARTED`, `DEFERRED`. Percentages are deliberately not used.
 
@@ -10,7 +10,7 @@ Ledger states: `DONE` (with evidence), `IN_PROGRESS`, `BLOCKED` (exact blocker),
 |---|---|---|
 | 0. Audit & foundation | DONE | Repo was spec-only; from-scratch Next.js 16 + PostgreSQL build. Config fails closed on bad mode combinations (`tests/unit/config.test.ts`, T37). Migrations apply on a fresh real PostgreSQL in every integration run. Auth, roles and tenant scoping tested (`tests/integration/*`, T29 cases). |
 | 1. Student commerce | DONE | Catalog, storefront, cart, server quote and transactional hold. `tests/integration/reservations.test.ts` (T03–T08 on real PostgreSQL concurrency), `catalog.test.ts` (T02 reads, T22 menu versioning, T23 capacity edits). |
-| 2. Payments | DONE for mock; BLOCKED for Novac | Adapter + labelled mock, checkout, independent verification, ledger, mismatch/excess/quarantine/late-payment handling: `payments.test.ts` (T09–T17, T33). **T34 BLOCKED**: no official Novac contract or sandbox credentials (`novac-contract.md`). |
+| 2. Payments | DONE (mock and Novac test mode); live NOT enabled | Adapter, labelled mock, checkout, independent verification, ledger, mismatch/excess/quarantine/late-payment handling: `payments.test.ts` (T09–T17, T33), `novac.test.ts` (Novac's documented responses, mocked HTTP), `novac-provider.test.ts`. **T34 DONE**: real Novac sandbox checkout `CDN-HW7H-65AP-PAY1` created, paid with the documented test card, verified server-side and allocated on the hosted site; planner paid demand 28 → 29 (`NOVAC_INTEGRATION.md`). |
 | 3. Vendor operations | DONE | KPIs, orders, kitchen board, deterministic planner + approval, scanner, menu, service days, ledger/CSV, staff, notifications via outbox: `fulfilment.test.ts` (T18–T21, T30, T38), `planner.test.ts` (T24–T26), smoke T35. |
 | 4. Presentation | DONE | Food-first visual identity (warm tomato/saffron palette, display serif, original SVG dish illustrations). Landing page is an 8-section product tour (hero with live figures, ecosystem strip, today's menu, three steps, kitchen preview, kitchen tools, FAQ); engineering detail on How it works and For kitchens. Sample mode shown as one badge; seeded kitchens labelled sample. Student/vendor/admin workspaces, grouped vendor navigation, 404/error pages. 81-check cross-role HTTP smoke (`npm run e2e:smoke`) plus headless-Chrome screenshots at 1440, 1024, 768 and 390 px (`test-report.md`). Remaining visual gaps listed in `known-limitations.md`. |
 | 5. P1 improvements | NOT_STARTED | Forecasting, Gemini copilot, inventory, advanced analytics. The app is fully useful without them; the UI says they are not enabled. |
@@ -27,7 +27,7 @@ Ledger states: `DONE` (with evidence), `IN_PROGRESS`, `BLOCKED` (exact blocker),
 | Accounts, sessions, vendor roles, platform roles, rate limits | DONE | `src/lib/auth.ts`, `session.ts`, `/auth/*`, `/api/v1/auth/*` | Smoke: wrong password 401, anonymous 401/307, role denials 403 |
 | Public marketplace and storefront with live window availability | DONE | `/marketplace`, `/vendors/[slug]`, `src/modules/catalog` | `catalog.test.ts`; smoke GETs |
 | One-vendor cart, pickup window choice, atomic 10-minute hold with idempotency | DONE | `/app/cart`, `POST /api/v1/orders/hold`, `src/modules/reservations` | T03–T08; smoke |
-| Checkout via provider adapter; uncertain-create and outage handling | DONE (mock) | `src/modules/payments/checkout.ts`, `/app/checkout/[orderId]` | T13, T33 |
+| Checkout via provider adapter; uncertain-create and outage handling | DONE (mock and Novac test mode) | `src/modules/payments/checkout.ts`, `/app/checkout/[orderId]` | T13, T33 |
 | Independent server-side verification; browser callback never confirms | DONE | `src/modules/payments/verify.ts`, `POST /orders/:id/verify` | T09–T12, T15–T17; smoke "verify before provider success keeps order unpaid" |
 | Hold → allocation conversion, late re-acquisition, paid-unallocated case | DONE | `verify.ts`, `orders/common.ts` | T14a/T14b, T15 |
 | Ledger with PRIMARY / EXCESS / UNMATCHED / REFUND classes and cases for every anomaly | DONE | `financial_entries`, `support_cases` | T12, T17; smoke wrong-amount fixture → case |
@@ -43,7 +43,12 @@ Ledger states: `DONE` (with evidence), `IN_PROGRESS`, `BLOCKED` (exact blocker),
 | Sample seed with 24-portion planner fixture, labelled fictional tenants, `SEED_VERSION` tracked in `app_meta`, reset refusing pilot | DONE | `src/modules/demo/seed.ts`, `scripts/seed.ts`, `demo-reset.ts`, `scripts/prepare-deploy.ts` | `npm run demo:reset` output in `test-report.md`; prepare-deploy re-seeds a hosted database only when the version changes |
 | Background jobs: hold expiry, payment polling with backoff, outbox dispatch, no-show flagging | DONE | `src/modules/jobs`, `/api/v1/jobs/run`, dev ticker | T08, T30, T38 |
 | Landing page: hero with live figures, ecosystem strip, live menu, three steps, kitchen preview, FAQ; evidence (cited), oversell safeguards and planner playground on the detail pages | DONE | `src/app/(marketing)/page.tsx`, `how-it-works/page.tsx`, `for-vendors/page.tsx` | Smoke GET; no metrics claimed; sources linked; screenshots at four widths |
-| Real Novac sandbox checkout + verification (T34) | **BLOCKED** | — | No official contract/credentials. Mock is not a sponsor integration. |
+| Real Novac sandbox checkout + verification (T34) | DONE (test mode) | `src/modules/payments/novac-provider.ts`, `/api/v1/webhooks/novac` | Hosted sandbox smoke 77/77 (3 mock-only skipped) on 11 December 2026, reference `CDN-HW7H-65AP-PAY1`; webhook URL still to be entered in the Novac dashboard by the account owner |
+| Sign-in and sign-up pages (reference layout), Google sign-in | DONE (code); Google BLOCKED on an OAuth client | `/auth/*`, `src/lib/google-oauth.ts`, `/api/v1/auth/google/{start,callback}`, migration 0004 | `google-oauth.test.ts` (19 unit), `google-accounts.test.ts` (6 on real PostgreSQL, incl. concurrent first sign-in and no takeover of password accounts). The round trip with Google has not run: no `GOOGLE_CLIENT_ID`/`SECRET` exists yet, so the button shows disabled with its reason |
+| Brand: original logo, icon set, manifest, link previews | DONE | `public/brand/`, `src/app/icon.svg`, `manifest.ts`, `docs/brand.md` | Rendered and inspected at 16 px to 512 px |
+| Home page brand film (two-scene 10 s loop, original SVG artwork) | DONE | `src/components/marketing/brand-film.tsx`, `globals.css` | Frames at 5.6 s and 7.6 s inspected; pauses off-screen; static first scene under reduced motion. A real video clip is NOT_STARTED (slot `FILM_VIDEO`) |
+| "Supported by" marquee | IN_PROGRESS | `src/components/marketing/ecosystem-marquee.tsx` | NACOS OAU and GDG OAU shown by name. Chowdeck, Kilimanjaro, Chicken Republic, Heyfood, Orda Africa, NIFST, OAU Student Affairs and Novac are recorded but hidden until the team confirms a direct relationship in writing; logos wait for each organisation's own file. NAFDAC is not listed (regulator) |
+| Motion system and reliability fixes (stale cart, sign-in routing, upcoming order, planner finish time, mode wording) | DONE | `globals.css`, `components/motion.tsx`, `lib/cart-reconcile.ts`, `modules/orders/upcoming.ts`, `planner.ts`, `lib/mode-copy.ts` | Unit tests: `cart-reconcile` 8, `upcoming` 6, `planner` 11 (incl. 12:20 regression), `milestones` 4 |
 
 ### P1 (none started)
 
@@ -68,7 +73,7 @@ Menu images, email/SMS/push notifications, password reset, multi-campus time zon
 
 ## Prioritised next actions
 
-1. Obtain Novac documentation + sandbox credentials through the team channel; implement `novac-provider.ts` against documented operations; run T34; attach redacted evidence.
+1. Account owner: enter `https://cadenro.vercel.app/api/v1/webhooks/novac` as the Novac webhook URL; regenerate the Novac test keys (they were shared in chat) and update the Vercel variables; create a Google OAuth client and set `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, then run one real Google sign-in on the production domain.
 2. Watch the first scheduled cron run (05:00 UTC daily) under the Vercel project's Crons and Logs tabs; rehearse the two-browser demo on the hosted copy and check it on a real phone.
 3. Add integration tests for refund recording (T22 second half) and dashboard-vs-ledger totals (T31).
 4. Browser QA on real phones and at 360 px, with keyboard navigation and reduced motion; wire the owner's generated dish and hero images into `menu_items.image_path` once supplied.

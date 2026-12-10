@@ -35,6 +35,8 @@ Set these under Environment Variables when you want them:
 |---|---|
 | `CRON_SECRET` | Vercel Cron sends it as the bearer token to `/api/v1/jobs/run` (at least 32 characters). Without it the daily cron is rejected and only the in-request job runner keeps things moving, which is enough for a demo. |
 | `PICKUP_SIGNING_SECRET`, `JOB_AUTH_SECRET` | Explicit values instead of derived ones. |
+| `PAYMENT_MODE`, `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | Novac test mode (set on 11 December 2026 for Production and Preview, keys marked sensitive). Then enter `https://cadenro.vercel.app/api/v1/webhooks/novac` as the webhook URL in the Novac dashboard. See `NOVAC_INTEGRATION.md`. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | "Continue with Google". Create a Web application OAuth client in Google Cloud Console with redirect URI `https://cadenro.vercel.app/api/v1/auth/google/callback`, add both values (secret marked sensitive), redeploy. Admin → System shows whether it is on. |
 | `APP_URL` | The canonical public address (step 4 above), also for a custom domain. Other `.vercel.app` hostnames of the deployment redirect to it; cookie-backed API calls are accepted from any hostname the request itself came in on (`src/lib/api.ts`), so a mismatch degrades to an ugly URL, never to 403s. |
 
 ## What the repo provides
@@ -63,4 +65,4 @@ Set these under Environment Variables when you want them:
 
 ## Not covered
 
-No custom domain, no analytics, no real payments. A pilot deployment needs `DATA_MODE=pilot`, explicit secrets, a real provider adapter (blocked, see `novac-contract.md`), merchant terms and a monitored support inbox.
+No custom domain, no analytics, no real payments (Novac runs in test mode). A pilot deployment needs `DATA_MODE=pilot`, explicit secrets, live Novac keys with `ENABLE_LIVE_CHECKOUT=true` and the merchant's authorisation, merchant terms and a monitored support inbox.

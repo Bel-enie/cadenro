@@ -2,7 +2,7 @@
 
 **Demand meets intelligence.** Campus food pre-ordering with independently verified payment, capacity-aware pickup windows, a deterministic kitchen production planner and single-use pickup codes. Built by **Team Offscript** for the GDG OAU Builders Jam 2026 (the specification documents in `docs/` still use the working name "Demanova").
 
-> Status in one line: the full student → payment verification → kitchen → single-use handover → reconciled ledger loop works end to end against a real PostgreSQL database, with a **clearly labelled mock payment provider**. The real Novac integration is **BLOCKED** (no official contract or sandbox credentials); see `docs/novac-contract.md`. No pilot has run and no outcome metrics are claimed.
+> Status in one line: the full student → payment verification → kitchen → single-use handover → reconciled ledger loop works end to end against a real PostgreSQL database and **Novac's test environment** (real sandbox checkout and server-side verification, reference `CDN-HW7H-65AP-PAY1`; no real money). Live payments are not enabled; see `docs/NOVAC_INTEGRATION.md`. No pilot has run and no outcome metrics are claimed.
 
 ## What it does
 
@@ -36,11 +36,13 @@ Environment variable names (values never go in the repo):
 |---|---|
 | `APP_URL`, `APP_ENV` | Public origin (used for same-origin checks) and `development` / `test` / `production` |
 | `DATA_MODE` | `demo` (fictional tenants, mock payments allowed) or `pilot` |
-| `PAYMENT_MODE` | `mock` (demo only) · `novac_sandbox` / `novac_live` are refused until the adapter exists |
+| `PAYMENT_MODE` | `mock` (demo only, simulated) · `novac_sandbox` (Novac test environment) · `novac_live` (needs pilot data, live keys and `ENABLE_LIVE_CHECKOUT=true`) |
 | `DATABASE_URL` | PostgreSQL connection string (`npm run db:start` prints a local one) |
 | `PICKUP_SIGNING_SECRET`, `JOB_AUTH_SECRET` | ≥ 32 random characters each, different from each other |
 | `HOLD_TTL_SECONDS`, `PLATFORM_FEE_KOBO` | Hold lifetime (default 600) and disclosed fee (default 0) |
-| `NOVAC_*`, `ENABLE_LIVE_CHECKOUT`, `ENABLE_AI`, `ENABLE_FORECAST`, `GEMINI_API_KEY` | Reserved for later phases; all off |
+| `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | Novac keys for the provider modes (server-side only; test keys in sandbox). Optional: `NOVAC_API_BASE_URL`, `NOVAC_WEBHOOK_ALLOWED_IPS` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional "Continue with Google". Off unless both are set; register `<APP_URL>/api/v1/auth/google/callback` as the redirect URI |
+| `ENABLE_LIVE_CHECKOUT`, `ENABLE_AI`, `ENABLE_FORECAST`, `GEMINI_API_KEY` | Live-payment opt-in and P1 features; all off |
 
 Invalid combinations fail at boot (for example mock payments outside demo mode).
 
@@ -64,13 +66,13 @@ See `docs/demo.md` for the two-browser walkthrough, fictional accounts (demo dat
 
 ## Deploying the demo
 
-The demo runs at **https://cadenro.vercel.app** (demo data, mock payments; every page carries the mode badges, and the fictional sign-in accounts are listed on the sign-in page and in `docs/demo.md`). `docs/deploy-vercel.md` records how it was deployed: import the repository into Vercel, attach a Postgres database, push. The build command applies migrations and seeds the sample tenant (and rebuilds it when `SEED_VERSION` in `src/modules/demo/seed.ts` changes); a daily cron plus an in-request job runner keep holds, payments and notifications moving without a resident process.
+The site runs at **https://cadenro.vercel.app** (sample kitchens, Novac test payments with test cards; every page carries the mode badges, and the fictional sign-in accounts are listed on the sign-in page and in `docs/demo.md`). `docs/deploy-vercel.md` records how it was deployed: import the repository into Vercel, attach a Postgres database, push. The build command applies migrations and seeds the sample tenant (and rebuilds it when `SEED_VERSION` in `src/modules/demo/seed.ts` changes); a daily cron plus an in-request job runner keep holds, payments and notifications moving without a resident process.
 
 ## Design
 
 Warm "campus kitchen" palette (tomato red, saffron, cream, espresso), Fraunces display headings, and original SVG dish illustrations in `src/components/food-art.tsx`. No photographs are used until a vendor grants image rights.
 
-The landing page is a short product tour: hero with live figures, ecosystem strip (partner categories, no logos until authorised), today's menu from the published kitchens, three steps, a live kitchen preview, kitchen tools and an FAQ. The engineering detail (what counts as paid, why nothing is oversold, the planner playground, evidence and sources) lives on **How it works** and **For kitchens**. Checked in headless Chrome at 1440, 1024, 768 and 390 px (`docs/test-report.md`).
+Logo and brand assets: `public/brand/` and `docs/brand.md`. The landing page is a short product tour: hero with live figures, a technology strip (the stack Cadenro runs on, each labelled with its role; no endorsement claimed), today's menu from the published kitchens, three steps, a live kitchen preview, kitchen tools and an FAQ. The engineering detail (what counts as paid, why nothing is oversold, the planner playground, evidence and sources) lives on **How it works** and **For kitchens**. Checked in headless Chrome at 1440, 1024, 768 and 390 px (`docs/test-report.md`).
 
 ## Evidence and honesty
 
@@ -78,7 +80,7 @@ The landing page is a short product tour: hero with live figures, ecosystem stri
 - `docs/test-report.md`: commands actually run and their results.
 - `docs/known-limitations.md`: what this build does not do.
 - `docs/pilot-evidence.md`: no pilot has run; the measurement plan is there.
-- `docs/novac-contract.md`: why the sponsor integration is blocked and what unblocks it.
+- `docs/NOVAC_INTEGRATION.md`: the Novac contract as implemented, webhook setup, sandbox evidence and rollback.
 - `docs/DECISIONS.md`: dated decisions and deviations from the PRD/TRD.
 
 ## Repository layout

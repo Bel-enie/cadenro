@@ -4,8 +4,17 @@ import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { CheckoutPanel } from "@/components/orders/checkout-panel";
 import { OrderLive } from "@/components/orders/order-live";
+import { OrderSteps } from "@/components/orders/order-steps";
 import { CancelOrderButton } from "@/components/orders/student-actions";
-import { Badge, Card, DateWAT, DemoLabel, Money, Notice, WindowWAT } from "@/components/ui";
+import {
+  Badge,
+  Card,
+  DateWAT,
+  DemoLabel,
+  Money,
+  Notice,
+  WindowWAT,
+} from "@/components/ui";
 import { config } from "@/lib/config";
 import { requireContext } from "@/lib/session";
 import { getOrderForStudent, paymentModeLabel } from "@/modules/orders";
@@ -13,7 +22,11 @@ import { NOVAC_TEST_CARD } from "@/modules/payments/novac-provider";
 
 export const metadata: Metadata = { title: "Checkout" };
 
-export default async function CheckoutPage({ params }: { params: Promise<{ orderId: string }> }) {
+export default async function CheckoutPage({
+  params,
+}: {
+  params: Promise<{ orderId: string }>;
+}) {
   const { orderId } = await params;
   const ctx = await requireContext(`/app/checkout/${orderId}`);
   const order = await getOrderForStudent(ctx.user.id, orderId);
@@ -24,20 +37,33 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
   const sandbox = mode === "novac_sandbox";
   return (
     <div className="mx-auto max-w-3xl">
-      <Link href={`/app/orders/${order.id}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
-        <ArrowLeft className="size-4" aria-hidden /> Order {order.publicReference}
+      <Link
+        href={`/app/orders/${order.id}`}
+        className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink"
+      >
+        <ArrowLeft className="size-4" aria-hidden /> Order{" "}
+        {order.publicReference}
       </Link>
-      <h1 className="text-2xl font-semibold tracking-tight">Checkout</h1>
+      <OrderSteps current={2} className="mb-4" />
+      <h1 className="text-2xl font-semibold tracking-tight">
+        Pay for your order
+      </h1>
       {mock && (
         <Notice tone="warning" className="mt-3">
-          <DemoLabel>Simulated payment</DemoLabel> No real money moves in sample mode. The checkout page is a simulated provider used to demonstrate the verified-payment flow.
+          <DemoLabel>Simulated payments</DemoLabel> Checkout uses Cadenro&apos;s
+          built-in payment simulator. No money moves.
         </Notice>
       )}
       {sandbox && (
         <Notice tone="info" className="mt-3">
-          <Badge tone="info">Test payments</Badge> This checkout runs on Novac&apos;s test environment, so no real money is charged. We still confirm every result with Novac before your order counts as paid.
+          <Badge tone="info">Test payments</Badge> This checkout runs on
+          Novac&apos;s test environment, so no real money is charged. We still
+          confirm every result with Novac before your order counts as paid.
           <p className="mt-2 text-xs">
-            Test card from Novac&apos;s documentation: <span className="font-mono">{NOVAC_TEST_CARD.number}</span>, expiry {NOVAC_TEST_CARD.expiry}, CVC {NOVAC_TEST_CARD.cvc}, PIN {NOVAC_TEST_CARD.pin}, OTP {NOVAC_TEST_CARD.otp}.
+            Test card from Novac&apos;s documentation:{" "}
+            <span className="font-mono">{NOVAC_TEST_CARD.number}</span>, expiry{" "}
+            {NOVAC_TEST_CARD.expiry}, CVC {NOVAC_TEST_CARD.cvc}, PIN{" "}
+            {NOVAC_TEST_CARD.pin}, OTP {NOVAC_TEST_CARD.otp}.
           </p>
         </Notice>
       )}
@@ -47,7 +73,11 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
             <div>
               <p className="font-semibold">{order.vendor.name}</p>
               <p className="text-sm text-muted">
-                <DateWAT iso={order.promisedStart} />, <WindowWAT start={order.promisedStart} end={order.promisedEnd} />
+                <DateWAT iso={order.promisedStart} />,{" "}
+                <WindowWAT
+                  start={order.promisedStart}
+                  end={order.promisedEnd}
+                />
               </p>
             </div>
             <Badge tone={order.display.tone}>{order.display.label}</Badge>
@@ -84,10 +114,22 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
               </tr>
             </tbody>
           </table>
-          <p className="mt-3 text-xs text-muted">Quoted by the server from the vendor&apos;s current prices in Nigerian naira. The fee line is always shown separately.</p>
+          <p className="mt-3 text-xs text-muted">
+            Quoted by the server from the vendor&apos;s current prices in
+            Nigerian naira. The fee line is always shown separately.
+          </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
-            {order.canCancelUnpaid && <CancelOrderButton orderId={order.id} paid={false} />}
-            <OrderLive orderId={order.id} version={order.version} paymentState={order.paymentState} fulfillmentState={order.fulfillmentState} holdLive={order.holdLive} pollVerify />
+            {order.canCancelUnpaid && (
+              <CancelOrderButton orderId={order.id} paid={false} />
+            )}
+            <OrderLive
+              orderId={order.id}
+              version={order.version}
+              paymentState={order.paymentState}
+              fulfillmentState={order.fulfillmentState}
+              holdLive={order.holdLive}
+              pollVerify
+            />
           </div>
         </Card>
         <div>

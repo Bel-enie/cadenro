@@ -4,6 +4,53 @@
 
 Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
 
+## Run of 11 December 2026 (Novac test mode, reliability fixes, brand and motion, Google sign-in)
+
+| Command | Result |
+|---|---|
+| `npm run lint` (`eslint .`) | exit 0, no output |
+| `npm run typecheck` (`tsc --noEmit`) | exit 0 |
+| `npm run test` (unit) | 10 files, 89 tests passed |
+| `npm run test:integration` (real PostgreSQL) | 8 files, 59 tests passed (143.8 s) |
+| `npm run build` | exit 0; `/api/v1/auth/google/start` and `/callback` compiled |
+| `npm run db:migrate` (local) | applied `0004_google_identities.sql` |
+| Hosted `npm run e2e:smoke` against https://cadenro.vercel.app with `PAYMENT_MODE=novac_sandbox` | **77/77 passed, 3 mock-only skipped** (reasons printed). Real Novac test reference `CDN-HW7H-65AP-PAY1`: checkout created on `checkout.novacpayment.com`, verified by Cadenro and allocated, re-verification idempotent, planner paid demand 28 → 29, collected once, duplicate scan rejected (409), ledger CSV row carries the reference and `novac_sandbox` |
+| Hosted `npm run e2e:smoke` in mock mode (before the switch) | 84/84 passed |
+
+New test files and counts in this run:
+
+- `tests/unit/planner.test.ts`: 11 tests. Includes the 12:20 vs 12:25 finish regression, the freshness slide and non-overlapping late slots.
+- `tests/unit/upcoming.test.ts`: 6 tests (pickup ordering).
+- `tests/unit/cart-reconcile.test.ts`: 8 tests (stale cart).
+- `tests/unit/milestones.test.ts`: 4 tests (student milestones).
+- `tests/unit/novac-provider.test.ts`: request shapes, amount conversion, response parsing and the nonce.
+- `tests/unit/google-oauth.test.ts`: 19 tests covering:
+  - the sealed attempt cookie;
+  - state comparison;
+  - the authorization URL;
+  - ID token claim checks for issuer, audience, expiry, issued-at, nonce, subject and verified email;
+  - the code exchange with a stubbed token endpoint;
+  - the configuration states.
+- `tests/integration/novac.test.ts`: Novac's documented responses with **mocked** HTTP, on real PostgreSQL.
+- `tests/integration/google-accounts.test.ts`: 6 tests on real PostgreSQL covering:
+  - creating an account on first sign-in, and returning the same account afterwards;
+  - no password sign-in for Google-only accounts;
+  - no takeover of an existing password account;
+  - disabled accounts;
+  - six concurrent first sign-ins converging on one user.
+
+Re-run later on 11 December, after the brand film loop and the "Supported by" marquee:
+
+- `eslint .` exit 0;
+- `tsc --noEmit` exit 0;
+- unit 10 files, 89 tests passed.
+- The first of the two commits (Google sign-in, brand, motion, home page) was also typechecked alone in a clean checkout, with exit 0, so it builds without the second.
+
+**Not run:**
+
+- **A real Google round trip.** No OAuth client exists yet. The local probe confirmed that, without one, `/api/v1/auth/google/start` and `/callback` answer 303 back to the auth page with `google=unavailable`.
+- **The Novac webhook delivery from Novac.** The URL is not yet entered in the Novac dashboard.
+
 ## Environment
 
 | Item | Value |
