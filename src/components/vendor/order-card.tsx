@@ -140,11 +140,9 @@ export function OrderCard({
           <ul className="flex flex-col gap-3">
             {o.items.slice(0, SHOWN_ITEMS).map((i) => (
               <li key={i.id} className="flex items-center gap-3">
-                <DishArt
-                  name={i.name}
-                  size="sm"
-                  className="size-12 rounded-[14px]"
-                />
+                <span className="block size-12 shrink-0 rounded-full shadow-[0_8px_14px_-10px_rgb(43_26_16/0.6)]">
+                  <DishArt name={i.name} size="fill" className="rounded-full" />
+                </span>
                 <p className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium">
                     {i.name}

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import type { LucideIcon } from "lucide-react";
 import {
   CalendarDays,
   ChefHat,
@@ -16,6 +15,7 @@ import { Flash } from "@/components/flash";
 import { PrintButton } from "@/components/print-button";
 import { ScrollToFocus } from "@/components/scroll-to-focus";
 import { cn, EmptyState, Notice } from "@/components/ui";
+import { Kpi, KPI_TONES } from "@/components/vendor/kpi";
 import { OrderCard } from "@/components/vendor/order-card";
 import { MANAGERS } from "@/lib/auth";
 import {
@@ -42,60 +42,6 @@ export const metadata: Metadata = { title: "Orders overview" };
 const PAGE_SIZE = 8;
 const pill =
   "inline-flex h-10 items-center gap-2 rounded-full border border-border bg-surface px-4 text-sm font-medium text-ink transition-colors hover:bg-surface-2";
-
-function Kpi({
-  label,
-  value,
-  unit,
-  hint,
-  icon: Icon,
-  tone,
-  className,
-}: {
-  className?: string;
-  label: string;
-  value: string;
-  unit?: string;
-  hint: string;
-  icon: LucideIcon;
-  tone: { text: string; chip: string };
-}) {
-  return (
-    <div
-      className={cn(
-        "flex flex-col rounded-[20px] border border-border bg-surface p-5 shadow-card lg:col-span-1",
-        className,
-      )}
-    >
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium text-muted">{label}</p>
-        <span
-          aria-hidden
-          className={cn(
-            "grid size-9 place-items-center rounded-full",
-            tone.chip,
-          )}
-        >
-          <Icon className="size-[18px]" />
-        </span>
-      </div>
-      <p
-        className={cn(
-          "tabular mt-5 text-[34px] font-bold leading-none tracking-[-0.03em]",
-          tone.text,
-        )}
-      >
-        {value}
-        {unit && (
-          <span className="ml-1.5 text-base font-semibold tracking-normal text-muted">
-            {unit}
-          </span>
-        )}
-      </p>
-      <p className="mt-2.5 text-xs text-muted">{hint}</p>
-    </div>
-  );
-}
 
 export default async function VendorOrdersPage({
   searchParams,
@@ -252,7 +198,7 @@ export default async function VendorOrdersPage({
               : "Verified payments only"
           }
           icon={ClipboardList}
-          tone={{ text: "text-ink", chip: "bg-surface-2 text-ink" }}
+          tone={KPI_TONES.ink}
         />
         <Kpi
           className="md:col-span-2"
@@ -264,10 +210,7 @@ export default async function VendorOrdersPage({
               : "Nothing waiting"
           }
           icon={Hourglass}
-          tone={{
-            text: "text-primary",
-            chip: "bg-primary-soft text-primary-dark",
-          }}
+          tone={KPI_TONES.primary}
         />
         <Kpi
           className="md:col-span-2"
@@ -275,10 +218,7 @@ export default async function VendorOrdersPage({
           value={String(day.preparing)}
           hint={`${day.ready} ready for pickup`}
           icon={ChefHat}
-          tone={{
-            text: "text-[#a86a00]",
-            chip: "bg-accent-soft text-[#7a5300]",
-          }}
+          tone={KPI_TONES.amber}
         />
         <Kpi
           className="md:col-span-3"
@@ -293,7 +233,7 @@ export default async function VendorOrdersPage({
               : "Shows once an order is marked ready"
           }
           icon={Timer}
-          tone={{ text: "text-[#2f4f86]", chip: "bg-[#e6ecf6] text-[#2f4f86]" }}
+          tone={KPI_TONES.blue}
         />
         <Kpi
           className="col-span-2 md:col-span-3"
@@ -301,7 +241,7 @@ export default async function VendorOrdersPage({
           value={String(day.collected)}
           hint="Handed over with a pickup code"
           icon={CircleCheckBig}
-          tone={{ text: "text-[#24613a]", chip: "bg-[#e3efe6] text-[#24613a]" }}
+          tone={KPI_TONES.green}
         />
       </section>
 
