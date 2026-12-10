@@ -1,6 +1,6 @@
 # Demo script
 
-Everything in this script runs in **demo mode** (`DATA_MODE=demo`, `PAYMENT_MODE=mock`). All vendors, meals, people and payments are fictional and labelled as such in the UI. No money moves. This is not evidence of a working Novac integration (see `novac-contract.md`).
+Everything in this script runs in **demo mode** (`DATA_MODE=demo`, `PAYMENT_MODE=mock`), which the interface calls **Sample mode**: one badge in the navigation, seeded kitchens marked "sample kitchen", and a "no real money moves" notice on checkout. All vendors, meals, people and payments are fictional. No money moves. This is not evidence of a working Novac integration (see `novac-contract.md`).
 
 A hosted copy of the same demo runs at **https://cadenro.vercel.app** with the same fictional accounts; the local steps below are only needed to run it on your own machine.
 
@@ -25,11 +25,11 @@ npm run dev               # terminal 2 → http://localhost:3000
 | Pickup staff | `pickup@demo.cadenro.test` | `demo-vendor-2026` |
 | Platform admin | `admin@demo.cadenro.test` | `demo-admin-2026` |
 
-The same list is shown on the sign-in page while the app runs in demo mode. These accounts never exist in a pilot database because the seed refuses to run there.
+The same list is shown on the sign-in page under "Try it with a sample account" while the app runs in demo mode. These accounts never exist in a pilot database because the seed refuses to run there.
 
 ## Seeded scenario
 
-Vendor **Riverside Rice Corner (demo)**, 15-minute pickup windows 11:30–14:30 WAT, two stations. For the next feasible service day: 24 paid portions of "Jollof rice & chicken (demo)" across seven orders in the 12:15 window (the TRD 24-portion planner fixture), one mixed order at 13:00, one order already marked ready, one unpaid live hold. A second fictional vendor exists so the marketplace shows more than one card.
+Vendor **Riverside Rice Corner** (sample), 15-minute pickup windows 11:30–14:30 WAT, two stations. For the next feasible service day: 24 paid portions of "Jollof rice & chicken" across seven orders in the 12:15 window (the TRD 24-portion planner fixture), one mixed order at 13:00, one order already marked ready, one unpaid live hold. A second sample kitchen, **Sunrise Amala Spot**, exists so the marketplace shows more than one card.
 
 ## Walkthrough (two browsers or one normal + one private window)
 
@@ -37,7 +37,7 @@ Vendor **Riverside Rice Corner (demo)**, 15-minute pickup windows 11:30–14:30 
 2. **Student** signs in (`student2@…`), opens Marketplace → Riverside Rice Corner, adds a meal, opens the cart, picks a window, **Reserve for 10 minutes**. Point out the countdown and that nothing is charged yet.
 3. **Pay**: the checkout page shows the server-quoted total and the "Mock payments" badge. "Pay" opens the **simulated provider page** (banner says it is not real). Click *Simulate successful payment*.
 4. Back on the order page the state is **Checking payment** for a moment, then **Paid, awaiting preparation**: the server verified with the provider; the redirect did not.
-5. **Vendor owner** (`owner@…`) opens `/vendor`: paid portions vs unpaid holds, next deadlines, window fill. `/vendor/planner` shows the batches with latest start times; approve the plan. Change paid demand (another student order) and show the approval going **stale**.
+5. **Vendor owner** (`owner@…`) opens `/vendor`: paid portions vs unpaid holds, next deadlines, window fill. When today has no service day the overview, orders and kitchen board open on the next scheduled one and say so. `/vendor/planner` shows the batches with latest start times; approve the plan. Change paid demand (another student order) and show the approval going **stale**.
 6. **Kitchen** (`kitchen@…`) opens `/vendor/kitchen`: *Start preparing*, then *Mark ready*. The student's page updates and an alert arrives with the **pickup code** (QR + manual code).
 7. **Pickup staff** (`pickup@…`) opens `/vendor/pickup`: scan the QR (or type the manual code), see the preview, **Confirm handover**. Scan again: **Already collected**. Both sides show *Collected*.
 8. **Ledger**: `/vendor/transactions` shows the verified payment and the CSV export; `/admin` shows health counters and `/admin/audit` the actions just taken.

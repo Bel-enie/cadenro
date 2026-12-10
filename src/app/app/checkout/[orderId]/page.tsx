@@ -27,7 +27,7 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
       <h1 className="text-2xl font-semibold tracking-tight">Checkout</h1>
       {mock && (
         <Notice tone="warning" className="mt-3">
-          <DemoLabel>Mock payments</DemoLabel> No real money moves in this environment. The checkout page is a simulated provider used to demonstrate the verified-payment flow.
+          <DemoLabel>Simulated payment</DemoLabel> No real money moves in sample mode. The checkout page is a simulated provider used to demonstrate the verified-payment flow.
         </Notice>
       )}
       <div className="mt-6 grid gap-6 md:grid-cols-[1fr_320px]">

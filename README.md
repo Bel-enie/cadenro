@@ -1,6 +1,6 @@
 # Cadenro
 
-**Demand meets intelligence.** Campus food pre-ordering with independently verified payment, capacity-aware pickup windows, a deterministic kitchen production planner and single-use pickup codes. Built by **Team Outlier** for the GDG OAU Builders Jam 2026 (the specification documents in `docs/` still use the working name "Demanova").
+**Demand meets intelligence.** Campus food pre-ordering with independently verified payment, capacity-aware pickup windows, a deterministic kitchen production planner and single-use pickup codes. Built by **Team Offscript** for the GDG OAU Builders Jam 2026 (the specification documents in `docs/` still use the working name "Demanova").
 
 > Status in one line: the full student → payment verification → kitchen → single-use handover → reconciled ledger loop works end to end against a real PostgreSQL database, with a **clearly labelled mock payment provider**. The real Novac integration is **BLOCKED** (no official contract or sandbox credentials); see `docs/novac-contract.md`. No pilot has run and no outcome metrics are claimed.
 
@@ -13,7 +13,7 @@
 | Vendor staff | `/vendor` | Overview KPIs (paid vs unpaid holds), orders queue, kitchen board, deterministic production planner with approval, pickup scanner (camera + manual), menu versioning, service days/windows/budgets, ledger + CSV, staff roles |
 | Platform support/admin | `/admin` | Health counters, case queue, evidence-backed refund recording, vendor approval/suspension, append-only audit log, job runner, demo reset (demo mode only) |
 
-Every page, badge and seeded record says whether it is demo data and whether payments are mock.
+While the app runs on seeded data with simulated payments, every page carries a **Sample mode** badge and seeded kitchens are marked as sample kitchens; the badge disappears only in a pilot configuration with a real provider.
 
 ## Stack
 
@@ -64,11 +64,13 @@ See `docs/demo.md` for the two-browser walkthrough, fictional accounts (demo dat
 
 ## Deploying the demo
 
-The demo runs at **https://cadenro.vercel.app** (demo data, mock payments; every page carries the mode badges, and the fictional sign-in accounts are listed on the sign-in page and in `docs/demo.md`). `docs/deploy-vercel.md` records how it was deployed: import the repository into Vercel, attach a Postgres database, push. The build command applies migrations and seeds the labelled demo tenant; a daily cron plus an in-request job runner keep holds, payments and notifications moving without a resident process.
+The demo runs at **https://cadenro.vercel.app** (demo data, mock payments; every page carries the mode badges, and the fictional sign-in accounts are listed on the sign-in page and in `docs/demo.md`). `docs/deploy-vercel.md` records how it was deployed: import the repository into Vercel, attach a Postgres database, push. The build command applies migrations and seeds the sample tenant (and rebuilds it when `SEED_VERSION` in `src/modules/demo/seed.ts` changes); a daily cron plus an in-request job runner keep holds, payments and notifications moving without a resident process.
 
 ## Design
 
 Warm "campus kitchen" palette (tomato red, saffron, cream, espresso), Fraunces display headings, and original SVG dish illustrations in `src/components/food-art.tsx`. No photographs are used until a vendor grants image rights.
+
+The landing page is a short product tour: hero with live figures, ecosystem strip (partner categories, no logos until authorised), today's menu from the published kitchens, three steps, a live kitchen preview, kitchen tools and an FAQ. The engineering detail (what counts as paid, why nothing is oversold, the planner playground, evidence and sources) lives on **How it works** and **For kitchens**. Checked in headless Chrome at 1440, 1024, 768 and 390 px (`docs/test-report.md`).
 
 ## Evidence and honesty
 

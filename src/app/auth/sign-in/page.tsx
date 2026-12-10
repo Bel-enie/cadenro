@@ -26,9 +26,9 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       {demo && (
         <details className="mt-6 rounded-control border border-warning/30 bg-warning-bg p-3 text-sm">
           <summary className="cursor-pointer font-medium text-warning">
-            Demo accounts <DemoLabel>Demo mode only</DemoLabel>
+            Try it with a sample account <DemoLabel>Sample mode</DemoLabel>
           </summary>
-          <p className="mt-2 text-muted">These fictional accounts exist only in the seeded demo database and are refused in pilot mode. Password for each is shown because nothing here is real.</p>
+          <p className="mt-2 text-muted">Sample accounts let you explore as a student, a kitchen or support. They exist only in sample mode, where no real orders or payments happen, which is why the passwords can be shown.</p>
           <ul className="mt-2 space-y-1 font-mono text-xs">
             {(Object.entries(DEMO_ACCOUNTS) as Array<[string, { email: string; password: string; name: string }]>).map(([k, a]) => (
               <li key={k}>

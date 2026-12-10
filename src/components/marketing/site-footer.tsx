@@ -3,7 +3,7 @@ import { BRAND } from "@/lib/brand";
 import { Wordmark } from "./site-nav";
 
 const columns = [
-  { title: "Product", links: [{ href: "/marketplace", label: "Marketplace" }, { href: "/how-it-works", label: "How it works" }, { href: "/for-vendors", label: "For vendors" }, { href: "/#planner", label: "Production planner" }] },
+  { title: "Product", links: [{ href: "/marketplace", label: "Menus" }, { href: "/how-it-works", label: "How it works" }, { href: "/for-vendors", label: "For kitchens" }, { href: "/for-vendors#planner", label: "Production planner" }] },
   { title: "Support", links: [{ href: "/help", label: "Help & FAQ" }, { href: "/help#order-issues", label: "Problem with an order" }, { href: "/help#vendors", label: "Vendor onboarding" }] },
   { title: "Legal", links: [{ href: "/privacy", label: "Privacy" }, { href: "/terms", label: "Pilot terms" }] },
 ];
@@ -14,7 +14,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
           <Wordmark />
-          <p className="mt-3 max-w-xs text-sm text-muted">{BRAND.tagline} Built by {BRAND.team} for the GDG OAU Builders Jam 2026. An original campus food pre-ordering product for Obafemi Awolowo University, Ile-Ife.</p>
+          <p className="mt-3 max-w-xs text-sm text-muted">{BRAND.tagline} Campus food, ordered ahead and collected on time. Built by {BRAND.team} in Ile-Ife for the GDG OAU Builders Jam 2026.</p>
         </div>
         {columns.map((c) => (
           <nav key={c.title} aria-label={c.title}>
@@ -36,7 +36,7 @@ export function SiteFooter() {
           <p>
             © 2026 {BRAND.team}. Prices in Nigerian naira; times in West Africa Time. Not affiliated with Obafemi Awolowo University.
           </p>
-          <p>No pilot results are claimed anywhere on this site. Numbers shown come from seeded demo data and are labelled as such.</p>
+          <p>Kitchens marked &ldquo;sample&rdquo; are fictional listings used until campus vendors go live. No pilot results are claimed.</p>
         </div>
       </div>
     </footer>

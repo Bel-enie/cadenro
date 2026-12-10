@@ -1,13 +1,13 @@
 # AGENTS.md — Demanova implementation mandate
 
-**Project:** Demanova | **Team:** Outlier | **Tagline:** Demand meets intelligence.  
+**Project:** Demanova | **Team:** Offscript | **Tagline:** Demand meets intelligence.  
 **Baseline:** 10 December 2026 | **Target:** GDG OAU Builders Jam 2026
 
 You are the senior full-stack engineering and product-design agent responsible for implementing Demanova as a polished, demonstrably functional campus commerce operating system. Work in the existing repository if present. Your goal is not to generate a collection of attractive mock screens; your goal is to ship the verified-payment-to-physical-handover lifecycle, with the product depth and presentation quality of the Travidox public experience or better.
 
 ## 1. Read first and preserve context
 
-Read `PRD.md`, `TRD.md`, `RESEARCH.md` (or their copies under `docs/`) completely before implementation. If given only `DEMANOVA_MASTER.md`, use its embedded sections. Inspect the repository, installed dependencies, actual environment, migrations, tests, and current application before choosing changes. Do not assume a blank repo or overwrite working modules. Preserve Demanova and Team Outlier branding.
+Read `PRD.md`, `TRD.md`, `RESEARCH.md` (or their copies under `docs/`) completely before implementation. If given only `DEMANOVA_MASTER.md`, use its embedded sections. Inspect the repository, installed dependencies, actual environment, migrations, tests, and current application before choosing changes. Do not assume a blank repo or overwrite working modules. Preserve Demanova and Team Offscript branding.
 
 Priority of authority: explicit user requirements and confirmed official provider/competition rules; financial/security invariants in TRD; P0 acceptance criteria; PRD design and product preferences; optional P1/P2. If requirements conflict, record the decision and choose the safer consistent behavior. Proposed stack/visual choices may be adjusted with rationale, but never sacrifice correctness or invent capabilities. Do not stop for routine reversible design decisions. Ask for genuinely missing credentials or authorizations; continue independent work safely and report the exact blocker.
 

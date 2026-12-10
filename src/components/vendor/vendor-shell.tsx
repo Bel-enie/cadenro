@@ -9,16 +9,20 @@ import { Badge } from "@/components/ui";
 import { KITCHEN, MANAGERS, PICKUP, type Membership, type VendorRole } from "@/lib/auth";
 import type { SessionContext } from "@/lib/session";
 
-const items: Array<{ href: string; label: string; icon: LucideIcon; roles: readonly VendorRole[] }> = [
-  { href: "/vendor", label: "Overview", icon: LayoutDashboard, roles: ["OWNER", "MANAGER", "KITCHEN", "PICKUP"] },
-  { href: "/vendor/orders", label: "Orders", icon: ClipboardList, roles: ["OWNER", "MANAGER", "KITCHEN", "PICKUP"] },
-  { href: "/vendor/kitchen", label: "Kitchen board", icon: ChefHat, roles: KITCHEN },
-  { href: "/vendor/planner", label: "Production planner", icon: Workflow, roles: KITCHEN },
-  { href: "/vendor/pickup", label: "Pickup scanner", icon: QrCode, roles: PICKUP },
-  { href: "/vendor/menu", label: "Menu", icon: UtensilsCrossed, roles: MANAGERS },
-  { href: "/vendor/service-days", label: "Service days & windows", icon: CalendarDays, roles: MANAGERS },
-  { href: "/vendor/transactions", label: "Transactions", icon: Banknote, roles: MANAGERS },
-  { href: "/vendor/settings", label: "Settings & staff", icon: Settings, roles: MANAGERS },
+type NavGroup = "Today" | "Plan" | "Manage";
+const GROUPS: NavGroup[] = ["Today", "Plan", "Manage"];
+
+/** Grouped by when a kitchen reaches for it: during service, before service, and occasionally. */
+const items: Array<{ href: string; label: string; icon: LucideIcon; roles: readonly VendorRole[]; group: NavGroup }> = [
+  { href: "/vendor", label: "Overview", icon: LayoutDashboard, roles: ["OWNER", "MANAGER", "KITCHEN", "PICKUP"], group: "Today" },
+  { href: "/vendor/orders", label: "Orders", icon: ClipboardList, roles: ["OWNER", "MANAGER", "KITCHEN", "PICKUP"], group: "Today" },
+  { href: "/vendor/kitchen", label: "Kitchen", icon: ChefHat, roles: KITCHEN, group: "Today" },
+  { href: "/vendor/pickup", label: "Collect", icon: QrCode, roles: PICKUP, group: "Today" },
+  { href: "/vendor/planner", label: "Planner", icon: Workflow, roles: KITCHEN, group: "Plan" },
+  { href: "/vendor/service-days", label: "Pickup times", icon: CalendarDays, roles: MANAGERS, group: "Plan" },
+  { href: "/vendor/menu", label: "Menu", icon: UtensilsCrossed, roles: MANAGERS, group: "Plan" },
+  { href: "/vendor/transactions", label: "Money", icon: Banknote, roles: MANAGERS, group: "Manage" },
+  { href: "/vendor/settings", label: "Settings", icon: Settings, roles: MANAGERS, group: "Manage" },
 ];
 
 export function visibleVendorNav(role: VendorRole) {
@@ -38,8 +42,9 @@ export function VendorShell({ ctx, membership, children }: { ctx: SessionContext
           </div>
         </div>
         <p className="hidden px-4 text-sm font-medium lg:block">{membership.vendorName}</p>
-        <nav aria-label="Vendor" className="overflow-x-auto px-2 pb-2 lg:mt-4 lg:overflow-visible">
-          <ul className="flex gap-1 lg:flex-col">
+        <nav aria-label="Vendor" className="overflow-x-auto px-2 pb-2 lg:mt-2 lg:overflow-visible">
+          {/* Phones and tablets: one scrollable row. Desktop: short groups with headings. */}
+          <ul className="flex gap-1 lg:hidden">
             {nav.map((n) => (
               <li key={n.href}>
                 <Link href={n.href} className="flex items-center gap-2 whitespace-nowrap rounded-control px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-ink">
@@ -48,6 +53,26 @@ export function VendorShell({ ctx, membership, children }: { ctx: SessionContext
               </li>
             ))}
           </ul>
+          <div className="hidden lg:block">
+            {GROUPS.map((g) => {
+              const list = nav.filter((n) => n.group === g);
+              if (!list.length) return null;
+              return (
+                <div key={g} className="mb-3">
+                  <p className="px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-faint">{g}</p>
+                  <ul className="flex flex-col gap-0.5">
+                    {list.map((n) => (
+                      <li key={n.href}>
+                        <Link href={n.href} className="flex items-center gap-2 whitespace-nowrap rounded-control px-3 py-2 text-sm text-muted hover:bg-surface-2 hover:text-ink">
+                          <n.icon className="size-4" aria-hidden /> {n.label}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
         </nav>
         <div className="hidden px-4 lg:mt-auto lg:block lg:pb-4">
           <ModeBadges className="mb-3" />

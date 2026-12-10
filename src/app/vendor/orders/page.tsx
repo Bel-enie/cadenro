@@ -3,9 +3,9 @@ import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Flash } from "@/components/flash";
 import { VendorOrderActions } from "@/components/vendor/order-actions";
-import { EmptyState, Money, PageHeader, StateBadge, Table, tdClass, thClass, WindowWAT } from "@/components/ui";
-import { localDateWAT } from "@/lib/time";
-import { vendorPage } from "@/lib/vendor-page";
+import { EmptyState, Money, Notice, PageHeader, StateBadge, Table, tdClass, thClass, WindowWAT } from "@/components/ui";
+import { formatDateWAT } from "@/lib/time";
+import { serviceDateFor, vendorPage } from "@/lib/vendor-page";
 import { listVendorOrders, type VendorQueueFilter } from "@/modules/orders";
 
 export const metadata: Metadata = { title: "Orders" };
@@ -23,7 +23,7 @@ const FILTERS: Array<{ key: VendorQueueFilter; label: string }> = [
 export default async function VendorOrdersPage({ searchParams }: { searchParams: Promise<{ date?: string; filter?: string; ok?: string; error?: string }> }) {
   const sp = await searchParams;
   const { m } = await vendorPage("/vendor/orders");
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : localDateWAT();
+  const { date, fellBack } = await serviceDateFor(m.vendorId, sp.date);
   const filter = (FILTERS.find((f) => f.key === sp.filter)?.key ?? "paid_open") as VendorQueueFilter;
   const orders = await listVendorOrders(m.vendorId, date, filter);
   const back = `/vendor/orders?date=${date}&filter=${filter}`;
@@ -44,6 +44,11 @@ export default async function VendorOrdersPage({ searchParams }: { searchParams:
       />
       <Flash ok={sp.ok} error={sp.error} />
       <AutoRefresh seconds={20} />
+      {fellBack && (
+        <Notice tone="info" className="mb-4" title="No service day today">
+          Showing the next scheduled service day, {formatDateWAT(date)}. Pick another date above to look elsewhere.
+        </Notice>
+      )}
       <div className="mb-4 flex flex-wrap gap-2" role="tablist" aria-label="Filter">
         {FILTERS.map((f) => (
           <Link key={f.key} role="tab" aria-selected={filter === f.key} href={`/vendor/orders?date=${date}&filter=${f.key}`} className={`rounded-full px-3 py-1.5 text-sm ${filter === f.key ? "bg-primary text-white" : "border border-border bg-surface hover:bg-surface-2"}`}>

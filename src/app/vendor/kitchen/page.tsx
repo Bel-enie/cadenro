@@ -3,10 +3,10 @@ import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Flash } from "@/components/flash";
 import { VendorOrderActions } from "@/components/vendor/order-actions";
-import { Badge, Card, PageHeader, TimeWAT } from "@/components/ui";
+import { Badge, Card, Notice, PageHeader, TimeWAT } from "@/components/ui";
 import { KITCHEN } from "@/lib/auth";
-import { localDateWAT } from "@/lib/time";
-import { vendorPage } from "@/lib/vendor-page";
+import { formatDateWAT } from "@/lib/time";
+import { serviceDateFor, vendorPage } from "@/lib/vendor-page";
 import { listVendorOrders, type OrderDto } from "@/modules/orders";
 
 export const metadata: Metadata = { title: "Kitchen board" };
@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Kitchen board" };
 export default async function KitchenBoardPage({ searchParams }: { searchParams: Promise<{ date?: string; ok?: string; error?: string }> }) {
   const sp = await searchParams;
   const { m } = await vendorPage("/vendor/kitchen", KITCHEN);
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(sp.date ?? "") ? sp.date! : localDateWAT();
+  const { date, fellBack } = await serviceDateFor(m.vendorId, sp.date);
   const orders = await listVendorOrders(m.vendorId, date, "paid_open");
   const columns: Array<{ key: string; title: string; hint: string; items: OrderDto[] }> = [
     { key: "NOT_STARTED", title: "Paid, to start", hint: "Verified payment and reserved capacity. Sorted by pickup time.", items: orders.filter((o) => o.fulfillmentState === "NOT_STARTED") },
@@ -46,6 +46,11 @@ export default async function KitchenBoardPage({ searchParams }: { searchParams:
       />
       <Flash ok={sp.ok} error={sp.error} />
       <AutoRefresh seconds={15} />
+      {fellBack && (
+        <Notice tone="info" className="mb-4" title="No service day today">
+          Showing the next scheduled service day, {formatDateWAT(date)}. Pick another date above to look elsewhere.
+        </Notice>
+      )}
       <div className="grid gap-4 lg:grid-cols-3">
         {columns.map((col) => (
           <section key={col.key} aria-labelledby={`col-${col.key}`} className="rounded-card border border-border bg-surface-2/50 p-3">

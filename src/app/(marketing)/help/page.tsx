@@ -23,7 +23,7 @@ const sections: Array<{ id: string; title: string; items: Array<[string, React.R
       ["My pickup code does not scan.", "Use the 10-character manual code under the QR, or tap “Get a fresh code”. Codes expire after your window plus the vendor's grace period."],
       ["The vendor cannot fulfil my order.", "The order shows “Problem with order” and a case is opened; support arranges an alternative or a refund. Refunds are recorded only when confirmed with evidence, and you are notified."],
       ["I want to cancel.", "Unpaid reservations cancel instantly. Paid orders can request cancellation before preparation starts; the vendor's disclosed policy applies."],
-      ["Who do I contact?", <>Email <a className="underline" href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a> with your order reference (shown on the order page). This address is a placeholder until the pilot support channel is agreed; it is not monitored in demo mode.</>],
+      ["Who do I contact?", <>Email <a className="underline" href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a> with your order reference (shown on the order page). This address is a placeholder until the pilot support channel is agreed; it is not monitored in sample mode.</>],
     ],
   },
   {
@@ -37,9 +37,9 @@ const sections: Array<{ id: string; title: string; items: Array<[string, React.R
   },
   {
     id: "data",
-    title: "Data and demo mode",
+    title: "Sample mode and your data",
     items: [
-      ["What does “Demo data” mean?", "Every vendor, meal, account and order was seeded and is fictional. Payments use a simulated provider; no money moves. Nothing shown is a measurement of real usage."],
+      ["What does “Sample mode” mean?", "The kitchens, meals and orders you see are fictional sample listings used until campus vendors go live, and payments run through a simulated provider, so no money moves. Nothing shown is a measurement of real usage."],
       ["What do you store?", <>Name, email, orders, payment references (never card details), pickup events and audit logs. See the <Link href="/privacy" className="underline">privacy page</Link>.</>],
     ],
   },

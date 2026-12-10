@@ -27,7 +27,7 @@ export function PlannerPlayground() {
     let i = 0;
     while (remaining > 0) {
       const qty = Math.min(remaining, [4, 3, 5, 2, 6][i % 5]!);
-      lines.push({ orderItemId: `l${i}`, orderId: `o${i}`, orderRef: `CDN-DEMO-${String(i + 1).padStart(2, "0")}`, itemId: "rice", quantity: qty, dueAt: t("12:15"), createdAt: i });
+      lines.push({ orderItemId: `l${i}`, orderId: `o${i}`, orderRef: `CDN-SAMPLE-${String(i + 1).padStart(2, "0")}`, itemId: "rice", quantity: qty, dueAt: t("12:15"), createdAt: i });
       remaining -= qty;
       i++;
     }

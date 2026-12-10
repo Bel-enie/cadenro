@@ -25,8 +25,8 @@ export default function PrivacyPage() {
       <h2 className="mt-8 text-xl font-semibold">Retention</h2>
       <p className="mt-2 text-sm text-muted">Financial records (orders, payment verifications, ledger entries, audit logs) are append-only and kept for the pilot&apos;s accounting period. You can ask us to delete your account; we then remove your name and email and keep the financial records under an anonymised identifier.</p>
 
-      <h2 className="mt-8 text-xl font-semibold">Demo mode</h2>
-      <p className="mt-2 text-sm text-muted">When the site shows the &ldquo;Demo data&rdquo; badge, all accounts and orders are fictional seed data and may be reset at any time.</p>
+      <h2 className="mt-8 text-xl font-semibold">Sample mode</h2>
+      <p className="mt-2 text-sm text-muted">When the site shows the &ldquo;Sample mode&rdquo; badge, all accounts and orders are fictional seed data and may be reset at any time.</p>
 
       <h2 className="mt-8 text-xl font-semibold">Contact</h2>
       <p className="mt-2 text-sm text-muted">

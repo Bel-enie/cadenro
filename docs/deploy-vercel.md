@@ -40,7 +40,7 @@ Set these under Environment Variables when you want them:
 ## What the repo provides
 
 - `vercel.json`: build command `npm run deploy:prepare && npm run build`, daily cron.
-- `scripts/prepare-deploy.ts`: migrations, then the idempotent demo seed when `DATA_MODE` is demo.
+- `scripts/prepare-deploy.ts`: migrations, then (demo mode only) the sample seed. An empty database is seeded; a database whose stored seed version (`app_meta.demo_seed_version`) matches `SEED_VERSION` in `src/modules/demo/seed.ts` is left alone; any other version is wiped and re-seeded. Bumping `SEED_VERSION` therefore rebuilds the hosted sample tenant on the next deploy and signs sample users out, which is acceptable only because that tenant is fictional and the reset refuses pilot mode.
 - `maybeRunJobs()`: hold expiry, payment polling and notification dispatch also run from hot read paths, throttled per instance, so the demo stays responsive without a resident process.
 
 ## Deployment record (10 December 2026)
@@ -53,7 +53,7 @@ Set these under Environment Variables when you want them:
 - `APP_URL` was set to `https://cadenro.vercel.app` (production) after the first hosted smoke run showed browsers on the short domain getting 403 from cookie-backed API calls: the derived value was the automatic hostname and the CSRF check compared the Origin header against it. The code was fixed as well (`DECISIONS.md`, "First hosted smoke run"), so a later hostname change cannot reintroduce it.
 - Checks run against the live URL are tabulated in `test-report.md` ("Production deployment checks").
 - The second deployment (`10e1a68`, the same-origin fix) went Ready 23 s after the push and both hostnames moved to it without any manual step, which confirms the domain follows production. `cadenro-mu.vercel.app` now answers 308 to `cadenro.vercel.app`, and the 81-check smoke suite passed against the hosted URL.
-- Leftover: an S3-compatible storage integration was installed by mistake before Neon and left `AWS_*` variables in the project. The app never reads them; remove the integration under the project's Settings when convenient.
+- Leftover, since removed: an S3-compatible storage integration installed by mistake before Neon had left eight `AWS_*` variables in the project. The app never read them; they were deleted through the CLI later on 10 December (`vercel env ls` shows none).
 
 ## After the first deploy
 

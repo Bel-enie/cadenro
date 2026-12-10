@@ -25,10 +25,10 @@ Integration tests start their own disposable PostgreSQL cluster on port 54330 (`
 | `npm run typecheck` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) | exit 0 |
 | `npm run test` | vitest `unit` project | 5 files, 33 tests passed (platform defaults, same-origin check and canonical-host redirect added on 10 December) |
 | `npm run test:integration` | vitest `integration` project on real PostgreSQL | 5 files, 39 tests passed |
-| `npm run test:all` | both projects | 10 files, 72 tests passed, 73.7 s |
-| `npm run build` | `next build` | exit 0; every route dynamic except `/_not-found`; proxy (canonical-host redirect) compiled |
-| `npm run e2e:smoke` | `scripts/e2e-smoke.ts` over HTTP against a running server | 81 checks, 81 passed, 0 failed; repeated through `http://127.0.0.1:3000`, an alias of the configured `localhost` URL, with the same result, which exercises the host-aware same-origin check |
-| `npm run db:seed` / `npm run demo:reset` | seed and reset the demo tenant | "Seeded demo tenant for 2026-12-10: 9 paid orders, 1 ready, 1 live hold." |
+| `npm run test:all` | both projects | 10 files, 72 tests passed, 75.2 s (latest run after the product-experience overhaul) |
+| `npm run build` | `next build` | exit 0 (rebuilt after the overhaul); every route dynamic except `/_not-found`; proxy (canonical-host redirect) compiled |
+| `npm run e2e:smoke` | `scripts/e2e-smoke.ts` over HTTP against a running server | 81 checks, 81 passed, 0 failed; repeated through `http://127.0.0.1:3000`, an alias of the configured `localhost` URL, with the same result, which exercises the host-aware same-origin check; after the overhaul also 81/81 through `http://192.168.0.131:3000` (this machine's Wi-Fi address, used to check the site from a phone on the same network) |
+| `npm run db:migrate` then `npm run demo:reset` | apply `0003_app_meta.sql`, wipe and re-seed the sample tenant | "Seeded sample tenant v2 for 2026-12-11: 9 paid orders, 1 ready, 1 live hold."; `/api/v1/vendors` then lists `riverside-rice-corner` and `sunrise-amala-spot` |
 
 `npm run qa` chains lint, typecheck, test:all and build.
 
@@ -51,7 +51,7 @@ Concurrency tests (T03, T04, T06 concurrent key, T11, T15, T20) use `Promise.all
 
 Separate cookie-jar sessions for a student, a kitchen staffer, pickup staff and the vendor owner. In order:
 
-1. Public routes return 200 and the sign-in page lists demo accounts; unknown route 404.
+1. Public routes return 200 and the sign-in page lists the sample accounts; unknown route 404.
 2. Anonymous access to student, vendor and admin areas redirects to sign-in; API returns 401.
 3. Wrong password → 401. Student hold without `Idempotency-Key` → 422. Another student reading the order → 404.
 4. Hold → checkout → `verify` before the provider has settled keeps the order `PENDING` (T09).
@@ -98,7 +98,7 @@ Separate cookie-jar sessions for a student, a kitchen staffer, pickup staff and 
 | T29 | Cross-tenant denied | COVERED (application level) | `catalog.test.ts`, `fulfilment.test.ts`, smoke 404/403s; PostgreSQL RLS not used (app connects as one role) |
 | T30 | Outbox retry without duplicates | COVERED | `fulfilment.test.ts` |
 | T31 | Metrics match seeded ledger | PARTIAL | smoke checks CSV contains the verified payment; no assertion comparing dashboard totals to the fixture |
-| T32 | Mobile/desktop, keyboard, states | PARTIAL | headless Chrome screenshots at 1440 and 390 px (see "Visual QA"); keyboard order, 360/768/1024 and real devices not yet checked |
+| T32 | Mobile/desktop, keyboard, states | PARTIAL | headless Chrome screenshots at 1440, 1024, 768 and 390 px (see "Visual QA"); keyboard order, 360 px and real devices not yet checked |
 | T33 | Provider outage | COVERED | `payments.test.ts` |
 | T34 | Real Novac sandbox | **BLOCKED** | no official contract or credentials; see `novac-contract.md` |
 | T35 | Full cross-role flow | COVERED (HTTP) | smoke, separate sessions |
@@ -123,6 +123,21 @@ Taken with `chrome --headless=new --screenshot` against the production build. Ch
 | Admin health | 1440 | Pass |
 
 Smoke-script fix in the same pass: the ledger CSV check filtered by the service day's date, which is tomorrow once today's windows have passed; it now spans today through the service day.
+
+### Second pass: product-experience overhaul (late 10 December 2026)
+
+Same method, against the rebuilt production bundle on this machine. Before/after captures of the landing page were compared at 1440 and 768 px.
+
+| Page | Widths | Result |
+|---|---|---|
+| Landing | 1440, 1024, 768, 390 | Pass after one fix: at 768 px the full navigation wrapped onto two lines, so the compact menu now applies below 1024 px. Marquee, live menu grid, three-step timeline, kitchen preview and FAQ render at every width |
+| How it works, For kitchens (with planner playground) | 1440 | Pass; the engineering detail moved here from the landing page reads correctly |
+| Storefront (`/vendors/riverside-rice-corner`) | 1440, 390 | Pass; "Sample kitchen" label, categories, windows |
+| Sign-in | 1440 | Pass; "Try it with a sample account" disclosure |
+| Vendor overview, kitchen board | 1440, 390 | Pass after one fix: both defaulted to today's date, which has no service day in the sample data, so the owner saw zeros; they now open on the next scheduled service day with a notice |
+| Vendor planner | 1440 | Pass; grouped sidebar (Today / Plan / Manage) |
+
+Landing-page text measured from the rendered HTML (words outside navigation and footer, `h2` sections): before 1,747 words in 13 sections with the word "demo" 26 times; after 914 words in 8 sections with "demo" 0 times and "sample" 8 times. The public reference site used as a presentation benchmark measured 844 words in 14 sections by the same script. The counts describe length only, not quality.
 
 ## Production deployment checks (10 December 2026, https://cadenro.vercel.app)
 

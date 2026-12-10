@@ -4,7 +4,7 @@ import { closePool } from "../src/lib/db";
 seedDemo(console.log)
   .then((s) => {
     console.log(`Vendors: ${s.vendorSlugs.join(", ")}`);
-    console.log("Demo accounts (demo database only; see docs/demo.md):");
+    console.log("Sample accounts (sample database only; see docs/demo.md):");
     for (const [k, a] of Object.entries(s.accounts)) console.log(`  ${k.padEnd(9)} ${a.email}  /  ${a.password}`);
   })
   .catch((err) => {

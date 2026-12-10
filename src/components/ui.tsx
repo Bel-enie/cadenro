@@ -171,9 +171,9 @@ export function StateBadge({ display }: { display: { label: string; tone: Tone }
   return <Badge tone={display.tone}>{display.label}</Badge>;
 }
 
-export function DemoLabel({ children = "Demo" }: { children?: ReactNode }) {
+export function DemoLabel({ children = "Sample" }: { children?: ReactNode }) {
   return (
-    <span className="inline-flex items-center rounded-full border border-warning/30 bg-warning-bg px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-warning" title="Fictional demo data, clearly labelled">
+    <span className="inline-flex items-center rounded-full border border-warning/30 bg-warning-bg px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-warning" title="Sample listing: a fictional kitchen shown until campus vendors go live">
       {children}
     </span>
   );

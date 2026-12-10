@@ -112,7 +112,7 @@ export function OrderDetail({ order, viewer, actions, aside }: { order: OrderDto
                   <div>
                     <p className="font-mono text-xs">{p.merchantReference}</p>
                     <p className="text-muted">
-                      {p.mode === "mock" ? "Mock provider (demo)" : p.mode} · started <TimeWAT iso={p.createdAt} withDate />
+                      {p.mode === "mock" ? "Simulated provider (sample mode)" : p.mode} · started <TimeWAT iso={p.createdAt} withDate />
                     </p>
                   </div>
                   <div className="text-right">

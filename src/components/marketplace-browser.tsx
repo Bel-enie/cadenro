@@ -31,7 +31,7 @@ export async function MarketplaceBrowser({ q = "", c = "", basePath, action }: {
           ))}
         </ul>
       ) : (
-        <EmptyState title={all.length ? "No kitchens match that filter" : "No kitchens are published yet"} body={all.length ? "Try a different search or category." : "In demo mode, run the seed script to load the fictional campus kitchens."} />
+        <EmptyState title={all.length ? "No kitchens match that filter" : "No kitchens are published yet"} body={all.length ? "Try a different search or category." : "Sample kitchens can be loaded with the seed script; real kitchens appear here as soon as they publish."} />
       )}
     </>
   );
