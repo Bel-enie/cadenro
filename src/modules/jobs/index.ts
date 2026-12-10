@@ -1,3 +1,4 @@
+import { after } from "next/server";
 import { one, q, withTx, type Tx } from "@/lib/db";
 import { flagNoShows } from "@/modules/fulfilment";
 import { notifyVendorRoles } from "@/modules/notifications";
@@ -125,21 +126,39 @@ export interface JobRunSummary {
   noShows: number;
 }
 
-export async function runJobsOnce(): Promise<JobRunSummary> {
+export async function runJobsOnce(opts: { pollBudgetMs?: number } = {}): Promise<JobRunSummary> {
   const expiredHolds = await expireDueHolds();
-  const pollsChecked = await pollPendingAttempts();
+  const pollsChecked = await pollPendingAttempts(25, opts.pollBudgetMs);
   const outbox = await dispatchOutbox();
   const noShows = await flagNoShows();
   return { ranAt: new Date().toISOString(), expiredHolds, pollsChecked, outbox, noShows };
 }
 
 const OPPORTUNISTIC_INTERVAL_MS = 20_000;
+/** Provider checks in an opportunistic run stop starting after this long; the scheduler run has no such limit. */
+const OPPORTUNISTIC_POLL_BUDGET_MS = 10_000;
 let lastOpportunisticRun = 0;
+let opportunisticRunning = false;
+
+async function runOpportunistic(): Promise<void> {
+  if (opportunisticRunning) return;
+  opportunisticRunning = true;
+  try {
+    await runJobsOnce({ pollBudgetMs: OPPORTUNISTIC_POLL_BUDGET_MS });
+  } catch (err) {
+    console.error("[jobs:opportunistic]", err instanceof Error ? err.message : err);
+  } finally {
+    opportunisticRunning = false;
+  }
+}
 
 /**
  * Serverless fallback (TRD §12 "poll fallback"): hosts without a resident process only get the scheduler
  * cron, which on free tiers may run once a day. Hot read paths (order polling, notification polling, the
  * kitchen queue) call this so holds expire and notifications dispatch while anyone is using the app.
+ *
+ * The run is scheduled with `after()`, so it happens once the response has been sent: a page never waits for
+ * payment-provider calls, and the next read sees the results. Outside a request (scripts, tests) it runs inline.
  * Throttled per instance; every job is idempotent, so overlapping instances are safe. Never throws.
  */
 export async function maybeRunJobs(): Promise<void> {
@@ -147,8 +166,8 @@ export async function maybeRunJobs(): Promise<void> {
   if (now - lastOpportunisticRun < OPPORTUNISTIC_INTERVAL_MS) return;
   lastOpportunisticRun = now;
   try {
-    await runJobsOnce();
-  } catch (err) {
-    console.error("[jobs:opportunistic]", err instanceof Error ? err.message : err);
+    after(runOpportunistic);
+  } catch {
+    await runOpportunistic();
   }
 }

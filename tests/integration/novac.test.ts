@@ -160,6 +160,17 @@ describe("Novac checkout and independent verification", () => {
     expect(await orderState(hold.orderId)).toMatchObject({ payment_state: "VERIFIED", allocation_state: "ALLOCATED" });
   });
 
+  it("a poll whose time budget is spent starts no Novac call and leaves the attempt for the next run", async () => {
+    const f = await novacFixture();
+    const { checkout } = await holdAndCheckout(f);
+    await q("update payment_attempts set last_checked_at = null where merchant_reference = $1", [checkout.merchantReference]);
+    fakeFetch.mockClear();
+    expect(await pollPendingAttempts(25, 0)).toBe(0);
+    expect(fakeFetch).not.toHaveBeenCalled();
+    expect(await pollPendingAttempts()).toBeGreaterThan(0);
+    expect(fakeFetch).toHaveBeenCalled();
+  });
+
   it("a lost create response leaves the attempt uncertain; the retry asks Novac first and resumes without a second charge", async () => {
     const f = await novacFixture();
     const hold = await createHold(f.studentId, { vendorId: f.vendorId, slotId: f.slotId, items: [{ menuItemId: f.itemIds[0]!, quantity: 1, menuVersion: 1 }] }, key());

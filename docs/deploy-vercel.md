@@ -40,7 +40,7 @@ Set these under Environment Variables when you want them:
 ## What the repo provides
 
 - `vercel.json`: build command `npm run deploy:prepare && npm run build`, daily cron.
-- `scripts/prepare-deploy.ts`: migrations, then (demo mode only) the sample seed. An empty database is seeded; a database whose stored seed version (`app_meta.demo_seed_version`) matches `SEED_VERSION` in `src/modules/demo/seed.ts` is left alone; any other version is wiped and re-seeded. Bumping `SEED_VERSION` therefore rebuilds the hosted sample tenant on the next deploy and signs sample users out, which is acceptable only because that tenant is fictional and the reset refuses pilot mode.
+- `scripts/prepare-deploy.ts`: migrations, then (demo mode only) the sample seed. An empty database is seeded; a database whose stored seed version (`app_meta.demo_seed_version`) matches `SEED_VERSION` in `src/modules/demo/seed.ts` is left alone; any other version is rebuilt: sample kitchens, menus, orders and payments are cleared and re-seeded, while accounts, sessions and platform roles are kept, so nobody loses their account or is signed out. The stored key also includes the payment mode, so bumping `SEED_VERSION` or switching payment modes rebuilds the hosted sample tenant once on the next deploy. If any kitchen is not marked as sample data, the rebuild is skipped with a warning and the build continues. The reset refuses pilot mode and live payments.
 - `maybeRunJobs()`: hold expiry, payment polling and notification dispatch also run from hot read paths, throttled per instance, so the demo stays responsive without a resident process.
 
 ## Deployment record (10 December 2026)

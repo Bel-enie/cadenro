@@ -55,7 +55,7 @@ Invalid combinations fail at boot (for example mock payments outside demo mode).
 | `npm run build` / `npm start` | Production build / serve |
 | `npm run e2e:smoke` | Cross-role HTTP journey against a running server (`APP_URL`), 81 checks |
 | `npm run qa` | lint + typecheck + all tests + build |
-| `npm run demo:reset` | Truncate and re-seed demo data (refuses pilot mode) |
+| `npm run demo:reset` | Rebuild the sample tenant, keeping accounts and sign-ins (refuses pilot mode and live payments) |
 | `npm run jobs:run` | One pass of hold expiry, payment polling, outbox dispatch and no-show flagging |
 
 ## Demo

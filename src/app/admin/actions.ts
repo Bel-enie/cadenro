@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { requirePlatformRole } from "@/lib/auth";
 import { isDomainError } from "@/lib/errors";
 import { requireContext } from "@/lib/session";
-import { isSampleEnvironment, resetDemo } from "@/modules/demo/seed";
+import { isSampleEnvironment, nonSampleVendorCount, resetDemo } from "@/modules/demo/seed";
 import { runJobsOnce } from "@/modules/jobs";
 import { approveVendor, recordConfirmedRefund, rejectRefund, resolveCase, suspendVendor } from "@/modules/support";
 
@@ -86,6 +86,8 @@ export async function resetDemoAction(formData: FormData): Promise<void> {
   await requirePlatformRole(ctx.user.id, ["ADMIN"]);
   if (!isSampleEnvironment()) redirect(`/admin/system?error=${encodeURIComponent("Sample reset is refused outside demo data mode, and always with live payments.")}`);
   if (s(formData, "confirm") !== "RESET") redirect(`/admin/system?error=${encodeURIComponent("Type RESET to confirm.")}`);
+  const real = await nonSampleVendorCount();
+  if (real > 0) redirect(`/admin/system?error=${encodeURIComponent(`Sample reset refused: ${real} kitchen(s) are not marked as sample data and a reset would erase them.`)}`);
   const summary = await resetDemo();
-  redirect(`/admin/system?ok=${encodeURIComponent(`Demo data reset: ${summary.vendorSlugs.length} vendor(s), ${summary.paidOrders} paid order(s) seeded for ${summary.serviceDate}.`)}`);
+  redirect(`/admin/system?ok=${encodeURIComponent(`Sample data reset: ${summary.vendorSlugs.length} vendor(s), ${summary.paidOrders} paid order(s) seeded for ${summary.serviceDate}. Accounts and sign-ins were kept.`)}`);
 }

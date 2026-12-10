@@ -278,8 +278,13 @@ export async function verifyOrderPayments(orderId: string, actor: Actor, trigger
   return out;
 }
 
-/** Background poll of pending attempts with exponential backoff; stuck attempts get a reconciliation case after 48h. */
-export async function pollPendingAttempts(limit = 25): Promise<number> {
+/**
+ * Background poll of pending attempts with exponential backoff; stuck attempts get a reconciliation case after 48h.
+ * Checks run one after another and each provider call can take up to its timeout, so a caller that must finish
+ * quickly passes `budgetMs`: no new check starts once the budget is spent, and the rest wait for the next run.
+ */
+export async function pollPendingAttempts(limit = 25, budgetMs?: number): Promise<number> {
+  const deadline = budgetMs === undefined ? Infinity : Date.now() + budgetMs;
   const rows = await q<{ merchant_reference: string; id: string; order_id: string; vendor_id: string; age_hours: number }>(
     `select a.merchant_reference, a.id, a.order_id, o.vendor_id, extract(epoch from now() - a.created_at) / 3600 as age_hours
        from payment_attempts a join orders o on o.id = a.order_id
@@ -293,6 +298,7 @@ export async function pollPendingAttempts(limit = 25): Promise<number> {
   );
   let checked = 0;
   for (const r of rows) {
+    if (Date.now() >= deadline) break;
     try {
       await verifyAttempt(r.merchant_reference, { type: "SYSTEM", id: null }, "poll");
       checked++;

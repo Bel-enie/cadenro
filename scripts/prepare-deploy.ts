@@ -2,7 +2,9 @@
  * Runs before `next build` on a host (see vercel.json): applies pending migrations and, in demo (sample)
  * mode only, makes sure the sample tenant is loaded at the current fixture version and payment configuration. Safe to run on every
  * deploy: an up-to-date tenant is left alone; a missing one is seeded; an older one is rebuilt, which is
- * the same wipe-and-reseed the admin "demo reset" performs and only ever runs in demo mode.
+ * the same reset the admin "demo reset" performs and only ever runs in demo mode. A rebuild clears sample
+ * kitchens, orders and payments but keeps every account and sign-in, and it is skipped (with a warning, the
+ * build still succeeds) if any kitchen is not marked as sample data.
  */
 import { withPlatformDefaults } from "../src/lib/config";
 import { closePool, one } from "../src/lib/db";
@@ -22,7 +24,7 @@ async function main(databaseUrl: string) {
     console.log(`DATA_MODE is ${env.DATA_MODE}: skipping the sample seed.`);
     return;
   }
-  const { seedDemo, resetDemo, sampleSeedKey } = await import("../src/modules/demo/seed");
+  const { seedDemo, resetDemo, sampleSeedKey, nonSampleVendorCount } = await import("../src/modules/demo/seed");
   const wanted = sampleSeedKey();
   const vendors = await one<{ n: string }>("select count(*)::text as n from vendors");
   if (Number(vendors?.n ?? 0) === 0) {
@@ -35,7 +37,12 @@ async function main(databaseUrl: string) {
     console.log(`Sample tenant ${wanted} already loaded; leaving it as is.`);
     return;
   }
-  console.log(`Sample tenant is ${loaded?.value ?? "unknown"}, configuration wants ${wanted} (fixture version and payment mode): rebuilding the sample tenant.`);
+  const real = await nonSampleVendorCount();
+  if (real > 0) {
+    console.warn(`WARNING: sample tenant is ${loaded?.value ?? "unknown"} but configuration wants ${wanted}. Not rebuilding: ${real} kitchen(s) are not marked as sample data and a rebuild would erase them.`);
+    return;
+  }
+  console.log(`Sample tenant is ${loaded?.value ?? "unknown"}, configuration wants ${wanted} (fixture version and payment mode): rebuilding the sample tenant, keeping accounts.`);
   const s = await resetDemo(console.log);
   console.log(`Rebuilt sample tenant ${wanted}: ${s.vendorSlugs.join(", ")} (${s.paidOrders} paid orders).`);
 }

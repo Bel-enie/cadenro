@@ -12,7 +12,7 @@ npm run db:migrate && npm run db:seed
 npm run dev               # terminal 2 → http://localhost:3000
 ```
 
-`npm run db:seed` prints the accounts below. The seed is idempotent for accounts and vendors and creates a new demo service day each time; use `npm run demo:reset` to wipe and re-seed (it refuses to run outside demo mode).
+`npm run db:seed` prints the accounts below. The seed is idempotent for accounts and vendors and creates a new demo service day each time; use `npm run demo:reset` to clear and re-seed the sample tenant (accounts and sign-ins are kept; it refuses to run outside demo mode).
 
 ## Fictional accounts (demo database only)
 
@@ -53,4 +53,4 @@ From the simulated provider page, under *Failure fixtures*:
 
 ## Reset
 
-`npm run demo:reset` (CLI) or **Admin → Jobs & demo data → Reset demo data** (type `RESET`). Both refuse to run unless `DATA_MODE=demo` and `PAYMENT_MODE=mock`.
+`npm run demo:reset` (CLI) or **Admin → Jobs & demo data → Reset demo data** (type `RESET`). Both refuse to run unless `DATA_MODE=demo` with a non-live payment mode, and while any kitchen is not marked as sample data. They clear kitchens, menus, orders, payments and their history, then re-seed; accounts, sessions and platform roles are kept, and the sample accounts get their documented passwords back.

@@ -49,10 +49,15 @@ export function assertDemoEnvironment(): void {
   }
 }
 
+/** Creates a sample account, or restores an existing one to its documented password and name (a reset keeps accounts). */
 async function upsertUser(a: { email: string; password: string; name: string }): Promise<string> {
-  const existing = await one<{ id: string }>("select id from users where lower(email) = lower($1)", [a.email]);
+  const hash = await hashPassword(a.password);
+  const existing = await one<{ id: string }>(
+    "update users set password_hash = $2, display_name = $3, status = 'ACTIVE', updated_at = now() where lower(email) = lower($1) returning id",
+    [a.email, hash, a.name],
+  );
   if (existing) return existing.id;
-  const row = await one<{ id: string }>("insert into users (email, password_hash, display_name) values ($1, $2, $3) returning id", [a.email, await hashPassword(a.password), a.name]);
+  const row = await one<{ id: string }>("insert into users (email, password_hash, display_name) values ($1, $2, $3) returning id", [a.email, hash, a.name]);
   return row!.id;
 }
 
@@ -188,11 +193,30 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
   return { vendorSlugs: ["riverside-rice-corner", "sunrise-amala-spot"], serviceDate, paidOrders, accounts: DEMO_ACCOUNTS };
 }
 
-/** Wipes every application table (demo environment only) and re-seeds. */
+/**
+ * Tables a sample reset never touches: people's accounts, their sign-ins and platform roles. Nothing in them
+ * references tenant data, so truncating everything else (with cascade) leaves them intact.
+ */
+export const RESET_KEEPS_TABLES = ["schema_migrations", "users", "sessions", "platform_roles"] as const;
+
+/** Kitchens not marked as sample. A reset would erase them, so it refuses while any exist. */
+export async function nonSampleVendorCount(): Promise<number> {
+  const row = await one<{ n: string }>("select count(*)::text as n from vendors where not is_demo");
+  return Number(row?.n ?? 0);
+}
+
+/**
+ * Rebuilds the sample tenant (demo environment only): clears kitchens, menus, orders, payments and their history,
+ * then re-seeds. Accounts and sessions are kept, so people who signed up stay signed up and signed in; the
+ * sample accounts get their documented passwords back. Refuses if any kitchen is not marked as sample.
+ */
 export async function resetDemo(log: (m: string) => void = () => undefined): Promise<SeedSummary> {
   assertDemoEnvironment();
-  const tables = await q<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename <> 'schema_migrations'");
+  const real = await nonSampleVendorCount();
+  if (real > 0) throw new Error(`Refusing to reset: ${real} kitchen(s) are not marked as sample data, and a reset would erase them.`);
+  const keep = RESET_KEEPS_TABLES as readonly string[];
+  const tables = (await q<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public'")).filter((t) => !keep.includes(t.tablename));
   await q(`truncate table ${tables.map((t) => `"${t.tablename}"`).join(", ")} restart identity cascade`);
-  log("Demo database emptied.");
+  log("Sample data cleared; accounts and sign-ins kept.");
   return seedDemo(log);
 }
