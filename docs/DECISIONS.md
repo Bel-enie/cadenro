@@ -173,3 +173,23 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
   - the references' food photography. Dishes keep our original illustrations until a kitchen grants permission for its own photos.
 
   The demo label stays on every sample dish tile. The fallback notice on the Orders overview now names today's date: the machine clock running ahead of West Africa Time had made "No service day today" next to Friday's date look contradictory.
+- **Kitchen home in the new style (2026-12-11).**
+  - **Header:** a saffron band with the day's main figure (paid plates to cook, next pickup).
+  - **Stat cards:** the same five as the Orders overview, now one shared component.
+  - **"On the menu today":** a row of round plates. Each shows paid and held portions and portions left, straight from the service day's portion budgets, and links to that dish's orders.
+  - **Order cards and "Next to cook":** round plates too.
+  - The page no longer says "Today" on a date that is not today.
+- **Motion from the NACOS homepage (2026-12-11).** The owner sent the saved NACOS homepage. Its motion comes from WOW.js and animate.css on a standard Bootstrap template. Cadenro now has its own CSS versions of those effects; no NACOS code, files or media are used:
+  - the tagline slides down and the headline zooms in on load;
+  - sections fade up as they scroll into view;
+  - dish tiles and the film zoom in, staggered;
+  - steps and the live-figure blocks slide up at 0.1, 0.3 and 0.6 s;
+  - figures count up when they come into view;
+  - footer links slide right on hover;
+  - the sticky header gains a shadow after scrolling, and a back-to-top button appears further down.
+
+  Not taken, both deliberately:
+  - **The page-load spinner:** it only delays the page.
+  - **The photo carousel:** it needs real photos.
+
+  The live-figure band shows only real counts (kitchens open, dishes published, plates left for the next pickup) with the sample label in demo mode. Reduced motion shows everything at rest. An earlier zip recreation of the NACOS motion was set aside at the owner's request.

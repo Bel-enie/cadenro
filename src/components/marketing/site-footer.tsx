@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { Wordmark } from "./site-nav";
 
@@ -46,7 +47,14 @@ export function SiteFooter() {
             <ul className="mt-3 space-y-2 text-sm text-muted">
               {c.links.map((l) => (
                 <li key={l.href}>
-                  <Link href={l.href} className="hover:text-ink">
+                  <Link
+                    href={l.href}
+                    className="group inline-flex items-center gap-1 transition-[padding,color] duration-300 ease-out hover:pl-2 hover:text-ink motion-reduce:hover:pl-0"
+                  >
+                    <ChevronRight
+                      aria-hidden
+                      className="size-3.5 text-primary/70 transition-colors group-hover:text-primary"
+                    />
                     {l.label}
                   </Link>
                 </li>

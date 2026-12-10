@@ -636,3 +636,120 @@ h2:not(.font-sans),
     stroke-dashoffset: 0;
   }
 }
+
+/* Entrance motion modelled on the NACOS homepage (owner's reference, 2026-12-11): the eyebrow slides
+   down and the headline zooms in on load; sections fade up and cards zoom in or slide up as they scroll
+   into view, staggered. Our own keyframes. Reduced motion ends every animation at rest (rule above). */
+@keyframes in-zoom {
+  from {
+    opacity: 0;
+    transform: scale3d(0.3, 0.3, 0.3);
+  }
+  50% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes in-slide-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes in-slide-down {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes in-fade-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 48px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes in-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.anim-zoom-in,
+.anim-slide-down,
+.anim-slide-up,
+.anim-fade-up,
+.anim-fade {
+  animation-duration: 0.9s;
+  animation-fill-mode: both;
+  animation-delay: var(--anim-delay, 0ms);
+}
+.anim-zoom-in {
+  animation-name: in-zoom;
+  animation-timing-function: ease;
+}
+.anim-slide-down {
+  animation-name: in-slide-down;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.anim-slide-up {
+  animation-name: in-slide-up;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.anim-fade-up {
+  animation-name: in-fade-up;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.anim-fade {
+  animation-name: in-fade;
+  animation-timing-function: ease;
+}
+
+/* Scroll-triggered versions through <Reveal effect>: hidden while pending, the named entrance once shown. */
+[data-reveal="pending"][data-effect] {
+  transform: none;
+}
+[data-reveal="shown"][data-effect] {
+  transition: none;
+  animation-duration: 0.9s;
+  animation-fill-mode: both;
+  animation-delay: var(--reveal-delay, 0ms);
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-reveal="shown"][data-effect="zoom-in"] {
+  animation-name: in-zoom;
+  animation-timing-function: ease;
+}
+[data-reveal="shown"][data-effect="slide-up"] {
+  animation-name: in-slide-up;
+}
+[data-reveal="shown"][data-effect="fade-up"] {
+  animation-name: in-fade-up;
+}
+[data-reveal="shown"][data-effect="fade"] {
+  animation-name: in-fade;
+}
+
+/* Public header gains a shadow once the page scrolls (see ScrollEffects). */
+.site-header {
+  transition: box-shadow var(--motion-base, 240ms) ease;
+}
+html[data-scrolled] .site-header {
+  box-shadow: 0 6px 20px -12px rgb(43 26 16 / 0.35);
+}

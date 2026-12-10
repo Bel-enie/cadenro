@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LogoMark } from "@/components/brand/logo";
-import { Reveal } from "@/components/motion";
+import { CountUp, Reveal } from "@/components/motion";
 import {
   ArrowRight,
   ChefHat,
@@ -25,13 +25,7 @@ import { VendorCard } from "@/components/marketing/vendor-card";
 import { Squiggle } from "@/components/flourish";
 import { PaperSeam } from "@/components/paper-edge";
 import { PlateTile } from "@/components/plate-tile";
-import {
-  Badge,
-  DemoLabel,
-  buttonClass,
-  Money,
-  TimeWAT,
-} from "@/components/ui";
+import { Badge, DemoLabel, buttonClass, Money, TimeWAT } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -134,23 +128,23 @@ export default async function LandingPage() {
         <Garnish side="left" className="-left-12 bottom-4" />
         <Garnish side="right" className="-right-10 top-2" />
         <div className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-24 lg:pt-14">
-          <div className="enter-seq">
-            <p className="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+          <div>
+            <p className="anim-slide-down inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
               <LogoMark solid className="size-3.5" />{" "}
               {BRAND.tagline.replace(/\.$/, "")} · Ile-Ife
             </p>
-            <h1 className="mt-5 text-balance text-[2.7rem] font-semibold leading-[1.03] sm:text-6xl lg:text-[4rem]">
+            <h1 className="anim-zoom-in mt-5 text-balance text-[2.7rem] font-semibold leading-[1.03] [--anim-delay:100ms] sm:text-6xl lg:text-[4rem]">
               Hot food, ready{" "}
               <span className="relative text-primary sm:whitespace-nowrap">
                 when you walk up.
                 <Squiggle className="absolute -bottom-3 left-0 hidden w-full text-primary/70 sm:block" />
               </span>
             </h1>
-            <p className="mt-6 max-w-md text-lg text-cocoa/80">
+            <p className="anim-fade-up mt-6 max-w-md text-lg text-cocoa/80 [--anim-delay:350ms]">
               Pre-order from campus kitchens, pick a pickup time and skip the
               queue.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-2">
+            <div className="anim-fade-up mt-8 flex flex-wrap items-center gap-2 [--anim-delay:500ms]">
               <Link
                 href="/marketplace"
                 className={buttonClass("primary", "lg", "rounded-full px-6")}
@@ -166,7 +160,7 @@ export default async function LandingPage() {
               </Link>
             </div>
             {spotlight?.nextWindow && (
-              <div className="mt-8 inline-flex items-start gap-2.5 rounded-[18px] bg-surface/70 px-4 py-2.5 text-sm text-cocoa/85">
+              <div className="anim-fade mt-8 inline-flex items-start gap-2.5 rounded-[18px] [--anim-delay:750ms] bg-surface/70 px-4 py-2.5 text-sm text-cocoa/85">
                 <span
                   aria-hidden
                   className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
@@ -186,7 +180,7 @@ export default async function LandingPage() {
             )}
           </div>
 
-          <div className="relative mx-auto w-full max-w-[540px] animate-enter [animation-delay:140ms]">
+          <div className="anim-zoom-in relative mx-auto w-full max-w-[540px] [--anim-delay:200ms]">
             <div
               aria-hidden
               className="absolute inset-[8%] rounded-full bg-[#f6c443] shadow-[inset_0_-24px_48px_rgb(200_68_28/0.14)]"
@@ -196,6 +190,59 @@ export default async function LandingPage() {
         </div>
       </section>
       <PaperSeam direction="up" className="text-surface" />
+      {openNow.length > 0 && spotlight?.nextWindow && (
+        <section aria-label="Live on Cadenro" className="bg-surface">
+          <div className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:pt-12">
+            <div className="grid overflow-hidden rounded-[22px] shadow-showcase sm:grid-cols-3">
+              {[
+                {
+                  label: "Kitchens taking pre-orders",
+                  value: openNow.length,
+                  icon: ChefHat,
+                  tone: "bg-primary text-white",
+                  delay: "[--anim-delay:100ms]",
+                },
+                {
+                  label: "Dishes on today's menus",
+                  value: dishes.length,
+                  icon: Soup,
+                  tone: "bg-accent-soft text-ink",
+                  delay: "[--anim-delay:300ms]",
+                },
+                {
+                  label: "Plates left for the next pickup",
+                  value: spotlight.nextWindow.availableUnits,
+                  icon: Timer,
+                  tone: "bg-cocoa text-white",
+                  delay: "[--anim-delay:600ms]",
+                },
+              ].map((s) => (
+                <div
+                  key={s.label}
+                  className={`anim-slide-up flex items-center gap-4 px-6 py-6 sm:justify-center ${s.tone} ${s.delay}`}
+                >
+                  <span className="grid size-12 shrink-0 place-items-center rounded-[14px] bg-white/95 text-primary">
+                    <s.icon className="size-6" aria-hidden />
+                  </span>
+                  <div>
+                    <p className="text-sm font-semibold opacity-85">
+                      {s.label}
+                    </p>
+                    <p className="font-display text-4xl font-semibold leading-tight tabular">
+                      <CountUp value={s.value} fromLoad />
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {sample && (
+              <p className="mt-3 flex items-center justify-center gap-2 text-xs text-muted">
+                <DemoLabel /> Live figures from the sample kitchens.
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
       <EcosystemMarquee part="supporters" />
 
@@ -205,7 +252,7 @@ export default async function LandingPage() {
         aria-labelledby="menu-today"
         className="scroll-mt-20 bg-canvas"
       >
-        <Reveal>
+        <Reveal effect="fade-up">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -232,14 +279,19 @@ export default async function LandingPage() {
             </div>
             {dishes.length ? (
               <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
-                {dishes.slice(0, 6).map((d) => (
-                  <li key={d.item.id}>
+                {dishes.slice(0, 6).map((d, i) => (
+                  <Reveal
+                    as="li"
+                    key={d.item.id}
+                    effect="zoom-in"
+                    delay={100 + (i % 3) * 200}
+                  >
                     <PlateTile
                       dish={d}
                       href={`/vendors/${d.vendor.slug}`}
                       tone="accent"
                     />
-                  </li>
+                  </Reveal>
                 ))}
               </ul>
             ) : (
@@ -257,7 +309,7 @@ export default async function LandingPage() {
         aria-labelledby="how-h"
         className="scroll-mt-20 border-y border-border bg-surface"
       >
-        <Reveal>
+        <Reveal effect="fade-up">
           <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:py-20">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
@@ -271,7 +323,13 @@ export default async function LandingPage() {
               </h2>
               <ol className="mt-8 space-y-6">
                 {STEPS.map((s, i) => (
-                  <li key={s.title} className="flex gap-4">
+                  <Reveal
+                    as="li"
+                    key={s.title}
+                    effect="slide-up"
+                    delay={[100, 300, 600][i] ?? 600}
+                    className="flex gap-4"
+                  >
                     <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary font-display text-base font-semibold text-white tabular">
                       {i + 1}
                     </span>
@@ -279,7 +337,7 @@ export default async function LandingPage() {
                       <p className="text-lg font-semibold">{s.title}</p>
                       <p className="mt-1 text-muted">{s.body}</p>
                     </div>
-                  </li>
+                  </Reveal>
                 ))}
               </ol>
               <p className="mt-8 text-sm text-muted">
@@ -293,7 +351,9 @@ export default async function LandingPage() {
                 </Link>
               </p>
             </div>
-            <BrandFilm />
+            <Reveal effect="zoom-in" delay={200}>
+              <BrandFilm />
+            </Reveal>
           </div>
         </Reveal>
       </section>
@@ -305,7 +365,7 @@ export default async function LandingPage() {
         aria-labelledby="kitchens-h"
         className="scroll-mt-20 bg-cocoa text-white"
       >
-        <Reveal>
+        <Reveal effect="fade-up">
           <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[1fr_1.1fr] lg:py-20">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-accent">
@@ -363,7 +423,9 @@ export default async function LandingPage() {
                 </Link>
               </div>
             </div>
-            <KitchenPreview preview={preview} />
+            <Reveal effect="zoom-in" delay={200}>
+              <KitchenPreview preview={preview} />
+            </Reveal>
           </div>
         </Reveal>
       </section>
@@ -374,7 +436,7 @@ export default async function LandingPage() {
         aria-labelledby="market"
         className="border-b border-border bg-surface"
       >
-        <Reveal>
+        <Reveal effect="fade-up">
           <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -415,7 +477,7 @@ export default async function LandingPage() {
         aria-labelledby="faq"
         className="mx-auto max-w-3xl px-4 py-16 sm:px-6"
       >
-        <Reveal>
+        <Reveal effect="fade-up">
           <h2 id="faq" className="text-3xl font-semibold sm:text-4xl">
             Questions
           </h2>
@@ -450,7 +512,7 @@ export default async function LandingPage() {
 
       {/* Final CTA */}
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
-        <Reveal>
+        <Reveal effect="fade-up">
           <div className="grain relative overflow-hidden rounded-showcase bg-primary px-6 py-12 text-white shadow-showcase sm:px-12">
             <div className="relative z-10 max-w-xl">
               <h2 className="text-3xl font-semibold sm:text-4xl">
@@ -522,7 +584,7 @@ function KitchenPreview({
           <div className="rounded-control bg-primary-soft p-3">
             <dt className="text-xs text-muted">Paid plates</dt>
             <dd className="text-2xl font-semibold tabular text-primary">
-              {overview.paidOpen.portions}
+              <CountUp value={overview.paidOpen.portions} />
             </dd>
           </div>
           <div className="rounded-control bg-surface-2 p-3">

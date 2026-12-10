@@ -39,7 +39,7 @@ export function Wordmark({
 
 export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
   return (
-    <header className="sticky top-0 z-40 border-b border-border/80 bg-canvas/85 backdrop-blur">
+    <header className="site-header sticky top-0 z-40 border-b border-border/80 bg-canvas/85 backdrop-blur">
       <nav
         aria-label="Primary"
         className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"

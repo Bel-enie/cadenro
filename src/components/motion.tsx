@@ -16,11 +16,14 @@ export function Reveal({
   className,
   delay = 0,
   as: Tag = "div",
+  effect,
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
   as?: "div" | "section" | "li" | "ul";
+  /** Named entrance (globals.css) instead of the default short rise: zoom-in, slide-up, fade-up or fade. */
+  effect?: "zoom-in" | "slide-up" | "fade-up" | "fade";
 }) {
   const ref = useRef<HTMLElement | null>(null);
   useEffect(() => {
@@ -45,7 +48,12 @@ export function Reveal({
     ? ({ "--reveal-delay": `${delay}ms` } as CSSProperties)
     : undefined;
   return (
-    <Tag ref={ref as never} className={className} style={style}>
+    <Tag
+      ref={ref as never}
+      className={className}
+      style={style}
+      data-effect={effect}
+    >
       {children}
     </Tag>
   );
@@ -74,6 +82,56 @@ export function Bump({
   return (
     <span ref={ref} className={className ?? "inline-block"}>
       {children ?? value}
+    </span>
+  );
+}
+
+/**
+ * Counts up to `value` once when it scrolls into view. The server renders the final figure, so it is
+ * right without script; a figure already on screen at load, or under reduced motion, never animates.
+ */
+export function CountUp({
+  value,
+  className,
+  fromLoad = false,
+}: {
+  value: number;
+  className?: string;
+  /** Also count when the figure is already on screen at load (it sits inside an entrance animation). */
+  fromLoad?: boolean;
+}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined" || value <= 0)
+      return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!fromLoad && el.getBoundingClientRect().top < window.innerHeight)
+      return;
+    const fmt = (n: number) => n.toLocaleString("en-NG");
+    el.textContent = fmt(0);
+    let frame = 0;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      const start = performance.now();
+      const draw = (now: number) => {
+        const t = Math.min((now - start) / 1600, 1);
+        el.textContent = fmt(Math.round(value * (1 - Math.pow(1 - t, 3))));
+        if (t < 1) frame = requestAnimationFrame(draw);
+      };
+      frame = requestAnimationFrame(draw);
+    });
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      cancelAnimationFrame(frame);
+      el.textContent = fmt(value);
+    };
+  }, [value, fromLoad]);
+  return (
+    <span ref={ref} className={className}>
+      {value.toLocaleString("en-NG")}
     </span>
   );
 }

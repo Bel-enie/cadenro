@@ -84,6 +84,12 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
   - Screenshots inspected: landing at 1440 and 390 px, student home at 1440 and 390 px (including the raised cart tab), and marketplace at 1440 px.
   - Not exercised in a browser here: tapping "Add" on the new tiles. The button is the same component as on the storefront, with only its styling and layout options added.
 
+- Batch 2 (`86dcb73`, landing page): hosted smoke **77/77 passed**, with Novac test reference `CDN-TSV2-DV50-PAY1`. The live HTML serves the new hero and keeps "Kitchens taking pre-orders".
+- Kitchen home redesign and NACOS-style motion:
+  - Typecheck and lint clean; unit suite 13 files, 104 tests, all passing; local production build compiled.
+  - Inspected: `/vendor` at 1440 and 390 px (sample owner session) and `/vendor/orders` order cards.
+  - Inspected: landing hero frozen with the Web Animations API at 0, 150, 400 and 700 ms. The tagline enters first, then the headline, the sentence, the plate and the three live-figure blocks in turn.
+
 **Not run:**
 
 - **A real Google round trip.** No OAuth client exists yet. The local probe confirmed that, without one, `/api/v1/auth/google/start` and `/callback` answer 303 back to the auth page with `google=unavailable`.
