@@ -5,7 +5,7 @@ Last updated 10 December 2026. Honest list of what this build does not do or has
 ## Integration and evidence
 
 - **Novac is not integrated.** Payments run only through a clearly labelled mock provider in demo mode. `novac_sandbox` and `novac_live` are refused at boot. Acceptance test T34 is BLOCKED (`novac-contract.md`).
-- **No deployment.** The app has been built and run locally only (`next build` + `next start`). No hosting credentials were available; no public URL exists.
+- **Hosted demo only.** `https://cadenro.vercel.app` runs the demo tenant (Neon Postgres, mock payments) on Vercel's free plan. It is not a pilot: it holds no real vendor, student or payment, cold starts apply, and the Hobby plan limits the cron to once a day.
 - **No pilot, no outcome metrics** (`pilot-evidence.md`).
 - **Visual QA was done with headless Chrome, not on real devices.** Screenshots were taken at 1440 px and at 390 px (through a local iframe harness, because Chrome's headless window will not shrink below ~500 px on Windows) for the landing page, menus, a storefront, sign-in, the student home and orders pages, the vendor overview, kitchen board and planner, and the admin health page. Defects found were fixed. Not yet inspected: 360/768/1024 px, keyboard focus order, reduced-motion behaviour and real phones.
 
@@ -21,7 +21,7 @@ Last updated 10 December 2026. Honest list of what this build does not do or has
 
 ## Operational
 
-- **Background jobs** (hold expiry sweep, payment polling, outbox dispatch, no-show flagging) run every 15 s only under `next dev`; a deployment must call `POST /api/v1/jobs/run` with the job secret from a scheduler. Correctness does not depend on the ticker (expiry and redemption are decided inside transactions against the database clock), but displayed counters and vendor notifications can lag without it.
+- **Background jobs** (hold expiry sweep, payment polling, outbox dispatch, no-show flagging) have no resident worker. They run every 15 s under `next dev`, from hot read paths at most every 20 s per instance (`maybeRunJobs`), and from the Vercel cron once a day with `CRON_SECRET`; any other host must call `POST /api/v1/jobs/run` with the job secret from a scheduler. Correctness does not depend on any of these (expiry and redemption are decided inside transactions against the database clock), but displayed counters and vendor notifications can lag on an idle instance.
 - **Rate limits are per IP and per account** in a database table; behind shared campus NAT the per-IP login limit (30 per 10 min) may be felt by many users at once.
 - **Demo reset truncates sessions**, signing everyone out.
 - **Demo account passwords are displayed on the sign-in page in demo mode.** The seed refuses to run in pilot mode, so these accounts cannot exist there.

@@ -57,11 +57,35 @@ export async function readJson(req: NextRequest, maxBytes = 64 * 1024): Promise<
   }
 }
 
-/** Cookie-based mutations must come from our own origin (CSRF). */
+/**
+ * Cookie-based mutations must come from our own origin (CSRF).
+ *
+ * "Our own" is the configured `APP_URL` or the host this request was addressed to. The second
+ * rule exists because a deployment answers on more than one hostname (Vercel's automatic
+ * `<project>-<hash>.vercel.app` next to the project domain, or a second domain): comparing only
+ * against `APP_URL` turned every browser mutation on the other hostname into a 403. A cross-site
+ * page cannot make the browser send an Origin equal to the host it is calling, so matching the
+ * request host is as strict as the `APP_URL` match and only widens it to hostnames that already
+ * serve this app. Scheme must match too, so an http Origin cannot act on an https host.
+ */
 export function assertSameOrigin(req: NextRequest): void {
   const origin = req.headers.get("origin");
   if (!origin) return; // non-browser clients (tests, curl) carry no Origin; they also carry no ambient cookies
-  if (origin !== new URL(config().APP_URL).origin) throw new DomainError("FORBIDDEN", "Cross-origin request refused.");
+  if (origin === new URL(config().APP_URL).origin) return;
+  const requestHost = firstValue(req.headers.get("x-forwarded-host") ?? req.headers.get("host")).toLowerCase();
+  const requestProto = firstValue(req.headers.get("x-forwarded-proto")) || req.nextUrl.protocol.replace(/:$/, "");
+  let originUrl: URL | null = null;
+  try {
+    originUrl = new URL(origin);
+  } catch {
+    originUrl = null; // "null" or malformed Origins are refused below
+  }
+  if (originUrl && requestHost && originUrl.host.toLowerCase() === requestHost && originUrl.protocol === `${requestProto}:`) return;
+  throw new DomainError("FORBIDDEN", "Cross-origin request refused.");
+}
+
+function firstValue(header: string | null): string {
+  return (header ?? "").split(",")[0]?.trim() ?? "";
 }
 
 export function clientIp(req: NextRequest): string {

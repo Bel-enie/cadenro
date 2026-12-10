@@ -10,7 +10,9 @@ A demo deployment needs exactly one thing from Vercel: a connected Postgres data
 2. In the project, open **Storage** → Create Database → **Neon** (Serverless Postgres). Free plan, any region, Managed Better Auth and Realtime off. Connect it to the project for Production and Preview.
 3. Push to `main`, or open the latest deployment and choose Redeploy.
 
-The build applies the migrations, seeds the labelled demo tenant once, and the site appears at the project's `.vercel.app` address. Demo accounts are listed on the sign-in page.
+The build applies the migrations, seeds the labelled demo tenant once, and the site appears at the project's `.vercel.app` addresses. Demo accounts are listed on the sign-in page.
+
+4. Optional but recommended: under Settings → Environment Variables, set `APP_URL` (Production) to the address you will give people, for example `https://cadenro.vercel.app`. Vercel serves every production deployment on several hostnames (the project domain, an automatic `<project>-<hash>.vercel.app` and a team-scoped one); the app treats `APP_URL` as the canonical one, binds cookies and the payment return URL to it, and redirects the other `.vercel.app` hostnames to it. Without it the canonical host is the automatic hostname.
 
 ## What is derived when not set
 
@@ -18,7 +20,7 @@ The build applies the migrations, seeds the labelled demo tenant once, and the s
 |---|---|
 | `DATABASE_URL` | `POSTGRES_URL` from the Neon integration |
 | `APP_ENV` | `production` on Vercel |
-| `APP_URL` | the Vercel production or preview URL |
+| `APP_URL` | the Vercel production hostname (`<project>-<hash>.vercel.app`) or the preview URL; set it explicitly to the address you share |
 | `DATA_MODE` | `demo` |
 | `PAYMENT_MODE` | `mock` |
 | `PICKUP_SIGNING_SECRET`, `JOB_AUTH_SECRET` | derived from the database URL, demo mode only |
@@ -33,13 +35,24 @@ Set these under Environment Variables when you want them:
 |---|---|
 | `CRON_SECRET` | Vercel Cron sends it as the bearer token to `/api/v1/jobs/run` (at least 32 characters). Without it the daily cron is rejected and only the in-request job runner keeps things moving, which is enough for a demo. |
 | `PICKUP_SIGNING_SECRET`, `JOB_AUTH_SECRET` | Explicit values instead of derived ones. |
-| `APP_URL` | Only for a custom domain. |
+| `APP_URL` | The canonical public address (step 4 above), also for a custom domain. Other `.vercel.app` hostnames of the deployment redirect to it; cookie-backed API calls are accepted from any hostname the request itself came in on (`src/lib/api.ts`), so a mismatch degrades to an ugly URL, never to 403s. |
 
 ## What the repo provides
 
 - `vercel.json`: build command `npm run deploy:prepare && npm run build`, daily cron.
 - `scripts/prepare-deploy.ts`: migrations, then the idempotent demo seed when `DATA_MODE` is demo.
 - `maybeRunJobs()`: hold expiry, payment polling and notification dispatch also run from hot read paths, throttled per instance, so the demo stays responsive without a resident process.
+
+## Deployment record (10 December 2026)
+
+- Project `cadenro` on the owner's Vercel account, Git-connected to `Bel-enie/cadenro`, production branch `main`, Node.js 26.x (Vercel's current default; `engines` allows `>=22`).
+- Database: Neon Postgres (free plan, Washington region) attached through Vercel Storage, which injected `DATABASE_URL`, `POSTGRES_URL` and the other Neon variables. No application variables were added by hand; `DATA_MODE`, `PAYMENT_MODE`, `APP_ENV`, `APP_URL` and the two secrets came from the derivations above.
+- First build (commit `e7ad2d4`) failed as designed because no database was attached yet: the log ended with `DATABASE_URL (or POSTGRES_URL) is not set`. After Neon was attached, the push of `9f91def` built in 42 s, migrated, seeded the demo tenant and went Ready.
+- Hostnames: `https://cadenro.vercel.app` (project domain, follows production) and `https://cadenro-mu.vercel.app` (Vercel's automatic project hostname, same deployment). Both are plain Vercel hostnames; no custom domain, no DNS. The first build was auto-aliased only to the automatic hostname, so the short domain answered `DEPLOYMENT_NOT_FOUND` until it was pointed at the deployment with `vercel alias set`; `vercel domains add cadenro.vercel.app cadenro` then confirmed it is assigned to the project.
+- `CRON_SECRET` was added to the production environment with `vercel env add CRON_SECRET production`, piping in a locally generated 32-byte value that was never printed, stored or committed. It applies from the next deployment onward.
+- `APP_URL` was set to `https://cadenro.vercel.app` (production) after the first hosted smoke run showed browsers on the short domain getting 403 from cookie-backed API calls: the derived value was the automatic hostname and the CSRF check compared the Origin header against it. The code was fixed as well (`DECISIONS.md`, "First hosted smoke run"), so a later hostname change cannot reintroduce it.
+- Checks run against the live URL are tabulated in `test-report.md` ("Production deployment checks").
+- Leftover: an S3-compatible storage integration was installed by mistake before Neon and left `AWS_*` variables in the project. The app never reads them; remove the integration under the project's Settings when convenient.
 
 ## After the first deploy
 

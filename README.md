@@ -64,7 +64,7 @@ See `docs/demo.md` for the two-browser walkthrough, fictional accounts (demo dat
 
 ## Deploying the demo
 
-`docs/deploy-vercel.md` walks through a Vercel deployment: import the repository, attach a Postgres database, set the listed variables. The build command applies migrations and seeds the labelled demo tenant; a daily cron plus an in-request job runner keep holds, payments and notifications moving without a resident process.
+The demo runs at **https://cadenro.vercel.app** (demo data, mock payments; every page carries the mode badges, and the fictional sign-in accounts are listed on the sign-in page and in `docs/demo.md`). `docs/deploy-vercel.md` records how it was deployed: import the repository into Vercel, attach a Postgres database, push. The build command applies migrations and seeds the labelled demo tenant; a daily cron plus an in-request job runner keep holds, payments and notifications moving without a resident process.
 
 ## Design
 

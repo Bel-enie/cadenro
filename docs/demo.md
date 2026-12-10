@@ -2,6 +2,8 @@
 
 Everything in this script runs in **demo mode** (`DATA_MODE=demo`, `PAYMENT_MODE=mock`). All vendors, meals, people and payments are fictional and labelled as such in the UI. No money moves. This is not evidence of a working Novac integration (see `novac-contract.md`).
 
+A hosted copy of the same demo runs at **https://cadenro.vercel.app** with the same fictional accounts; the local steps below are only needed to run it on your own machine.
+
 ## Start
 
 ```bash

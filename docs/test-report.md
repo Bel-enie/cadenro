@@ -1,6 +1,6 @@
 # Test report
 
-**Project:** Cadenro · **Date:** 10 December 2026 · **Branch:** `main` (uncommitted working tree)
+**Project:** Cadenro · **Date:** 10 December 2026 · **Branch:** `main` (pushed to `github.com/Bel-enie/cadenro`; hosted demo at https://cadenro.vercel.app)
 
 Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
 
@@ -23,11 +23,11 @@ Integration tests start their own disposable PostgreSQL cluster on port 54330 (`
 |---|---|---|
 | `npm run lint` | `eslint .` | exit 0, no errors or warnings |
 | `npm run typecheck` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) | exit 0 |
-| `npm run test` | vitest `unit` project | 3 files, 20 tests passed |
+| `npm run test` | vitest `unit` project | 5 files, 33 tests passed (platform defaults, same-origin check and canonical-host redirect added on 10 December) |
 | `npm run test:integration` | vitest `integration` project on real PostgreSQL | 5 files, 39 tests passed |
-| `npm run test:all` | both projects | 8 files, 59 tests passed, 20.5 s |
-| `npm run build` | `next build` | exit 0; every route dynamic except `/_not-found` |
-| `npm run e2e:smoke` | `scripts/e2e-smoke.ts` over HTTP against a running server | 81 checks, 81 passed, 0 failed |
+| `npm run test:all` | both projects | 10 files, 72 tests passed, 73.7 s |
+| `npm run build` | `next build` | exit 0; every route dynamic except `/_not-found`; proxy (canonical-host redirect) compiled |
+| `npm run e2e:smoke` | `scripts/e2e-smoke.ts` over HTTP against a running server | 81 checks, 81 passed, 0 failed; repeated through `http://127.0.0.1:3000`, an alias of the configured `localhost` URL, with the same result, which exercises the host-aware same-origin check |
 | `npm run db:seed` / `npm run demo:reset` | seed and reset the demo tenant | "Seeded demo tenant for 2026-12-10: 9 paid orders, 1 ready, 1 live hold." |
 
 `npm run qa` chains lint, typecheck, test:all and build.
@@ -123,6 +123,26 @@ Taken with `chrome --headless=new --screenshot` against the production build. Ch
 | Admin health | 1440 | Pass |
 
 Smoke-script fix in the same pass: the ledger CSV check filtered by the service day's date, which is tomorrow once today's windows have passed; it now spans today through the service day.
+
+## Production deployment checks (10 December 2026, https://cadenro.vercel.app)
+
+Run with `curl` and headless Chrome against the Vercel deployment of commit `9f91def` (Neon Postgres attached; `DATA_MODE` and `PAYMENT_MODE` left to their demo and mock defaults).
+
+| Check | Result |
+|---|---|
+| Vercel build (`npm run deploy:prepare && npm run build`) | Ready in 42 s; migrations applied, demo tenant seeded |
+| `GET /` | 200; hero, "2 of 2 demo kitchens taking pre-orders right now", seeded dish grid (screenshot reviewed at 1440 px) |
+| `GET /vendors/riverside-rice-corner-demo`, `/marketplace`, `/auth/sign-in`, `/for-vendors` | 200 |
+| `GET /app`, `/vendor`, `/admin` signed out | 307 to sign-in |
+| `GET /api/v1/vendors` | 200; two vendors, both `isDemo: true`, next windows for the seeded service day |
+| `POST /api/v1/auth/sign-in` as demo student and as vendor owner | 200 with session cookie; `meta.mode` demo, `meta.paymentMode` mock |
+| `GET /app` as student | 200, "Upcoming pickup" rendered |
+| `GET /vendor` as owner | 200; overview, kitchen board and production plan rendered |
+| `GET /vendor` as student (no membership) | not-found page, no vendor data |
+| `GET /api/v1/jobs/run` without bearer token | 401 |
+| Response headers | HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` present |
+
+Not exercised on the hosted instance in this pass: a full checkout, the scheduled cron (first run 05:00 UTC the next day) and phone widths. The 81-check smoke suite ran against the local build only.
 
 ## Outstanding failures
 
