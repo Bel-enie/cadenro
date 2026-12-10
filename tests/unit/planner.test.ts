@@ -257,6 +257,44 @@ describe("deterministic production planner", () => {
     ).toBe(14);
   });
 
+  it("accepts started work that overlaps on one station and plans around all of it", () => {
+    // Production case (11 December): two orders marked preparing on the same stove five minutes apart became two
+    // overlapping started batches, and the overlap check treated the kitchen's real state as a planner bug.
+    const startedA = {
+      id: "prep-a",
+      stationId: "s1",
+      itemId: "rice",
+      start: t("11:35"),
+      end: t("11:50"),
+      assignments: [
+        {
+          orderItemId: "l1",
+          orderId: "o1",
+          orderRef: "CDN-0001",
+          quantity: 10,
+        },
+      ],
+    };
+    const startedB = {
+      ...startedA,
+      id: "prep-b",
+      start: t("11:40"),
+      end: t("11:55"),
+      assignments: [
+        { orderItemId: "l2", orderId: "o2", orderRef: "CDN-0002", quantity: 8 },
+      ],
+    };
+    const p = plan(
+      fixture({ now: t("11:45"), startedBatches: [startedA, startedB] }),
+    );
+    expect(p.summary.alreadyInProgress).toBe(18);
+    const planned = p.batches.filter((b) => b.status === "PLANNED");
+    expect(planned.reduce((n, b) => n + b.quantity, 0)).toBe(6);
+    // The new batch waits for both started batches to finish.
+    expect(planned[0]!.startAt).toBeGreaterThanOrEqual(t("11:55"));
+    expect(planned[0]!.endAt).toBeLessThanOrEqual(t("12:10"));
+  });
+
   it("uses confirmed ready stock before planning new batches", () => {
     const p = plan(fixture({ readyStock: [{ itemId: "rice", quantity: 20 }] }));
     expect(p.summary.coveredByReadyStock).toBe(20);

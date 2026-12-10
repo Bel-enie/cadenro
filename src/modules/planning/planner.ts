@@ -533,13 +533,16 @@ function validate(snapshot: PlannerSnapshot, batches: PlannedBatch[]): void {
   const byStation = new Map<string, PlannedBatch[]>();
   for (const b of batches)
     byStation.set(b.stationId, [...(byStation.get(b.stationId) ?? []), b]);
+  // Started work is recorded fact and may overlap (two orders put on the same stove minutes apart share it), so
+  // only a batch the planner placed itself must be clear of everything else on its station.
   for (const list of byStation.values()) {
-    list.sort((a, b) => a.startAt - b.startAt);
-    for (let i = 1; i < list.length; i++) {
-      if (list[i]!.startAt < list[i - 1]!.endAt)
-        throw new Error(
-          `planner bug: overlapping batches on station ${list[i]!.stationId}`,
-        );
+    for (const b of list) {
+      if (b.status !== "PLANNED") continue;
+      for (const o of list)
+        if (o !== b && b.startAt < o.endAt && o.startAt < b.endAt)
+          throw new Error(
+            `planner bug: overlapping batches on station ${b.stationId}`,
+          );
     }
   }
 }

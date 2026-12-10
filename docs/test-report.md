@@ -46,6 +46,14 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
 - unit 10 files, 89 tests passed.
 - The first of the two commits (Google sign-in, brand, motion, home page) was also typechecked alone in a clean checkout, with exit 0, so it builds without the second.
 
+**Production check after deploying those two commits:**
+
+- The preview built cleanly and applied migration 0004.
+- The hosted smoke run against https://cadenro.vercel.app then stopped after 18/18 passing checks, because the planner API returned 500 for that day's service day. The log read "planner bug: overlapping batches on station …".
+  - **Cause:** two orders marked preparing on the same station a few minutes apart become two overlapping started batches. The new overlap check treated that real kitchen state as a planner fault.
+  - **Fix:** started work may overlap; only batches the planner places must be clear of everything else.
+  - **Regression test:** `planner.test.ts` ("accepts started work that overlaps on one station"). It fails with the production error on the old code and passes on the fix (12/12).
+
 **Not run:**
 
 - **A real Google round trip.** No OAuth client exists yet. The local probe confirmed that, without one, `/api/v1/auth/google/start` and `/callback` answer 303 back to the auth page with `google=unavailable`.
