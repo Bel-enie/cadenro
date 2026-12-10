@@ -14,7 +14,7 @@ export function SiteFooter() {
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
         <div>
           <Wordmark />
-          <p className="mt-3 max-w-xs text-sm text-muted">{BRAND.tagline} Campus food, ordered ahead and collected on time. Built by {BRAND.team} in Ile-Ife for the GDG OAU Builders Jam 2026.</p>
+          <p className="mt-3 max-w-xs text-sm text-muted">{BRAND.tagline} Campus food, ordered ahead and collected on time. Built by {BRAND.team} for the GDG OAU Builders Jam 2026.</p>
         </div>
         {columns.map((c) => (
           <nav key={c.title} aria-label={c.title}>
