@@ -126,7 +126,7 @@ Smoke-script fix in the same pass: the ledger CSV check filtered by the service 
 
 ## Production deployment checks (10 December 2026, https://cadenro.vercel.app)
 
-Run with `curl` and headless Chrome against the Vercel deployment of commit `9f91def` (Neon Postgres attached; `DATA_MODE` and `PAYMENT_MODE` left to their demo and mock defaults).
+Run with `curl`, headless Chrome and the smoke script against the Vercel deployments of commits `9f91def` and `10e1a68` (Neon Postgres attached; `DATA_MODE` and `PAYMENT_MODE` left to their demo and mock defaults; `APP_URL` and `CRON_SECRET` set explicitly before the second).
 
 | Check | Result |
 |---|---|
@@ -141,8 +141,12 @@ Run with `curl` and headless Chrome against the Vercel deployment of commit `9f9
 | `GET /vendor` as student (no membership) | not-found page, no vendor data |
 | `GET /api/v1/jobs/run` without bearer token | 401 |
 | Response headers | HSTS, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` present |
+| `APP_URL=https://cadenro.vercel.app npx tsx scripts/e2e-smoke.ts` | First run (build `9f91def`): failed at check 13, "wrong password rejected" got 403, the same-origin bug described in `DECISIONS.md`. After the fix (build `10e1a68`): **81/81 passed** against the hosted instance |
+| `GET cadenro-mu.vercel.app/vendors/x?d=1` (automatic hostname) | 308 to `https://cadenro.vercel.app/vendors/x?d=1`; `/api/v1/vendors` on the same hostname is served, not redirected |
+| Sign-in POST with `Origin: https://cadenro.vercel.app` / `Origin: https://evil.example` | 401 wrong password (origin accepted) / 403 "Cross-origin request refused." |
+| Domain follows production | After the push of `10e1a68`, `cadenro.vercel.app` and `cadenro-mu.vercel.app` both pointed at the new deployment with no manual step |
 
-Not exercised on the hosted instance in this pass: a full checkout, the scheduled cron (first run 05:00 UTC the next day) and phone widths. The 81-check smoke suite ran against the local build only.
+Not exercised on the hosted instance: the scheduled cron (first run 05:00 UTC the next day) and phone widths. Every scenario in the smoke suite (see "Smoke test" above) has now run against the hosted copy, so the verified-payment-to-pickup loop has executed there end to end.
 
 ## Outstanding failures
 

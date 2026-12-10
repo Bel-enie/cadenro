@@ -52,6 +52,7 @@ Set these under Environment Variables when you want them:
 - `CRON_SECRET` was added to the production environment with `vercel env add CRON_SECRET production`, piping in a locally generated 32-byte value that was never printed, stored or committed. It applies from the next deployment onward.
 - `APP_URL` was set to `https://cadenro.vercel.app` (production) after the first hosted smoke run showed browsers on the short domain getting 403 from cookie-backed API calls: the derived value was the automatic hostname and the CSRF check compared the Origin header against it. The code was fixed as well (`DECISIONS.md`, "First hosted smoke run"), so a later hostname change cannot reintroduce it.
 - Checks run against the live URL are tabulated in `test-report.md` ("Production deployment checks").
+- The second deployment (`10e1a68`, the same-origin fix) went Ready 23 s after the push and both hostnames moved to it without any manual step, which confirms the domain follows production. `cadenro-mu.vercel.app` now answers 308 to `cadenro.vercel.app`, and the 81-check smoke suite passed against the hosted URL.
 - Leftover: an S3-compatible storage integration was installed by mistake before Neon and left `AWS_*` variables in the project. The app never reads them; remove the integration under the project's Settings when convenient.
 
 ## After the first deploy
