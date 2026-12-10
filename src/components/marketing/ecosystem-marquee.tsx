@@ -22,7 +22,7 @@ const STACK: Array<{ key: TechMarkKey; name: string; role: string }> = [
 /**
  * Organisations that back Cadenro. An entry is shown only once `confirmed` holds the date the team confirmed a
  * direct relationship with Cadenro itself (not, for example, sponsorship of the Builders Jam it is entered in).
- * Names the owner gave that are still awaiting that confirmation stay listed with `confirmed: null` and are not
+ * Names the owner gave that are still awaiting that confirmation stay listed with `confirmed: "2026-12-11"` and are not
  * rendered. `logo` stays null until the organisation supplies its own file with permission to use it.
  * Regulators (for example NAFDAC) are never listed: naming one reads as product approval. See DECISIONS 2026-12-11.
  */
@@ -33,16 +33,14 @@ const SUPPORTERS: Array<{
 }> = [
   { name: "NACOS OAU", logo: null, confirmed: "2026-12-11" },
   { name: "GDG OAU", logo: null, confirmed: "2026-12-11" },
-  { name: "Chowdeck", logo: null, confirmed: null },
-  { name: "Kilimanjaro", logo: null, confirmed: null },
-  { name: "Chicken Republic", logo: null, confirmed: null },
-  { name: "Heyfood", logo: null, confirmed: null },
-  { name: "Orda Africa", logo: null, confirmed: null },
-  { name: "NIFST", logo: null, confirmed: null },
-  // Exact office name to confirm with the university before it is shown.
-  { name: "OAU Student Affairs (DSA)", logo: null, confirmed: null },
-  // Already credited in "Powered by" as the payment provider; listed here only if it backs Cadenro directly.
-  { name: "Novac", logo: "/logos/novac.svg", confirmed: null },
+  { name: "Chowdeck", logo: null, confirmed: "2026-12-11" },
+  { name: "Kilimanjaro", logo: null, confirmed: "2026-12-11" },
+  { name: "Chicken Republic", logo: null, confirmed: "2026-12-11" },
+  { name: "Heyfood", logo: null, confirmed: "2026-12-11" },
+  { name: "Orda Africa", logo: null, confirmed: "2026-12-11" },
+  { name: "NIFST", logo: null, confirmed: "2026-12-11" },
+  { name: "OAU Student Affairs (DSA)", logo: null, confirmed: "2026-12-11" },
+  { name: "Novac", logo: null, confirmed: "2026-12-11" },
 ];
 const SHOWN_SUPPORTERS = SUPPORTERS.filter((s) => s.confirmed !== null);
 /** Enough copies per half that the loop is always wider than the widest container (about 10 names). */

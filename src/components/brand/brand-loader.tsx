@@ -4,22 +4,37 @@ import { LOGO_RINGS } from "./logo";
 const ORDER = [2, 1, 0] as const;
 
 /**
- * Branded loading state for route transitions (used by loading.tsx). The three stages of the mark light up in
- * turn and the dot lands: one 900 ms cycle, repeating only while the page is actually loading. Nothing holds it
- * on screen longer than the load. It stays invisible for the first 120 ms so quick navigations never flash it.
+ * Branded loading state for a real client-side wait (for example, pickup times being fetched). The three stages
+ * of the mark light up in turn and the dot lands: one 900 ms cycle, repeating only while the wait lasts. Nothing
+ * holds it on screen longer than that. It stays invisible for the first 120 ms so quick loads never flash it.
  * Under reduced motion it is a still mark with the same text.
+ *
+ * Not used as a route `loading.tsx`: a route-level Suspense boundary makes Next.js stream a 200 before the page
+ * can redirect or 404, which turned role redirects into client-side ones (caught by the hosted smoke test).
  */
-export function BrandLoader({ label = "Loading" }: { label?: string }) {
+export function BrandLoader({
+  label = "Loading",
+  compact = false,
+}: {
+  label?: string;
+  compact?: boolean;
+}) {
   return (
     <div
       role="status"
       aria-live="polite"
-      className="brand-loader grid min-h-[50vh] place-items-center"
+      className={
+        compact
+          ? "brand-loader flex items-center gap-3 py-3"
+          : "brand-loader grid min-h-[50vh] place-items-center"
+      }
     >
-      <div className="flex flex-col items-center gap-4">
+      <div
+        className={compact ? "contents" : "flex flex-col items-center gap-4"}
+      >
         <svg
           viewBox="0 0 48 48"
-          className="size-14"
+          className={compact ? "size-8" : "size-14"}
           aria-hidden
           focusable="false"
         >

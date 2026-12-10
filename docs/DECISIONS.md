@@ -102,9 +102,10 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
 - **"Powered by" strip, then a "Supported by" row.** The strip keeps Cadenro's real stack (Next.js, React, Tailwind, Postgres, Neon, Vercel, plus Novac when payments are not simulated), shown as names only at the owner's request; roles survive as tooltips.
   - The owner said on 2026-12-11 that NACOS OAU and GDG OAU back Cadenro; both scroll by name in a "Supported by" marquee above the stack strip.
   - The owner then named Chowdeck, Kilimanjaro, Chicken Republic, Heyfood, Orda Africa, NIFST and NAFDAC in quick succession. These are commercial brands, a professional institute and a federal regulator, and naming them on the public site tells judges and students that they back Cadenro.
-  - They are recorded but not shown (`confirmed: null`) until the team confirms each one has a direct relationship with Cadenro, rather than sponsoring the Builders Jam, and has agreed in writing to be named.
+  - They were first recorded but hidden (`confirmed: null`). Later on 2026-12-11 the owner answered a direct question: each has agreed in writing to back Cadenro itself, not only the Jam, and to be named on the site. They are now shown by name.
+  - The team holds those written agreements; they are not stored in this repository. Remove any organisation whose agreement is withdrawn.
   - NAFDAC is not listed at all: naming the food regulator as a backer would read as product approval.
-  - The owner also named the university's Dean of Student Affairs and Novac. The DSA is an OAU office, and the briefs forbid implying OAU endorsement without evidence, so it waits for written confirmation like the others. Novac stays credited in "Powered by" as the payment provider. It moves into "Supported by" only if it backs Cadenro directly, rather than sponsoring the Jam.
+  - The owner also named the university's Dean of Student Affairs and Novac. The DSA is an OAU office, and the briefs forbid implying OAU endorsement without evidence, so it waits for written confirmation like the others. Both were included in that confirmation. Novac is also still credited in "Powered by" as the payment provider.
   - Logos stay off until each organisation supplies its own file, with permission to use it.
   - If an organisation's role is narrower than backing (for example, GDG OAU only hosting the Jam), the wording should change to match.
 - **Declined: copying the reference site's partner list.** The owner asked for the reference site's "Trusted by industry leaders" organisations (NACOS OAU, CIN, GDG Quantitative Finance, Meta Trader, Exness, Armstocktrade, NSE/NGX). Most of them have no relationship with Cadenro, and listing them would be a fabricated endorsement. Only organisations the team confirms are listed.
@@ -122,11 +123,10 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
     - No table numbers. A ready order shows "Scan pickup code", because collection only happens through the code.
     - Average prep time is measured from the recorded preparing and ready times, and shows "–" until something has been through the kitchen.
     - Unpaid holds have their own tab and are never counted as orders.
-- **Route loading state.** `loading.tsx` for the student, kitchen and support workspaces shows the mark's three stages lighting in drawing order, with the handover dot landing, on a 900 ms cycle.
-  - It appears only while the next page is genuinely loading: no minimum display time and no fake progress.
-  - It stays invisible for the first 120 ms so fast navigations never flash it.
-  - It is a still mark under reduced motion.
-  - The public site has no loading state, so its first paint is never a spinner.
+- **Branded loading state, used only for real client-side waits.** The mark's three stages light in drawing order and the handover dot lands, on a 900 ms cycle. There is no minimum display time; it stays hidden for the first 120 ms; it is a still mark under reduced motion. It first shipped as route `loading.tsx` for the workspaces, which was a mistake:
+  - A route-level Suspense boundary makes Next.js send 200 before the page runs, so a kitchen account opening a manager page got a client-side redirect instead of an HTTP redirect, and 404s became 200s. No manager data was sent, because the role check runs before any data loads.
+  - The hosted smoke test caught it ("kitchen role is redirected away from manager pages", 200).
+  - The loading files were removed. The loader now appears where the browser itself waits, such as the cart fetching pickup times.
 - **Smart Slots.** Pickup windows in the cart and on the storefront are labelled from the same counters the server reserves against:
   - **Fully booked:** no places left.
   - **Closed:** places left, but ordering has closed.

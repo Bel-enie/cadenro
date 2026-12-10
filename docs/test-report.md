@@ -64,6 +64,10 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
 - After deploying the Orders overview (`63966a3`): hosted smoke **77/77 passed**, including owner and pickup staff loading `/vendor/orders` and a real Novac test reference `CDN-B1X8-KCPQ-PAY1`.
 - Route loading state (`BrandLoader`): six frames frozen at 0–800 ms with the Web Animations API from the compiled CSS were inspected. The stages light up in drawing order and the dot lands at about 300 ms.
 - Smart Slots: `tests/unit/smart-slots.test.ts` 4 tests pass. Unit total 12 files, 102 tests. A sample cart seeded in local storage showed "Recommended" on the earliest open window and "Filling up" on a window with 6 of 30 left, with the same labels on the storefront.
+- After deploying Smart Slots (`2ab2d3c`): hosted smoke stopped at **76/77**. "Kitchen role is redirected away from manager pages" returned 200 instead of a redirect.
+  - **Cause:** the route `loading.tsx` added in `dbb8a36` streams a 200 before the page's role check can redirect.
+  - **Fix:** remove the route loading files (see `DECISIONS.md`).
+  - The re-run after the fix is recorded below.
 - The first local build returned 500 on vendor pages: the server shell read the icon map from a client-only file. This was fixed before commit by moving the map to a shared module.
 
 **Not run:**

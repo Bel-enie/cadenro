@@ -19,6 +19,7 @@ import {
   standingDetail,
 } from "@/lib/smart-slots";
 import { StandingChip } from "@/components/slot-standing-chip";
+import { BrandLoader } from "@/components/brand/brand-loader";
 import {
   cartSubtotalKobo,
   clearCart,
@@ -519,7 +520,7 @@ export function CartPage() {
                 : ""}
             </p>
             {!menu && status.kind !== "error" && (
-              <p className="mt-3 text-sm text-muted">Loading pickup times…</p>
+              <BrandLoader compact label="Loading pickup times" />
             )}
             {windowStatus === "closed" && (
               <Notice tone="warning" className="mt-3 animate-enter-fast">
