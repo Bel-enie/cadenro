@@ -127,3 +127,12 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
   - It stays invisible for the first 120 ms so fast navigations never flash it.
   - It is a still mark under reduced motion.
   - The public site has no loading state, so its first paint is never a spinner.
+- **Smart Slots.** Pickup windows in the cart and on the storefront are labelled from the same counters the server reserves against:
+  - **Fully booked:** no places left.
+  - **Closed:** places left, but ordering has closed.
+  - **Not enough left:** fewer places than the portions in this order.
+  - **Filling up:** a quarter or less left, and at least the last two places.
+  - **Recommended:** the earliest open window with room to spare for this order. There is at most one.
+
+  The labels are advisory: the atomic server-side hold still decides, so a label never promises a place.
+  - "Recommended" uses capacity and time only. A planner-aware recommendation, which would check the kitchen's station load before suggesting a window, is deferred.

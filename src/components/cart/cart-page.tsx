@@ -13,6 +13,13 @@ import {
 } from "lucide-react";
 import { api, isApiError } from "@/lib/client-api";
 import {
+  recommendedSlot,
+  slotStanding,
+  STANDING_COPY,
+  standingDetail,
+} from "@/lib/smart-slots";
+import { StandingChip } from "@/components/slot-standing-chip";
+import {
   cartSubtotalKobo,
   clearCart,
   newIdempotencyKey,
@@ -139,6 +146,14 @@ export function CartPage() {
         .map((d) => ({ ...d, slots: d.slots.filter((s) => s.active) }))
         .filter((d) => d.slots.length) ?? [],
     [menu],
+  );
+  const recommendedId = useMemo(
+    () =>
+      recommendedSlot(
+        bookableDays.flatMap((d) => d.slots),
+        portions,
+      ),
+    [bookableDays, portions],
   );
   const windowStatus = menu ? chosenWindowStatus(slotId, menu.days) : "none";
   const chosen =
@@ -496,8 +511,9 @@ export function CartPage() {
           <Card className="animate-enter p-5 [animation-delay:60ms]">
             <h2 className="font-semibold">Choose a pickup time</h2>
             <p className="mt-1 text-xs text-muted">
-              Shown as of when this page loaded. Portions are only secured once
-              you reserve.{" "}
+              <span className="font-medium text-ink">Recommended</span> is the
+              earliest time with room to spare for this order. Shown as of when
+              this page loaded; portions are only secured once you reserve.{" "}
               {menu
                 ? `Orders close ${menu.minLeadMinutes} min before a window starts.`
                 : ""}
@@ -528,8 +544,8 @@ export function CartPage() {
                 </legend>
                 <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {d.slots.map((s) => {
-                    const enough = s.availableUnits >= portions;
-                    const disabled = !s.bookable || !enough;
+                    const standing = slotStanding(s, portions, recommendedId);
+                    const disabled = !STANDING_COPY[standing].selectable;
                     const selected = slotId === s.id && windowStatus === "open";
                     return (
                       <label
@@ -558,14 +574,9 @@ export function CartPage() {
                             {formatWindowWAT(s.startAt, s.endAt)}
                           </span>
                         </span>
-                        <span className="ml-6 text-xs text-muted">
-                          {!s.bookable
-                            ? s.availableUnits <= 0
-                              ? "Full"
-                              : "Closed"
-                            : enough
-                              ? `${s.availableUnits} left`
-                              : `Only ${s.availableUnits} left`}
+                        <span className="ml-6 mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-muted">
+                          <StandingChip standing={standing} />
+                          {standingDetail(standing, s.availableUnits)}
                         </span>
                       </label>
                     );
