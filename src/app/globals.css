@@ -544,3 +544,69 @@ h2:not(.font-sans),
   .film-steam { opacity: 0.6; }
   .film-mote { opacity: 0.5; }
 }
+
+/* ---------------------------------------------------------------------------------------------------------------
+   Route loading state (components/brand/brand-loader.tsx). Hidden for 120 ms so fast loads never flash; then the
+   mark's stages light in drawing order and the dot lands, a 900 ms cycle. No minimum display time.
+   --------------------------------------------------------------------------------------------------------------- */
+.brand-loader {
+  animation: brand-loader-in 200ms var(--ease-out-soft) 120ms both;
+}
+.brand-loader-seg {
+  opacity: 0.18;
+  animation: brand-loader-seg 900ms var(--ease-in-out-soft) infinite both;
+}
+.brand-loader-dot {
+  transform-box: view-box;
+  transform-origin: 39.5px 24px;
+  animation: brand-loader-dot 900ms var(--ease-out-soft) infinite both;
+}
+@keyframes brand-loader-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes brand-loader-seg {
+  0% {
+    opacity: 0.18;
+  }
+  22%,
+  76% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.18;
+  }
+}
+@keyframes brand-loader-dot {
+  0%,
+  34% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+  60%,
+  80% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader,
+  .brand-loader-seg,
+  .brand-loader-dot {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

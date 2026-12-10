@@ -61,6 +61,8 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
 - `tests/unit/order-board.test.ts`: 8 tests covering tabs and counts, holds kept out of paid tabs, old filter names, search, measured prep time, paging and elapsed labels. All pass.
 - `tests/integration/vendor-notifications.test.ts`: 1 test on real PostgreSQL (the bell lists and clears only kitchen notifications). Passes.
 - With a sample owner session on a local production build, `/vendor`, `/vendor/orders`, `/vendor/orders?filter=holds`, `/vendor/kitchen` and `/vendor/planner` all returned 200. Screenshots at 1440, 1024 and 390 px were inspected.
+- After deploying the Orders overview (`63966a3`): hosted smoke **77/77 passed**, including owner and pickup staff loading `/vendor/orders` and a real Novac test reference `CDN-B1X8-KCPQ-PAY1`.
+- Route loading state (`BrandLoader`): six frames frozen at 0–800 ms with the Web Animations API from the compiled CSS were inspected. The stages light up in drawing order and the dot lands at about 300 ms.
 - The first local build returned 500 on vendor pages: the server shell read the icon map from a client-only file. This was fixed before commit by moving the map to a shared module.
 
 **Not run:**

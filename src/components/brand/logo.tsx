@@ -5,7 +5,7 @@ import { BRAND } from "@/lib/brand";
  * the handover. Geometry comes from scripts/brand/build_brand.py (48-unit grid); the files in public/brand are
  * the editable masters. `solid` is the small-size variant (24px and below), where hairline cuts would blur.
  */
-const RINGS = [
+export const LOGO_RINGS = [
   "M41.321 34A20 20 0 0 1 11.871 39.902L17.329 32.746A11 11 0 0 0 33.526 29.5Z",
   "M10.791 39.018A20 20 0 0 1 10.791 8.982L16.735 15.74A11 11 0 0 0 16.735 32.26Z",
   "M11.871 8.098A20 20 0 0 1 41.321 14L33.526 18.5A11 11 0 0 0 17.329 15.254Z",
@@ -42,7 +42,11 @@ export function LogoMark({
       focusable="false"
     >
       <g className="logo-ring" fill={c.ring}>
-        {solid ? <path d={SOLID} /> : RINGS.map((d) => <path key={d} d={d} />)}
+        {solid ? (
+          <path d={SOLID} />
+        ) : (
+          LOGO_RINGS.map((d) => <path key={d} d={d} />)
+        )}
       </g>
       <circle className="logo-dot" cx="39.5" cy="24" r="5" fill={c.dot} />
     </svg>

@@ -122,3 +122,8 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
     - No table numbers. A ready order shows "Scan pickup code", because collection only happens through the code.
     - Average prep time is measured from the recorded preparing and ready times, and shows "–" until something has been through the kitchen.
     - Unpaid holds have their own tab and are never counted as orders.
+- **Route loading state.** `loading.tsx` for the student, kitchen and support workspaces shows the mark's three stages lighting in drawing order, with the handover dot landing, on a 900 ms cycle.
+  - It appears only while the next page is genuinely loading: no minimum display time and no fake progress.
+  - It stays invisible for the first 120 ms so fast navigations never flash it.
+  - It is a still mark under reduced motion.
+  - The public site has no loading state, so its first paint is never a spinner.
