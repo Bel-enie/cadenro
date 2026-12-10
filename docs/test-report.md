@@ -100,6 +100,9 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
     - The header photo had been pushed to the top left, because the component's own `relative` overrode the caller's `absolute`. It now sits in the bottom-right corner, clear of the date picker.
     - Jollof and moi moi dish tiles show their photos.
   - **Student home (`/app`):** inspected at 1440 px with the moi moi hero.
+  - **After the push (`bf7e426`):**
+    - Hosted smoke **77/77 passed**, with Novac test reference `CDN-V7GW-FM5V-PAY1`.
+    - Production serves the jollof photo (200, `image/webp`) and "See all kitchens", and no longer contains "Powered by".
 
 **Not run:**
 
