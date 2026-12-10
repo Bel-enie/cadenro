@@ -54,6 +54,15 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
   - **Fix:** started work may overlap; only batches the planner places must be clear of everything else.
   - **Regression test:** `planner.test.ts` ("accepts started work that overlaps on one station"). It fails with the production error on the old code and passes on the fix (12/12).
 
+- After the hotfix (deployment `16f1285`): hosted smoke **77/77 passed, 3 mock-only skipped**, with a real Novac test reference `CDN-PFXR-AJXR-PAY1` that was verified, cooked, collected once and written to the ledger.
+
+**Kitchen Orders overview (same day):**
+
+- `tests/unit/order-board.test.ts`: 8 tests covering tabs and counts, holds kept out of paid tabs, old filter names, search, measured prep time, paging and elapsed labels. All pass.
+- `tests/integration/vendor-notifications.test.ts`: 1 test on real PostgreSQL (the bell lists and clears only kitchen notifications). Passes.
+- With a sample owner session on a local production build, `/vendor`, `/vendor/orders`, `/vendor/orders?filter=holds`, `/vendor/kitchen` and `/vendor/planner` all returned 200. Screenshots at 1440, 1024 and 390 px were inspected.
+- The first local build returned 500 on vendor pages: the server shell read the icon map from a client-only file. This was fixed before commit by moving the map to a shared module.
+
 **Not run:**
 
 - **A real Google round trip.** No OAuth client exists yet. The local probe confirmed that, without one, `/api/v1/auth/google/start` and `/callback` answer 303 back to the auth page with `google=unavailable`.

@@ -62,3 +62,22 @@ export async function markRead(userId: string, notificationId: string | "all"): 
   if (notificationId === "all") await q("update notifications set read_at = now() where recipient_id = $1 and read_at is null", [userId]);
   else await q("update notifications set read_at = now() where recipient_id = $1 and id = $2 and read_at is null", [userId, notificationId]);
 }
+
+/** Kitchen-workspace notifications only (types `vendor.*`), so a staff member's own student updates stay out of the bell. */
+export async function listVendorNotifications(userId: string, limit = 8): Promise<{ items: NotificationDto[]; unread: number }> {
+  const [rows, count] = await Promise.all([
+    q<{ id: string; type: string; order_id: string | null; title: string; body: string; link: string | null; read_at: Date | null; created_at: Date }>(
+      "select id, type, order_id, title, body, link, read_at, created_at from notifications where recipient_id = $1 and type like 'vendor.%' order by created_at desc limit $2",
+      [userId, Math.min(limit, 50)],
+    ),
+    one<{ n: string }>("select count(*)::text as n from notifications where recipient_id = $1 and type like 'vendor.%' and read_at is null", [userId]),
+  ]);
+  return {
+    items: rows.map((r) => ({ id: r.id, type: r.type, orderId: r.order_id, title: r.title, body: r.body, link: r.link, readAt: r.read_at?.toISOString() ?? null, createdAt: r.created_at.toISOString() })),
+    unread: Number(count?.n ?? 0),
+  };
+}
+
+export async function markVendorNotificationsRead(userId: string): Promise<void> {
+  await q("update notifications set read_at = now() where recipient_id = $1 and type like 'vendor.%' and read_at is null", [userId]);
+}

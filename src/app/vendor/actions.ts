@@ -6,6 +6,7 @@ import { requireContext } from "@/lib/session";
 import { rememberVendor } from "@/lib/vendor-context";
 import { archiveMenuItem, addStaffByEmail, createMenuItem, createServiceDay, createStation, removeStaff, updateMenuItem, updatePortionBudget, updateSlotCapacity, updateVendorSettings } from "@/modules/catalog";
 import { markException, markPreparing, markReady, recordArrival } from "@/modules/fulfilment";
+import { markVendorNotificationsRead } from "@/modules/notifications";
 import { approvePlan } from "@/modules/planning";
 
 /**
@@ -210,4 +211,12 @@ export async function removeStaffAction(formData: FormData): Promise<void> {
     await removeStaff(userId, vendorId, s(formData, "userId"));
     return "Staff member removed.";
   });
+}
+
+/** The bell's "Mark all read": kitchen notifications of the signed-in user only. */
+export async function markVendorNotificationsReadAction(formData: FormData): Promise<void> {
+  const ctx = await requireContext("/vendor");
+  if (ctx.memberships.length === 0) redirect("/vendor");
+  await markVendorNotificationsRead(ctx.user.id);
+  redirect(safePath(s(formData, "back")));
 }

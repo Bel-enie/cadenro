@@ -108,3 +108,17 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
   - Logos stay off until each organisation supplies its own file, with permission to use it.
   - If an organisation's role is narrower than backing (for example, GDG OAU only hosting the Jam), the wording should change to match.
 - **Declined: copying the reference site's partner list.** The owner asked for the reference site's "Trusted by industry leaders" organisations (NACOS OAU, CIN, GDG Quantitative Finance, Meta Trader, Exness, Armstocktrade, NSE/NGX). Most of them have no relationship with Cadenro, and listing them would be a fabricated endorsement. Only organisations the team confirms are listed.
+- **Kitchen workspace frame and Orders overview (owner's reference: an "Orders Overview" restaurant dashboard).**
+  - Laptop widths get a dark icon rail down the left edge and a 72 px top bar. The rail's logo cell is exactly as tall as the bar and carries the same hairline, so the two edges meet on one line. The active section is a filled brand circle; labels slide out on hover and focus. Phones keep the compact header and bottom tabs.
+  - The top bar holds real controls only:
+    - order search (reference, first name, item);
+    - mode badges and the workspace switch;
+    - a bell that lists the staff member's `vendor.*` notifications, with a "Mark all read" that leaves their student notifications alone;
+    - an account menu.
+  - `/vendor/orders` became the Orders overview. **Print** uses the browser dialog. **Export** downloads a new managers-only orders CSV: first names only, no pickup codes, formula-safe cells. Below are five KPI cards (paid orders, to start, preparing, average prep time and collected) and status tabs with counts.
+  - The order cards have three sections (who and when | items | total and next step) divided by full-height hairlines.
+  - **Differences from the reference, on purpose:**
+    - No "Cancel order" button. Paid orders cannot be cancelled from the kitchen; "Cannot fulfil" opens the existing exception case, and refunds stay with support.
+    - No table numbers. A ready order shows "Scan pickup code", because collection only happens through the code.
+    - Average prep time is measured from the recorded preparing and ready times, and shows "–" until something has been through the kitchen.
+    - Unpaid holds have their own tab and are never counted as orders.

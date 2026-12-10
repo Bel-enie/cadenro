@@ -7,7 +7,9 @@ import { newIdempotencyKey } from "@/lib/cart";
 import type { PickupPreview, RedeemResult } from "@/modules/fulfilment";
 import { Badge, Button, inputClass, Notice, TimeWAT } from "@/components/ui";
 
-type Detector = { detect(source: ImageBitmapSource): Promise<Array<{ rawValue: string }>> };
+type Detector = {
+  detect(source: ImageBitmapSource): Promise<Array<{ rawValue: string }>>;
+};
 type DetectorCtor = new (opts: { formats: string[] }) => Detector;
 
 interface Recent {
@@ -18,9 +20,12 @@ interface Recent {
 }
 
 const FRIENDLY: Record<string, string> = {
-  TOKEN_INVALID: "This code is not valid for your vendor. Check the student is at the right counter.",
-  TOKEN_EXPIRED: "This code has expired. Ask the student to refresh it in their order page.",
-  ALREADY_COLLECTED: "This order was already handed over. Do not hand over a second portion.",
+  TOKEN_INVALID:
+    "This code is not valid for your vendor. Check the student is at the right counter.",
+  TOKEN_EXPIRED:
+    "This code has expired. Ask the student to refresh it in their order page.",
+  ALREADY_COLLECTED:
+    "This order was already handed over. Do not hand over a second portion.",
   FORBIDDEN: "Your role cannot redeem pickups here.",
   RATE_LIMITED: "Too many scans in a short time. Pause for a moment.",
   INVALID_TRANSITION: "This order is not ready for handover.",
@@ -31,10 +36,14 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
   const [preview, setPreview] = useState<PickupPreview | null>(null);
   const [confirmKey, setConfirmKey] = useState<string>("");
   const [result, setResult] = useState<RedeemResult | null>(null);
-  const [error, setError] = useState<{ code: string; message: string } | null>(null);
+  const [error, setError] = useState<{ code: string; message: string } | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
   const [recent, setRecent] = useState<Recent[]>([]);
-  const [camera, setCamera] = useState<"off" | "starting" | "on" | "unsupported" | "denied">("off");
+  const [camera, setCamera] = useState<
+    "off" | "starting" | "on" | "unsupported" | "denied"
+  >("off");
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const detectorRef = useRef<Detector | null>(null);
@@ -58,15 +67,30 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
       setError(null);
       setResult(null);
       try {
-        const p = await api<PickupPreview>(`/api/v1/vendor/${vendorId}/pickup/validate`, { method: "POST", json: { code: value } });
+        const p = await api<PickupPreview>(
+          `/api/v1/vendor/${vendorId}/pickup/validate`,
+          { method: "POST", json: { code: value } },
+        );
         setPreview(p);
         setCode(value);
         setConfirmKey(newIdempotencyKey());
       } catch (e) {
         const c = isApiError(e) ? e.code : "UNKNOWN";
-        const message = FRIENDLY[c] ?? (isApiError(e) ? e.message : "Could not validate the code.");
+        const message =
+          FRIENDLY[c] ??
+          (isApiError(e) ? e.message : "Could not validate the code.");
         setError({ code: c, message });
-        setRecent((r) => [{ at: new Date().toISOString(), ref: value.length > 24 ? `${value.slice(0, 12)}…` : value, result: "rejected" as const, note: message }, ...r].slice(0, 12));
+        setRecent((r) =>
+          [
+            {
+              at: new Date().toISOString(),
+              ref: value.length > 24 ? `${value.slice(0, 12)}…` : value,
+              result: "rejected" as const,
+              note: message,
+            },
+            ...r,
+          ].slice(0, 12),
+        );
       } finally {
         setBusy(false);
       }
@@ -75,14 +99,17 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
   );
 
   async function startCamera() {
-    const Ctor = (window as unknown as { BarcodeDetector?: DetectorCtor }).BarcodeDetector;
+    const Ctor = (window as unknown as { BarcodeDetector?: DetectorCtor })
+      .BarcodeDetector;
     if (!Ctor || !navigator.mediaDevices?.getUserMedia) {
       setCamera("unsupported");
       return;
     }
     setCamera("starting");
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -115,16 +142,48 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
     setBusy(true);
     setError(null);
     try {
-      const r = await api<RedeemResult>(`/api/v1/vendor/${vendorId}/pickup/redeem`, { method: "POST", idempotencyKey: confirmKey, json: { code } });
+      const r = await api<RedeemResult>(
+        `/api/v1/vendor/${vendorId}/pickup/redeem`,
+        { method: "POST", idempotencyKey: confirmKey, json: { code } },
+      );
       setResult(r);
       setPreview(null);
-      setRecent((x) => [{ at: r.collectedAt, ref: r.publicReference, result: r.replayed ? ("replayed" as const) : ("collected" as const), note: r.replayed ? "Same request replayed; already collected" : "Handed over" }, ...x].slice(0, 12));
+      setRecent((x) =>
+        [
+          {
+            at: r.collectedAt,
+            ref: r.publicReference,
+            result: r.replayed ? ("replayed" as const) : ("collected" as const),
+            note: r.replayed
+              ? "Same request replayed; already collected"
+              : "Handed over",
+          },
+          ...x,
+        ].slice(0, 12),
+      );
     } catch (e) {
       const c = isApiError(e) ? e.code : "UNKNOWN";
-      const message = FRIENDLY[c] ?? (isApiError(e) ? e.message : "Could not confirm the handover.");
+      const message =
+        FRIENDLY[c] ??
+        (isApiError(e) ? e.message : "Could not confirm the handover.");
       setError({ code: c, message });
-      if (c === "ALREADY_COLLECTED" || c === "TOKEN_INVALID" || c === "TOKEN_EXPIRED") setPreview(null);
-      setRecent((r) => [{ at: new Date().toISOString(), ref: preview.publicReference, result: "rejected" as const, note: message }, ...r].slice(0, 12));
+      if (
+        c === "ALREADY_COLLECTED" ||
+        c === "TOKEN_INVALID" ||
+        c === "TOKEN_EXPIRED"
+      )
+        setPreview(null);
+      setRecent((r) =>
+        [
+          {
+            at: new Date().toISOString(),
+            ref: preview.publicReference,
+            result: "rejected" as const,
+            note: message,
+          },
+          ...r,
+        ].slice(0, 12),
+      );
     } finally {
       setBusy(false);
     }
@@ -149,16 +208,32 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
                 <CameraOff className="size-4" aria-hidden /> Stop camera
               </Button>
             ) : (
-              <Button variant="secondary" size="sm" onClick={() => void startCamera()} disabled={camera === "starting"}>
-                <Camera className="size-4" aria-hidden /> {camera === "starting" ? "Starting…" : "Start camera"}
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => void startCamera()}
+                disabled={camera === "starting"}
+              >
+                <Camera className="size-4" aria-hidden />{" "}
+                {camera === "starting" ? "Starting…" : "Start camera"}
               </Button>
             )}
           </div>
           <div className="mt-3 aspect-video overflow-hidden rounded-control bg-ink">
-            <video ref={videoRef} className={`h-full w-full object-cover ${camera === "on" ? "" : "hidden"}`} muted playsInline aria-label="Camera preview" />
+            <video
+              ref={videoRef}
+              className={`h-full w-full object-cover ${camera === "on" ? "" : "hidden"}`}
+              muted
+              playsInline
+              aria-label="Camera preview"
+            />
             {camera !== "on" && (
               <div className="grid h-full place-items-center p-6 text-center text-sm text-white/70">
-                {camera === "unsupported" ? "This browser cannot scan QR codes natively. Use the manual code below." : camera === "denied" ? "Camera permission was denied. Use the manual code below." : "Camera is off."}
+                {camera === "unsupported"
+                  ? "This browser cannot scan QR codes natively. Use the manual code below."
+                  : camera === "denied"
+                    ? "Camera permission was denied. Use the manual code below."
+                    : "Camera is off."}
               </div>
             )}
           </div>
@@ -173,9 +248,21 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
           <label htmlFor="manual" className="font-semibold">
             Or enter the manual code
           </label>
-          <p className="text-xs text-muted">10 characters, shown under the student&apos;s QR (letters and digits; dashes optional).</p>
+          <p className="text-xs text-muted">
+            10 characters, shown under the student&apos;s QR (letters and
+            digits; dashes optional).
+          </p>
           <div className="mt-2 flex gap-2">
-            <input id="manual" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="characters" autoComplete="off" spellCheck={false} placeholder="XXXXX-XXXXX" className={`${inputClass} font-mono uppercase tracking-widest`} />
+            <input
+              id="manual"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="XXXXX-XXXXX"
+              className={`${inputClass} font-mono uppercase tracking-widest`}
+            />
             <Button type="submit" disabled={busy || !code.trim()}>
               {busy && !preview ? "Checking…" : "Check"}
             </Button>
@@ -183,16 +270,31 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
         </form>
 
         {error && (
-          <Notice tone={error.code === "ALREADY_COLLECTED" ? "danger" : "warning"} title={error.code === "ALREADY_COLLECTED" ? "Already collected" : error.code === "TOKEN_INVALID" ? "Not valid here" : undefined}>
+          <Notice
+            tone={error.code === "ALREADY_COLLECTED" ? "danger" : "warning"}
+            title={
+              error.code === "ALREADY_COLLECTED"
+                ? "Already collected"
+                : error.code === "TOKEN_INVALID"
+                  ? "Not valid here"
+                  : undefined
+            }
+          >
             {error.message}
           </Notice>
         )}
 
         {preview && (
-          <div className="rounded-card border-2 border-primary bg-surface p-5" role="region" aria-label="Order preview">
+          <div
+            className="rounded-card border-2 border-primary bg-surface p-5"
+            role="region"
+            aria-label="Order preview"
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="font-mono text-xs text-muted">{preview.publicReference}</p>
+                <p className="font-mono text-xs text-muted">
+                  {preview.publicReference}
+                </p>
                 <p className="text-xl font-semibold">{preview.customerLabel}</p>
                 <p className="text-sm text-muted">Window {preview.window}</p>
               </div>
@@ -206,11 +308,13 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
               ))}
             </ul>
             <p className="mt-2 text-xs text-muted">
-              Code valid until <TimeWAT iso={preview.tokenExpiresAt} />. Confirm only when the food is handed over.
+              Code valid until <TimeWAT iso={preview.tokenExpiresAt} />. Confirm
+              only when the food is handed over.
             </p>
             <div className="mt-4 flex gap-2">
               <Button size="lg" onClick={() => void confirm()} disabled={busy}>
-                <CheckCircle2 className="size-5" aria-hidden /> {busy ? "Confirming…" : "Confirm handover"}
+                <CheckCircle2 className="size-5" aria-hidden />{" "}
+                {busy ? "Confirming…" : "Confirm handover"}
               </Button>
               <Button variant="ghost" size="lg" onClick={reset}>
                 <XCircle className="size-5" aria-hidden /> Cancel
@@ -220,11 +324,21 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
         )}
 
         {result && (
-          <Notice tone="success" title={result.replayed ? "Already recorded" : "Collected"}>
+          <Notice
+            tone="success"
+            title={result.replayed ? "Already recorded" : "Collected"}
+          >
             <p>
-              {result.publicReference} for {result.customerLabel}: {result.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}. Recorded <TimeWAT iso={result.collectedAt} />.
+              {result.publicReference} for {result.customerLabel}:{" "}
+              {result.items.map((i) => `${i.quantity}× ${i.name}`).join(", ")}.
+              Recorded <TimeWAT iso={result.collectedAt} />.
             </p>
-            <Button variant="secondary" size="sm" className="mt-3" onClick={reset}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="mt-3"
+              onClick={reset}
+            >
               Next student
             </Button>
           </Notice>
@@ -233,16 +347,32 @@ export function PickupScanner({ vendorId }: { vendorId: string }) {
 
       <aside className="rounded-card border border-border bg-surface p-5">
         <h2 className="font-semibold">This session</h2>
-        <p className="text-xs text-muted">Local to this device. Every attempt, including rejections, is also recorded server-side.</p>
+        <p className="text-xs text-muted">
+          Local to this device. Every attempt, including rejections, is also
+          recorded server-side.
+        </p>
         <ul className="mt-3 space-y-2 text-sm">
           {recent.length === 0 && <li className="text-muted">No scans yet.</li>}
           {recent.map((r, i) => (
-            <li key={i} className="flex items-start justify-between gap-2 border-b border-border/70 pb-2">
+            <li
+              key={i}
+              className="flex items-start justify-between gap-2 border-b border-border/70 pb-2"
+            >
               <div>
                 <p className="font-mono text-xs">{r.ref}</p>
                 <p className="text-xs text-muted">{r.note}</p>
               </div>
-              <Badge tone={r.result === "collected" ? "success" : r.result === "replayed" ? "info" : "danger"}>{r.result}</Badge>
+              <Badge
+                tone={
+                  r.result === "collected"
+                    ? "success"
+                    : r.result === "replayed"
+                      ? "info"
+                      : "danger"
+                }
+              >
+                {r.result}
+              </Badge>
             </li>
           ))}
         </ul>
