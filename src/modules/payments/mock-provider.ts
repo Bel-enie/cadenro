@@ -35,6 +35,10 @@ export const mockProvider: PaymentProvider = {
   mode: "mock",
   label: "Mock payments (demo only, no real money)",
 
+  isCheckoutUrlAllowed(url: string): boolean {
+    return url.startsWith(`${config().APP_URL}/mock-checkout/`);
+  },
+
   async createCheckout(input: CheckoutRequest): Promise<CheckoutResult> {
     if (behaviour.outage) throw new ProviderUnavailableError();
     const providerRef = `MOCK-${randomBytes(6).toString("hex").toUpperCase()}`;
@@ -90,9 +94,9 @@ export interface MockSettlement {
   merchantAccountRef?: string;
 }
 
-/** Simulates the customer completing (or abandoning) the mock checkout. Demo mode only. */
+/** Simulates the customer completing (or abandoning) the mock checkout. Demo data only: it must never touch a pilot database. */
 export async function settleMockTransaction(merchantReference: string, s: MockSettlement): Promise<boolean> {
-  if (config().PAYMENT_MODE !== "mock") throw new Error("mock settlement is only available in mock payment mode");
+  if (config().DATA_MODE !== "demo") throw new Error("mock settlement is only available with demo data");
   const rows = await q(
     `update mock_provider_transactions
         set status = $2,

@@ -18,8 +18,27 @@ describe("T37: fail-closed configuration", () => {
   it("refuses mock payments in pilot mode", () => {
     expect(() => parseConfig({ ...base, DATA_MODE: "pilot" })).toThrow(ConfigError);
   });
-  it("refuses Novac modes while the adapter is unimplemented", () => {
-    expect(() => parseConfig({ ...base, PAYMENT_MODE: "novac_sandbox", NOVAC_API_BASE_URL: "https://example.invalid", NOVAC_API_KEY: "k" })).toThrow(/not implemented/);
+  const testKeys = { NOVAC_PUBLIC_KEY: "nc_testpk_" + "p".repeat(30), NOVAC_SECRET_KEY: "nc_testsk_" + "s".repeat(30) };
+  const liveKeys = { NOVAC_PUBLIC_KEY: "nc_livepk_" + "p".repeat(30), NOVAC_SECRET_KEY: "nc_livesk_" + "s".repeat(30) };
+  it("accepts Novac sandbox with test keys and fills in the documented base URL and webhook source", () => {
+    const c = parseConfig({ ...base, PAYMENT_MODE: "novac_sandbox", ...testKeys, NOVAC_API_BASE_URL: "", NOVAC_WEBHOOK_ALLOWED_IPS: "" });
+    expect(c.NOVAC_API_BASE_URL).toBe("https://api.novacpayment.com");
+    expect(c.NOVAC_WEBHOOK_ALLOWED_IPS).toBe("18.233.137.110");
+  });
+  it("refuses Novac modes without both keys, with malformed keys or with keys from the other environment", () => {
+    expect(() => parseConfig({ ...base, PAYMENT_MODE: "novac_sandbox" })).toThrow(/NOVAC_PUBLIC_KEY is required/);
+    expect(() => parseConfig({ ...base, PAYMENT_MODE: "novac_sandbox", NOVAC_PUBLIC_KEY: testKeys.NOVAC_PUBLIC_KEY })).toThrow(/NOVAC_SECRET_KEY is required/);
+    expect(() => parseConfig({ ...base, PAYMENT_MODE: "novac_sandbox", ...testKeys, NOVAC_SECRET_KEY: "sk_wrong_format_000000000000" })).toThrow(/does not look like/);
+    expect(() => parseConfig({ ...base, PAYMENT_MODE: "novac_sandbox", ...liveKeys })).toThrow(/refuses live Novac keys/);
+    expect(() => parseConfig({ ...base, PAYMENT_MODE: "novac_sandbox", ...testKeys, NOVAC_API_BASE_URL: "http://api.novacpayment.com" })).toThrow(/https/);
+    expect(() => parseConfig({ ...base, PAYMENT_MODE: "novac_sandbox", ...testKeys, NOVAC_WEBHOOK_ALLOWED_IPS: "not-an-ip" })).toThrow(/IPv4/);
+  });
+  it("live payments need pilot data, the explicit flag and live keys", () => {
+    const pilot = { ...base, DATA_MODE: "pilot", APP_ENV: "production", APP_URL: "https://cadenro.example.invalid", PAYMENT_MODE: "novac_live" };
+    expect(() => parseConfig({ ...pilot, ...liveKeys })).toThrow(/ENABLE_LIVE_CHECKOUT/);
+    expect(() => parseConfig({ ...pilot, ...testKeys, ENABLE_LIVE_CHECKOUT: "true" })).toThrow(/requires live Novac keys/);
+    expect(() => parseConfig({ ...base, PAYMENT_MODE: "novac_live", ...liveKeys, ENABLE_LIVE_CHECKOUT: "true" })).toThrow(/requires DATA_MODE=pilot/);
+    expect(parseConfig({ ...pilot, ...liveKeys, ENABLE_LIVE_CHECKOUT: "true" }).PAYMENT_MODE).toBe("novac_live");
   });
   it("refuses live checkout without pilot mode and the explicit flag", () => {
     expect(() => parseConfig({ ...base, PAYMENT_MODE: "novac_live" })).toThrow(ConfigError);

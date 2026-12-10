@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { resetDemoAction, runJobsAction } from "@/app/admin/actions";
 import { Flash } from "@/components/flash";
 import { Button, Card, DemoLabel, inputClass, Notice, PageHeader } from "@/components/ui";
-import { config, NOVAC_ADAPTER_IMPLEMENTED } from "@/lib/config";
+import { config } from "@/lib/config";
+import { isSampleEnvironment } from "@/modules/demo/seed";
 import { requireContext } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Jobs & demo data" };
@@ -12,7 +13,7 @@ export default async function SystemPage({ searchParams }: { searchParams: Promi
   const ctx = await requireContext("/admin/system");
   const c = config();
   const isAdmin = ctx.platformRoles.includes("ADMIN");
-  const demo = c.DATA_MODE === "demo" && c.PAYMENT_MODE === "mock";
+  const demo = isSampleEnvironment(c);
   return (
     <div>
       <PageHeader title="Jobs & demo data" />
@@ -25,8 +26,20 @@ export default async function SystemPage({ searchParams }: { searchParams: Promi
             <dd>{c.DATA_MODE}</dd>
             <dt className="text-muted">Payment mode</dt>
             <dd>{c.PAYMENT_MODE}</dd>
-            <dt className="text-muted">Novac adapter</dt>
-            <dd>{NOVAC_ADAPTER_IMPLEMENTED ? "implemented" : "not implemented (BLOCKED: official contract unverified; see docs/novac-contract.md)"}</dd>
+            <dt className="text-muted">Payments</dt>
+            <dd>{c.PAYMENT_MODE === "mock" ? "simulated provider (sample mode, no money)" : c.PAYMENT_MODE === "novac_sandbox" ? "Novac test environment (test cards, no real money)" : "Novac live"}</dd>
+            {c.PAYMENT_MODE !== "mock" && (
+              <>
+                <dt className="text-muted">Novac keys</dt>
+                <dd>
+                  {c.NOVAC_PUBLIC_KEY?.startsWith("nc_testpk_") ? "test" : "live"} public and secret keys set (values never shown)
+                </dd>
+                <dt className="text-muted">Webhook URL</dt>
+                <dd className="break-all font-mono text-xs">{c.APP_URL}/api/v1/webhooks/novac</dd>
+                <dt className="text-muted">Webhook sources</dt>
+                <dd className="font-mono text-xs">{c.NOVAC_WEBHOOK_ALLOWED_IPS}</dd>
+              </>
+            )}
             <dt className="text-muted">Hold TTL</dt>
             <dd>{c.HOLD_TTL_SECONDS} s</dd>
             <dt className="text-muted">Platform fee</dt>
@@ -52,7 +65,7 @@ export default async function SystemPage({ searchParams }: { searchParams: Promi
           </h2>
           {demo ? (
             <>
-              <p className="mt-1 text-sm text-muted">Truncates every table and re-seeds the fictional vendors, accounts, service days and the 24-portion planner fixture. Only available with DATA_MODE=demo and PAYMENT_MODE=mock; the seed refuses pilot environments.</p>
+              <p className="mt-1 text-sm text-muted">Truncates every table and re-seeds the fictional vendors, accounts, service days and the 24-portion planner fixture. Only available with DATA_MODE=demo and a non-live payment mode; the seed refuses pilot environments, and sample orders are always settled through the mock provider, never a real one.</p>
               {isAdmin ? (
                 <form action={resetDemoAction} className="mt-3 flex flex-wrap items-center gap-2">
                   <input name="confirm" placeholder="Type RESET" aria-label="Type RESET to confirm" required className={`${inputClass} h-10 w-40 font-mono`} />
@@ -67,7 +80,7 @@ export default async function SystemPage({ searchParams }: { searchParams: Promi
             </>
           ) : (
             <Notice tone="info" className="mt-3">
-              Not available: this environment is not in demo mode with mock payments.
+              Not available: this environment is not in demo data mode, or payments are live.
             </Notice>
           )}
         </Card>

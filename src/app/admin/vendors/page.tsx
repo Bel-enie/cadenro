@@ -4,6 +4,7 @@ import { Flash } from "@/components/flash";
 import { Badge, Button, DemoLabel, inputClass, Notice, PageHeader, Table, tdClass, thClass, TimeWAT } from "@/components/ui";
 import { config } from "@/lib/config";
 import { requireContext } from "@/lib/session";
+import { platformAccountRef } from "@/modules/payments";
 import { listVendorsForAdmin } from "@/modules/support";
 
 export const metadata: Metadata = { title: "Vendors" };
@@ -14,11 +15,17 @@ export default async function AdminVendorsPage({ searchParams }: { searchParams:
   const vendors = await listVendorsForAdmin(ctx.user.id);
   const isAdmin = ctx.platformRoles.includes("ADMIN");
   const mock = config().PAYMENT_MODE === "mock";
+  const platformRef = platformAccountRef();
   return (
     <div>
       <PageHeader title="Vendors" lead="Approval links a merchant payment account reference; verified payments are matched against it and anything paid to a different account is quarantined." />
       <Flash ok={sp.ok} error={sp.error} />
       {mock && <Notice tone="warning" className="mb-4">Mock payment mode: account references must start with <code className="font-mono">mock-</code> so they can never be mistaken for a real merchant account.</Notice>}
+      {platformRef && (
+        <Notice tone="info" className="mb-4">
+          Novac checkouts settle to the platform&apos;s Novac account. Until per-kitchen split settlement is configured in Novac, every approved kitchen is bound to <code className="font-mono">{platformRef}</code>, and Cadenro pays kitchens out from its ledger.
+        </Notice>
+      )}
       <Table>
         <thead>
           <tr>
@@ -55,7 +62,11 @@ export default async function AdminVendorsPage({ searchParams }: { searchParams:
                     {v.status !== "SUSPENDED" && (
                       <form action={approveVendorAction} className="flex gap-2">
                         <input type="hidden" name="vendorId" value={v.id} />
-                        <input name="paymentAccountRef" required minLength={3} placeholder={mock ? `mock-merchant-${v.slug}` : "Merchant account ref"} aria-label="Payment account reference" className={`${inputClass} h-9 w-56`} />
+                        {platformRef ? (
+                          <input name="paymentAccountRef" readOnly value={platformRef} aria-label="Payment account reference" className={`${inputClass} h-9 w-56 bg-surface-2 font-mono text-xs`} />
+                        ) : (
+                          <input name="paymentAccountRef" required minLength={3} placeholder={mock ? `mock-merchant-${v.slug}` : "Merchant account ref"} aria-label="Payment account reference" className={`${inputClass} h-9 w-56`} />
+                        )}
                         <Button type="submit" size="sm">
                           {v.status === "APPROVED" ? "Update account" : "Approve"}
                         </Button>

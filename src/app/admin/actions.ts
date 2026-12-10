@@ -2,10 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { requirePlatformRole } from "@/lib/auth";
-import { config } from "@/lib/config";
 import { isDomainError } from "@/lib/errors";
 import { requireContext } from "@/lib/session";
-import { resetDemo } from "@/modules/demo/seed";
+import { isSampleEnvironment, resetDemo } from "@/modules/demo/seed";
 import { runJobsOnce } from "@/modules/jobs";
 import { approveVendor, recordConfirmedRefund, rejectRefund, resolveCase, suspendVendor } from "@/modules/support";
 
@@ -85,7 +84,7 @@ export async function runJobsAction(): Promise<void> {
 export async function resetDemoAction(formData: FormData): Promise<void> {
   const ctx = await requireContext("/admin/system");
   await requirePlatformRole(ctx.user.id, ["ADMIN"]);
-  if (config().DATA_MODE !== "demo" || config().PAYMENT_MODE !== "mock") redirect(`/admin/system?error=${encodeURIComponent("Demo reset is refused outside demo data mode with mock payments.")}`);
+  if (!isSampleEnvironment()) redirect(`/admin/system?error=${encodeURIComponent("Sample reset is refused outside demo data mode, and always with live payments.")}`);
   if (s(formData, "confirm") !== "RESET") redirect(`/admin/system?error=${encodeURIComponent("Type RESET to confirm.")}`);
   const summary = await resetDemo();
   redirect(`/admin/system?ok=${encodeURIComponent(`Demo data reset: ${summary.vendorSlugs.length} vendor(s), ${summary.paidOrders} paid order(s) seeded for ${summary.serviceDate}.`)}`);

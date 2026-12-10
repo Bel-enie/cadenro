@@ -9,11 +9,22 @@ import { Badge } from "@/components/ui";
 export function ModeBadges({ className = "" }: { className?: string }) {
   const c = config();
   if (c.DATA_MODE === "demo") {
-    const simulated = c.PAYMENT_MODE === "mock";
+    if (c.PAYMENT_MODE === "mock") {
+      return (
+        <div className={`flex items-center ${className}`} aria-label="Operating mode">
+          <Badge tone="warning" title="Sample kitchens and simulated payments. Nothing here is a real order and no money moves.">
+            Sample mode
+          </Badge>
+        </div>
+      );
+    }
     return (
-      <div className={`flex items-center ${className}`} aria-label="Operating mode">
-        <Badge tone="warning" title={simulated ? "Sample kitchens and simulated payments. Nothing here is a real order and no money moves." : "Sample kitchens: fictional listings used until campus vendors go live."}>
-          {simulated ? "Sample mode" : "Sample data"}
+      <div className={`flex flex-wrap items-center gap-1.5 ${className}`} aria-label="Operating mode">
+        <Badge tone="warning" title="Sample kitchens: fictional listings used until campus vendors go live.">
+          Sample kitchens
+        </Badge>
+        <Badge tone="info" title="Checkout runs on Novac's test environment: test cards only, no real money is charged.">
+          Test payments
         </Badge>
       </div>
     );

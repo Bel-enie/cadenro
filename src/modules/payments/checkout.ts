@@ -2,8 +2,8 @@ import { config } from "@/lib/config";
 import { one, q, withTx } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
 import { lockOrder, recordStatusEvent, audit } from "@/modules/orders/common";
-import { getPaymentProvider } from "./index";
-import { ProviderUnavailableError, ProviderUncertainError } from "./provider";
+import { getPaymentProvider, providerFor } from "./index";
+import { ProviderDuplicateReferenceError, ProviderUnavailableError, ProviderUncertainError, type PaymentProvider } from "./provider";
 import { verifyAttempt } from "./verify";
 
 /**
@@ -40,13 +40,17 @@ export interface CheckoutDto {
   providerLabel: string;
 }
 
-/** Only URLs we expect from the configured provider may be shown to a customer. */
-export function assertAllowedCheckoutUrl(url: string): void {
-  const cfg = config();
-  const allowedPrefix = cfg.PAYMENT_MODE === "mock" ? `${cfg.APP_URL}/mock-checkout/` : (cfg.NOVAC_API_BASE_URL ?? "https://");
-  if (!url.startsWith(allowedPrefix) || (!url.startsWith("https://") && cfg.APP_ENV === "production")) {
+/** Only URLs the provider is documented to issue may be shown to a customer; production additionally insists on https. */
+export function assertAllowedCheckoutUrl(provider: PaymentProvider, url: string): void {
+  if (!provider.isCheckoutUrlAllowed(url) || (!url.startsWith("https://") && config().APP_ENV === "production")) {
     throw new DomainError("PROVIDER_UNAVAILABLE", "The provider returned an unexpected checkout address.");
   }
+}
+
+export interface StartCheckoutOptions {
+  /** Trusted server code (the sample seed) may pin the provider; customers always get the configured one. */
+  provider?: PaymentProvider;
+  depth?: number;
 }
 
 type Prepared =
@@ -54,10 +58,11 @@ type Prepared =
   | { kind: "uncertain"; attempt: AttemptRow; holdExpiresAt: Date }
   | { kind: "created"; attempt: AttemptRow; holdExpiresAt: Date; returnUrl: string };
 
-export async function startCheckout(studentId: string, orderId: string, idempotencyKey: string, depth = 0): Promise<CheckoutDto> {
+export async function startCheckout(studentId: string, orderId: string, idempotencyKey: string, opts: StartCheckoutOptions = {}): Promise<CheckoutDto> {
   if (!/^[A-Za-z0-9_-]{8,128}$/.test(idempotencyKey)) throw new DomainError("VALIDATION_ERROR", "A valid Idempotency-Key header is required.");
   const cfg = config();
-  const provider = getPaymentProvider();
+  const provider = opts.provider ?? getPaymentProvider();
+  const depth = opts.depth ?? 0;
 
   const prepared = await withTx<Prepared>(async (tx) => {
     const order = await lockOrder(tx, orderId);
@@ -71,22 +76,26 @@ export async function startCheckout(studentId: string, orderId: string, idempote
     );
     if (!held || !held.live) throw new DomainError("HOLD_EXPIRED", "Your reservation expired. Please choose a pickup window again.");
 
-    const byKey = await one<AttemptRow>("select * from payment_attempts where order_id = $1 and idempotency_key = $2", [orderId, idempotencyKey], tx);
+    // Only attempts made with the provider in use are reused; an attempt left by another provider/mode stays with its own provider.
+    const byKey = await one<AttemptRow>("select * from payment_attempts where order_id = $1 and idempotency_key = $2 and provider = $3 and mode = $4", [orderId, idempotencyKey, provider.name, provider.mode], tx);
     if (byKey?.status === "CHECKOUT_PENDING" && byKey.checkout_url) return { kind: "reuse", attempt: byKey, holdExpiresAt: held.expires_at };
     if (byKey?.status === "CREATED") return { kind: "uncertain", attempt: byKey, holdExpiresAt: held.expires_at };
+    // The attempt made with this key has ended (failed, expired, unknown or quarantined): a new try needs a new key.
+    if (byKey) throw new DomainError("PAYMENT_UNCERTAIN", "That payment attempt has ended. Tap Pay again to start a new one.", { retryable: true });
 
     const live = await one<AttemptRow>(
-      "select * from payment_attempts where order_id = $1 and status = 'CHECKOUT_PENDING' and checkout_url is not null order by created_at desc limit 1",
-      [orderId],
+      "select * from payment_attempts where order_id = $1 and status = 'CHECKOUT_PENDING' and checkout_url is not null and provider = $2 and mode = $3 order by created_at desc limit 1",
+      [orderId, provider.name, provider.mode],
       tx,
     );
     if (live) return { kind: "reuse", attempt: live, holdExpiresAt: held.expires_at };
 
-    const uncertain = await one<AttemptRow>("select * from payment_attempts where order_id = $1 and status = 'CREATED' order by created_at desc limit 1", [orderId], tx);
+    const uncertain = await one<AttemptRow>("select * from payment_attempts where order_id = $1 and status = 'CREATED' and provider = $2 and mode = $3 order by created_at desc limit 1", [orderId, provider.name, provider.mode], tx);
     if (uncertain) return { kind: "uncertain", attempt: uncertain, holdExpiresAt: held.expires_at };
 
     const seq = await one<{ n: string }>("select count(*)::text as n from payment_attempts where order_id = $1", [orderId], tx);
-    const merchantReference = `${order.public_reference}-${Number(seq!.n) + 1}`;
+    // Provider references must be 16–50 characters (Novac); CDN-XXXX-XXXX-PAY1 is 18 and reads as "payment attempt 1".
+    const merchantReference = `${order.public_reference}-PAY${Number(seq!.n) + 1}`;
     const attempt = await one<AttemptRow>(
       `insert into payment_attempts (order_id, provider, mode, merchant_reference, idempotency_key, expected_amount_kobo, currency, status)
        values ($1, $2, $3, $4, $5, $6, 'NGN', 'CREATED') returning *`,
@@ -120,7 +129,7 @@ export async function startCheckout(studentId: string, orderId: string, idempote
     if (verified.providerStatus === "not_found") {
       await q("update payment_attempts set status = 'FAILED', provider_status = 'never_created', updated_at = now() where id = $1 and status = 'CREATED'", [prepared.attempt.id]);
       if (depth > 0) throw new DomainError("PAYMENT_UNCERTAIN", "We could not start the payment. Please try again.", { retryable: true });
-      return startCheckout(studentId, orderId, idempotencyKey, depth + 1);
+      return startCheckout(studentId, orderId, idempotencyKey, { ...opts, depth: depth + 1 });
     }
     // Provider knows the reference: resume it using the same merchant reference (provider-side idempotency), no new charge.
     return finishCreate(prepared.attempt, prepared.holdExpiresAt, `${cfg.APP_URL}/app/orders/${orderId}`, toDto);
@@ -130,16 +139,22 @@ export async function startCheckout(studentId: string, orderId: string, idempote
 }
 
 async function finishCreate(attempt: AttemptRow, holdExpiresAt: Date, returnUrl: string, toDto: (a: AttemptRow, h: Date) => CheckoutDto): Promise<CheckoutDto> {
-  const provider = getPaymentProvider();
-  const vendor = await one<{ payment_account_ref: string | null }>("select v.payment_account_ref from vendors v join orders o on o.vendor_id = v.id where o.id = $1", [attempt.order_id]);
-  if (!vendor?.payment_account_ref) throw new DomainError("PROVIDER_UNAVAILABLE", "This vendor has no payment account configured.");
+  const provider = providerFor(attempt.provider, attempt.mode);
+  const ctx = await one<{ payment_account_ref: string | null; public_reference: string; email: string; display_name: string | null }>(
+    "select v.payment_account_ref, o.public_reference, u.email, u.display_name from orders o join vendors v on v.id = o.vendor_id join users u on u.id = o.student_id where o.id = $1",
+    [attempt.order_id],
+  );
+  if (!ctx?.payment_account_ref) throw new DomainError("PROVIDER_UNAVAILABLE", "This vendor has no payment account configured.");
+  const [firstName = "", ...rest] = (ctx.display_name ?? "").trim().split(/\s+/);
 
   let result;
   try {
     result = await provider.createCheckout({
       orderId: attempt.order_id,
+      publicReference: ctx.public_reference,
       merchantReference: attempt.merchant_reference,
-      merchantAccountRef: vendor.payment_account_ref,
+      customer: { email: ctx.email, firstName, lastName: rest.join(" ") },
+      merchantAccountRef: ctx.payment_account_ref,
       amountKobo: attempt.expected_amount_kobo,
       currency: "NGN",
       returnUrl,
@@ -155,10 +170,16 @@ async function finishCreate(attempt: AttemptRow, holdExpiresAt: Date, returnUrl:
       await q("update payment_attempts set provider_status = 'uncertain', updated_at = now() where id = $1 and status = 'CREATED'", [attempt.id]);
       throw new DomainError("PAYMENT_UNCERTAIN", "The provider did not respond in time. We will check whether your checkout was created; tap Retry in a moment.", { retryable: true });
     }
+    if (err instanceof ProviderDuplicateReferenceError) {
+      // The provider already holds a transaction under this reference but we never got its address. Keep the attempt
+      // under watch (UNKNOWN is polled and verified like any other) and let the next try open a fresh reference.
+      await q("update payment_attempts set status = 'UNKNOWN', provider_status = 'duplicate_reference', updated_at = now() where id = $1 and status = 'CREATED'", [attempt.id]);
+      throw new DomainError("PAYMENT_UNCERTAIN", "The provider already holds a checkout for this attempt but did not give us its address. We keep checking it; tap Pay again to start a fresh attempt.", { retryable: true });
+    }
     throw err;
   }
 
-  assertAllowedCheckoutUrl(result.checkoutUrl);
+  assertAllowedCheckoutUrl(provider, result.checkoutUrl);
   const updated = await one<AttemptRow>(
     `update payment_attempts set status = 'CHECKOUT_PENDING', checkout_url = $2, provider_txn_ref = coalesce(provider_txn_ref, $3), provider_status = 'checkout_created', updated_at = now()
       where id = $1 and status in ('CREATED', 'CHECKOUT_PENDING') returning *`,

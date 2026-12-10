@@ -16,7 +16,7 @@ import {
 } from "@/modules/orders/common";
 import { notify } from "@/modules/notifications";
 import type { AttemptRow } from "./checkout";
-import { getPaymentProvider } from "./index";
+import { providerFor } from "./index";
 import { ProviderUnavailableError, type VerificationResult } from "./provider";
 
 /**
@@ -46,7 +46,7 @@ export async function verifyAttempt(merchantReference: string, actor: Actor, tri
   if (!attempt) throw new DomainError("NOT_FOUND", "Payment attempt not found.");
   if (attempt.status === "VERIFIED" || attempt.status === "QUARANTINED") return { attempt, attemptStatus: attempt.status, commit: "ALREADY_VERIFIED" };
 
-  const provider = getPaymentProvider();
+  const provider = providerFor(attempt.provider, attempt.mode);
   let result: VerificationResult;
   try {
     result = await provider.verifyPayment({ merchantReference, providerReference: attempt.provider_txn_ref ?? undefined });
@@ -283,7 +283,9 @@ export async function pollPendingAttempts(limit = 25): Promise<number> {
   const rows = await q<{ merchant_reference: string; id: string; order_id: string; vendor_id: string; age_hours: number }>(
     `select a.merchant_reference, a.id, a.order_id, o.vendor_id, extract(epoch from now() - a.created_at) / 3600 as age_hours
        from payment_attempts a join orders o on o.id = a.order_id
-      where a.status in ('CREATED', 'CHECKOUT_PENDING', 'UNKNOWN')
+      where (a.status in ('CREATED', 'CHECKOUT_PENDING', 'UNKNOWN')
+             -- Novac documents that a failed or abandoned payment can later become successful; keep watching for a day.
+             or (a.status = 'FAILED' and a.provider = 'novac' and a.created_at > now() - interval '24 hours'))
         and (a.last_checked_at is null or a.last_checked_at < now() - make_interval(secs => 10 * power(2, least(a.check_count, 7))))
         and a.created_at > now() - interval '7 days'
       order by a.created_at limit $1`,

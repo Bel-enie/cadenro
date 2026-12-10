@@ -11,7 +11,11 @@ export type Minor = string;
 
 export interface CheckoutRequest {
   orderId: string;
+  /** The order's public reference (shown to the customer and on the provider's receipt). */
+  publicReference: string;
   merchantReference: string;
+  /** Hosted checkouts need the paying customer's contact; this is the only personal data sent to a provider. */
+  customer: { email: string; firstName: string; lastName: string };
   merchantAccountRef: string;
   amountKobo: Minor;
   currency: "NGN";
@@ -50,12 +54,22 @@ export interface PaymentProvider {
   readonly label: string;
   createCheckout(input: CheckoutRequest): Promise<CheckoutResult>;
   verifyPayment(input: { merchantReference: string; providerReference?: string }): Promise<VerificationResult>;
+  /** Only checkout addresses this provider is documented to issue may be shown to a customer. */
+  isCheckoutUrlAllowed(url: string): boolean;
 }
 
 export class ProviderUnavailableError extends Error {
   constructor(message = "The payment provider is unavailable right now.") {
     super(message);
     this.name = "ProviderUnavailableError";
+  }
+}
+
+/** The provider already holds a transaction with this reference (a previous create succeeded but its response was lost). */
+export class ProviderDuplicateReferenceError extends Error {
+  constructor(message = "The payment provider already has a transaction with this reference.") {
+    super(message);
+    this.name = "ProviderDuplicateReferenceError";
   }
 }
 

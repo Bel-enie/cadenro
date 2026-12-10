@@ -9,6 +9,7 @@ import { Badge, Card, DateWAT, DemoLabel, Money, Notice, WindowWAT } from "@/com
 import { config } from "@/lib/config";
 import { requireContext } from "@/lib/session";
 import { getOrderForStudent, paymentModeLabel } from "@/modules/orders";
+import { NOVAC_TEST_CARD } from "@/modules/payments/novac-provider";
 
 export const metadata: Metadata = { title: "Checkout" };
 
@@ -18,7 +19,9 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
   const order = await getOrderForStudent(ctx.user.id, orderId);
   if (!order) notFound();
   if (order.paymentState === "VERIFIED") redirect(`/app/orders/${order.id}`);
-  const mock = config().PAYMENT_MODE === "mock";
+  const mode = config().PAYMENT_MODE;
+  const mock = mode === "mock";
+  const sandbox = mode === "novac_sandbox";
   return (
     <div className="mx-auto max-w-3xl">
       <Link href={`/app/orders/${order.id}`} className="mb-4 inline-flex items-center gap-1 text-sm text-muted hover:text-ink">
@@ -28,6 +31,14 @@ export default async function CheckoutPage({ params }: { params: Promise<{ order
       {mock && (
         <Notice tone="warning" className="mt-3">
           <DemoLabel>Simulated payment</DemoLabel> No real money moves in sample mode. The checkout page is a simulated provider used to demonstrate the verified-payment flow.
+        </Notice>
+      )}
+      {sandbox && (
+        <Notice tone="info" className="mt-3">
+          <Badge tone="info">Test payments</Badge> This checkout runs on Novac&apos;s test environment, so no real money is charged. We still confirm every result with Novac before your order counts as paid.
+          <p className="mt-2 text-xs">
+            Test card from Novac&apos;s documentation: <span className="font-mono">{NOVAC_TEST_CARD.number}</span>, expiry {NOVAC_TEST_CARD.expiry}, CVC {NOVAC_TEST_CARD.cvc}, PIN {NOVAC_TEST_CARD.pin}, OTP {NOVAC_TEST_CARD.otp}.
+          </p>
         </Notice>
       )}
       <div className="mt-6 grid gap-6 md:grid-cols-[1fr_320px]">

@@ -4,6 +4,7 @@ import { one, q, withTx } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
 import { toKobo } from "@/lib/money";
 import { notify } from "@/modules/notifications";
+import { platformAccountRef } from "@/modules/payments";
 import { audit, lockOrder, recordStatusEvent } from "@/modules/orders/common";
 
 /** Support/admin console: case queue, resolutions, evidence-backed manual refunds, merchant approval, audit (F13). */
@@ -173,6 +174,8 @@ export async function approveVendor(actorId: string, vendorId: string, paymentAc
   const ref = paymentAccountRef.trim();
   if (ref.length < 3 || ref.length > 120) throw new DomainError("VALIDATION_ERROR", "Enter the merchant's payment account reference (3–120 characters).");
   if (config().PAYMENT_MODE === "mock" && !ref.startsWith("mock-")) throw new DomainError("VALIDATION_ERROR", "In mock payment mode the account reference must start with 'mock-' so it cannot be mistaken for a real account.");
+  const platformRef = platformAccountRef();
+  if (platformRef && ref !== platformRef) throw new DomainError("VALIDATION_ERROR", `Kitchens settle to the platform's Novac account until split settlement is configured; bind them to ${platformRef}.`);
   await withTx(async (tx) => {
     const rows = await q("update vendors set status = 'APPROVED', approved_at = now(), approved_by = $2, payment_account_ref = $3, updated_at = now() where id = $1 and status <> 'SUSPENDED' returning id", [vendorId, actorId, ref], tx);
     if (!rows.length) throw new DomainError("NOT_FOUND", "Vendor not found or suspended.");

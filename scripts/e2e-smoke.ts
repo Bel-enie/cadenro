@@ -1,6 +1,10 @@
 /**
  * Cross-role end-to-end smoke test over HTTP against a running Cadenro server (TRD T35 + route checks T01).
- * Demo mode only: uses the seeded demo accounts and the mock provider. Nothing here is a claim about real payments.
+ * Sample (demo) data only: uses the seeded sample accounts. The payment step follows the server's payment mode:
+ * - mock: settles through the labelled simulated checkout, plus a wrong-amount fixture.
+ * - novac_sandbox: a REAL checkout in Novac's test environment. Novac's test environment was observed to settle
+ *   whole-naira checkouts as successful by itself, so the script only asks Cadenro to verify with Novac; mock-only
+ *   fixtures are reported as SKIP, not as passes.
  *
  *   npm run db:seed && npm run build && npm run start   (or npm run dev)
  *   APP_URL=http://localhost:3000 npx tsx --env-file-if-exists=.env scripts/e2e-smoke.ts
@@ -36,20 +40,25 @@ class Session {
     }
     return res;
   }
-  async api<T>(path: string, init: RequestInit & { json?: unknown; idem?: boolean } = {}): Promise<{ status: number; data: T; error?: { code: string; message: string } }> {
+  async api<T>(path: string, init: RequestInit & { json?: unknown; idem?: boolean } = {}): Promise<{ status: number; data: T; error?: { code: string; message: string }; meta?: { paymentMode?: string } }> {
     const res = await this.fetch(path, init);
     const text = await res.text();
-    let parsed: { data?: T; error?: { code: string; message: string } } = {};
+    let parsed: { data?: T; error?: { code: string; message: string }; meta?: { paymentMode?: string } } = {};
     try {
       parsed = JSON.parse(text);
     } catch {
       throw new Error(`${path}: non-JSON response ${res.status}: ${text.slice(0, 200)}`);
     }
-    return { status: res.status, data: parsed.data as T, error: parsed.error };
+    return { status: res.status, data: parsed.data as T, error: parsed.error, meta: parsed.meta };
   }
 }
 
 const results: Array<{ step: string; ok: boolean; detail: string }> = [];
+const skipped: string[] = [];
+function skip(step: string, why: string) {
+  skipped.push(step);
+  console.log(`SKIP  ${step}  (${why})`);
+}
 
 /** Visible-text leak check: ignores the React flight payload in <script> tags, where $undefined is a legitimate token. */
 function leaks(html: string): string | null {
@@ -98,6 +107,9 @@ async function main() {
   const me = await owner.api<{ memberships: Array<{ vendorId: string; vendorSlug: string }> }>("/api/v1/me");
   const vendorId = me.data.memberships[0]!.vendorId;
   const slug = me.data.memberships[0]!.vendorSlug;
+  const paymentMode = me.meta?.paymentMode ?? "unknown";
+  const sandbox = paymentMode === "novac_sandbox";
+  check("server payment mode is mock or Novac sandbox (never live)", paymentMode === "mock" || sandbox, paymentMode);
 
   // Student: find a bookable slot and an item with stock.
   const vendor = await student.api<{ id: string; items: Array<{ id: string; version: number; name: string }>; days: Array<{ id: string; localDate: string; slots: Array<{ id: string; bookable: boolean; availableUnits: number }>; budgets: Array<{ menuItemId: string; availablePortions: number }> }> }>(`/api/v1/vendors/${slug}`);
@@ -114,10 +126,17 @@ async function main() {
   }
   check("found a bookable window with stock", !!chosen);
 
+  // Paid demand before anything happens, to prove that only a verified payment moves the kitchen's numbers.
+  const serviceDay = vendor.data.days.find((d) => d.slots.some((s) => s.id === chosen!.slotId))!;
+  const planUrl = `/api/v1/vendor/${vendorId}/planner?serviceDayId=${serviceDay.id}`;
+  const paidBefore = (await kitchen.api<{ plan: { summary: { paidPortions: number } } }>(planUrl)).data.plan.summary.paidPortions;
+
   // Hold (T03) with idempotency key.
   const hold = await student.api<{ orderId: string; totalKobo: string; expiresAt: string }>("/api/v1/orders/hold", { method: "POST", idem: true, json: { vendorId: vendor.data.id, slotId: chosen!.slotId, items: [{ menuItemId: chosen!.itemId, quantity: 1, menuVersion: chosen!.version }] } });
   check("atomic hold created", hold.status === 201, `${hold.status} ${hold.error?.code ?? ""}`);
   const orderId = hold.data.orderId;
+  const paidWithHold = (await kitchen.api<{ plan: { summary: { paidPortions: number } } }>(planUrl)).data.plan.summary.paidPortions;
+  check("an unpaid hold does not count as paid demand", paidWithHold === paidBefore, `before=${paidBefore} with hold=${paidWithHold}`);
 
   // Missing idempotency key is rejected (T33 surface).
   const noKey = await student.api("/api/v1/orders/hold", { method: "POST", json: {} });
@@ -129,9 +148,12 @@ async function main() {
 
   // Checkout (T09).
   const checkout = await student.api<{ checkoutUrl: string; merchantReference: string }>(`/api/v1/orders/${orderId}/checkout`, { method: "POST", idem: true });
-  check("checkout created with mock provider", checkout.status === 200 && !!checkout.data.checkoutUrl, `${checkout.status} ${checkout.error?.code ?? ""}`);
+  check(sandbox ? "checkout created in Novac's test environment" : "checkout created with mock provider", checkout.status === 200 && !!checkout.data.checkoutUrl && (!sandbox || /^https:\/\/([a-z0-9-]+\.)*novacpayment\.com\//.test(checkout.data.checkoutUrl)), `${checkout.status} ${checkout.error?.code ?? ""} ${sandbox ? checkout.data.checkoutUrl?.split("?")[0] ?? "" : ""}`);
   const ref = checkout.data.merchantReference;
-
+  if (sandbox) console.log(`INFO  Novac test reference ${ref}`);
+  if (sandbox) {
+    skip("verify before provider success keeps order unpaid", "Novac's test environment settles whole-naira checkouts on its own; covered by integration tests");
+  } else {
   // Browser callback alone must not verify (T12).
   const before = await student.api<{ paymentState: string }>(`/api/v1/orders/${orderId}`);
   const verifyBeforePay = await student.api<{ order: { paymentState: string } }>(`/api/v1/orders/${orderId}/verify`, { method: "POST" });
@@ -150,15 +172,16 @@ async function main() {
   // Progressive-enhancement form post (no JS): multipart body carrying the action id; the action redirects to the order.
   const settle = await student.fetch(`/mock-checkout/${encodeURIComponent(ref)}`, { method: "POST", body: fd });
   check("mock settlement submitted", settle.status >= 200 && settle.status < 400, `${settle.status}`);
+  }
 
   // Server verification (T10): poll.
   let paid = false;
-  for (let i = 0; i < 10 && !paid; i++) {
+  for (let i = 0; i < (sandbox ? 30 : 10) && !paid; i++) {
     const v = await student.api<{ order: { paymentState: string; allocationState: string; fulfillmentState: string } }>(`/api/v1/orders/${orderId}/verify`, { method: "POST" });
     paid = v.data.order.paymentState === "VERIFIED" && v.data.order.allocationState === "ALLOCATED";
-    if (!paid) await new Promise((r) => setTimeout(r, 500));
+    if (!paid) await new Promise((r) => setTimeout(r, sandbox ? 2000 : 500));
   }
-  check("server verified payment and converted hold to allocation", paid);
+  check(sandbox ? "Cadenro verified the payment with Novac and converted the hold to an allocation" : "server verified payment and converted hold to allocation", paid);
 
   // Second verify is idempotent (T11).
   const again = await student.api<{ order: { paymentState: string; version: number }; checks: unknown[] }>(`/api/v1/orders/${orderId}/verify`, { method: "POST" });
@@ -171,6 +194,7 @@ async function main() {
   check("kitchen sees the paid order", !!mine);
   const plan = await kitchen.api<{ plan: { batches: unknown[]; summary: { paidPortions: number } } }>(`/api/v1/vendor/${vendorId}/planner?serviceDayId=${today.id}`);
   check("planner returns batches for paid demand", plan.status === 200 && plan.data.plan.summary.paidPortions >= 1, `paid=${plan.data.plan.summary.paidPortions} batches=${plan.data.plan.batches.length}`);
+  check("the verified payment raised the planner's paid demand by exactly the order's portions", plan.data.plan.summary.paidPortions === paidBefore + 1, `before=${paidBefore} after=${plan.data.plan.summary.paidPortions}`);
 
   // Pickup staff cannot run kitchen actions (T19 role check).
   const forbidden = await pickup.api(`/api/v1/vendor/${vendorId}/orders/${orderId}/prepare`, { method: "POST", json: { version: mine!.version } });
@@ -214,6 +238,7 @@ async function main() {
   const csv = await owner.fetch(`/api/v1/vendor/${vendorId}/transactions.csv?from=${csvFrom}&to=${csvTo}`);
   const csvText = await csv.text();
   check("owner ledger CSV contains the verified payment", csv.status === 200 && csvText.includes("PAYMENT_RECEIVED") && csvText.includes("PRIMARY"));
+  if (sandbox) check("ledger row carries the Novac reference and sandbox mode", csvText.split("\n").some((line) => line.includes(ref) && line.includes("novac_sandbox") && line.includes("novac-")), ref);
   const csvForbidden = await kitchen.fetch(`/api/v1/vendor/${vendorId}/transactions.csv`);
   check("kitchen role cannot export the ledger", csvForbidden.status === 403, `${csvForbidden.status}`);
 
@@ -236,6 +261,10 @@ async function main() {
   // Failure fixture (T13): pay the wrong amount; the order must stay unpaid and a case must open.
   const hold2 = await student.api<{ orderId: string }>("/api/v1/orders/hold", { method: "POST", idem: true, json: { vendorId: vendor.data.id, slotId: chosen!.slotId, items: [{ menuItemId: chosen!.itemId, quantity: 1, menuVersion: chosen!.version }] } });
   check("second hold for mismatch fixture", hold2.status === 201, `${hold2.status} ${hold2.error?.code ?? ""}`);
+  if (sandbox) {
+    skip("wrong amount never verifies the order", "needs the simulated provider; covered against Novac's documented responses by tests/integration/novac.test.ts");
+    skip("amount mismatch opened a case", "as above");
+  } else {
   const checkout2 = await student.api<{ merchantReference: string }>(`/api/v1/orders/${hold2.data.orderId}/checkout`, { method: "POST", idem: true });
   const page2 = await student.fetch(`/mock-checkout/${encodeURIComponent(checkout2.data.merchantReference)}`);
   const ids2 = [...(await page2.text()).matchAll(/\$ACTION_ID_([0-9a-f]+)/g)].map((x) => x[1]!);
@@ -248,6 +277,7 @@ async function main() {
   const after2 = await student.api<{ order: { paymentState: string; allocationState: string; openCases: Array<{ type: string }> } }>(`/api/v1/orders/${hold2.data.orderId}/verify`, { method: "POST" });
   check("wrong amount never verifies the order", after2.data.order.paymentState === "PENDING" && after2.data.order.allocationState === "HELD", `${after2.data.order.paymentState}/${after2.data.order.allocationState}`);
   check("amount mismatch opened a case", after2.data.order.openCases.some((c) => c.type === "AMOUNT_MISMATCH"), after2.data.order.openCases.map((c) => c.type).join(","));
+  }
 
   // Admin console renders and shows the case; support/admin reads are role-gated.
   const admin = new Session("admin");
@@ -256,7 +286,7 @@ async function main() {
     const r = await admin.fetch(path);
     const html = await r.text();
     check(`admin GET ${path}`, r.status === 200 && leaks(html) === null, `${r.status} ${leaks(html) ?? ""}`);
-    if (path === "/admin/cases") check("case queue lists the amount mismatch", html.toLowerCase().includes("amount mismatch"));
+    if (path === "/admin/cases" && !sandbox) check("case queue lists the amount mismatch", html.toLowerCase().includes("amount mismatch"));
   }
   const vendorAdminAsStudent = await student.fetch("/vendor", { redirect: "manual" });
   check("student without membership gets the not-a-vendor page, not data", vendorAdminAsStudent.status === 200 && (await vendorAdminAsStudent.text()).includes("not on a vendor team"));
@@ -290,7 +320,7 @@ async function main() {
   check("kitchen role is redirected away from manager pages", kitchenMenu.status >= 300 && kitchenMenu.status < 400, `${kitchenMenu.status}`);
 
   const passed = results.filter((r) => r.ok).length;
-  console.log(`\n${passed}/${results.length} checks passed against ${BASE}`);
+  console.log(`\n${passed}/${results.length} checks passed against ${BASE} (payment mode ${paymentMode}${skipped.length ? `; ${skipped.length} mock-only checks skipped` : ""})`);
 }
 
 main().catch((err) => {

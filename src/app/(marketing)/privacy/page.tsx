@@ -12,6 +12,7 @@ export default function PrivacyPage() {
       <h2 className="mt-8 text-xl font-semibold">What we collect</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
         <li>Account: name, email, a salted password hash. We never see or store card details; payment happens on the provider&apos;s pages.</li>
+        <li>Payment provider: to open a checkout, Cadenro sends Novac your name, your email, the order reference and the amount, because Novac&apos;s hosted checkout requires them. Nothing else about you is shared with Novac.</li>
         <li>Orders: items, quantities, amounts in kobo, pickup window, and the four state histories (payment, capacity, kitchen, refund).</li>
         <li>Payments: the provider&apos;s transaction reference, verified amount and currency, and the time of verification.</li>
         <li>Pickup: issue, rotation, validation and redemption events for pickup codes. The code itself carries only an opaque token id, an expiry and a signature.</li>

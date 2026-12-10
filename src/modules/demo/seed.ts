@@ -3,19 +3,30 @@ import { config } from "@/lib/config";
 import { one, q } from "@/lib/db";
 import { localDateWAT, watToUtc } from "@/lib/time";
 import { startCheckout } from "@/modules/payments/checkout";
-import { settleMockTransaction } from "@/modules/payments/mock-provider";
+import { platformAccountRef } from "@/modules/payments";
+import { mockProvider, settleMockTransaction } from "@/modules/payments/mock-provider";
 import { verifyAttempt } from "@/modules/payments/verify";
 import { createHold } from "@/modules/reservations";
 import { markPreparing, markReady } from "@/modules/fulfilment";
 
 /**
  * Reproducible DEMO tenant. Every vendor, meal, person and order here is fictional; vendors carry is_demo = true and the UI marks them "Sample".
- * Refuses to run unless DATA_MODE=demo and PAYMENT_MODE=mock. Orders are created through the real
- * hold → mock checkout → verification path so the data is internally consistent, not hand-written.
+ * Refuses to run unless DATA_MODE=demo with a non-live payment mode. Orders are created through the real
+ * hold → checkout → verification path, pinned to the mock provider, so the data is internally consistent, not
+ * hand-written, and no sample order ever reaches a real provider (sandbox included).
  */
 
 /** Bump when the fixture changes shape or content; a deployment with an older version loaded rebuilds the sample tenant. */
 export const SEED_VERSION = 2;
+
+/**
+ * What a loaded sample tenant must match: the fixture version and, outside mock mode, the payment configuration its
+ * kitchens are bound to. Switching payment modes therefore rebuilds the sample tenant once on the next deploy.
+ */
+export function sampleSeedKey(): string {
+  const mode = config().PAYMENT_MODE;
+  return mode === "mock" ? String(SEED_VERSION) : `${SEED_VERSION}:${mode}`;
+}
 
 export const DEMO_ACCOUNTS = {
   student: { email: "student@demo.cadenro.test", password: "demo-student-2026", name: "Ayo Bello" },
@@ -26,10 +37,15 @@ export const DEMO_ACCOUNTS = {
   admin: { email: "admin@demo.cadenro.test", password: "demo-admin-2026", name: "Cadenro Support" },
 } as const;
 
+/** Sample data may exist only in demo data mode and never next to live money. */
+export function isSampleEnvironment(c = config()): boolean {
+  return c.DATA_MODE === "demo" && c.PAYMENT_MODE !== "novac_live";
+}
+
 export function assertDemoEnvironment(): void {
   const c = config();
-  if (c.DATA_MODE !== "demo" || c.PAYMENT_MODE !== "mock") {
-    throw new Error(`Refusing to seed/reset: DATA_MODE=${c.DATA_MODE}, PAYMENT_MODE=${c.PAYMENT_MODE}. Demo data is only allowed with DATA_MODE=demo and PAYMENT_MODE=mock.`);
+  if (!isSampleEnvironment(c)) {
+    throw new Error(`Refusing to seed/reset: DATA_MODE=${c.DATA_MODE}, PAYMENT_MODE=${c.PAYMENT_MODE}. Sample data is only allowed with DATA_MODE=demo and a non-live payment mode.`);
   }
 }
 
@@ -77,9 +93,9 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
     `insert into vendors (slug, name, description, location_text, pickup_instructions, is_demo, status, published, approved_at, approved_by, payment_account_ref, policy_text, min_lead_minutes, packing_buffer_minutes, grace_minutes)
      values ('riverside-rice-corner', 'Riverside Rice Corner', 'Jollof, fried rice, grilled fish and sides, cooked in batches against pre-orders.',
              'Near the Faculty of Arts walkway', 'Show your pickup code at the green counter. Orders are handed over by name of the code only.',
-             true, 'APPROVED', true, now(), $1, 'mock-merchant-riverside', 'Cancel before preparation starts for a full refund review. Uncollected meals within the 15-minute grace period are held; after that, contact the vendor.', 15, 5, 15)
+             true, 'APPROVED', true, now(), $1, $2, 'Cancel before preparation starts for a full refund review. Uncollected meals within the 15-minute grace period are held; after that, contact the vendor.', 15, 5, 15)
      returning id`,
-    [ids.admin],
+    [ids.admin, platformAccountRef() ?? "mock-merchant-riverside"],
   ))!.id;
   for (const [uid, role] of [[ids.owner, "OWNER"], [ids.kitchen, "KITCHEN"], [ids.pickup, "PICKUP"]] as const) {
     await q("insert into vendor_memberships (vendor_id, user_id, role) values ($1, $2, $3)", [v1, uid, role]);
@@ -105,8 +121,8 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
   const v2 = (await one<{ id: string }>(
     `insert into vendors (slug, name, description, location_text, pickup_instructions, is_demo, status, published, approved_at, approved_by, payment_account_ref, policy_text, min_lead_minutes)
      values ('sunrise-amala-spot', 'Sunrise Amala Spot', 'Amala with ewedu or gbegiri and assorted meat, plus chilled zobo.', 'Behind the sports complex', 'Collect at the side window; show your code.',
-             true, 'APPROVED', true, now(), $1, 'mock-merchant-sunrise', 'Full refund review if cancelled before preparation.', 20) returning id`,
-    [ids.admin],
+             true, 'APPROVED', true, now(), $1, $2, 'Full refund review if cancelled before preparation.', 20) returning id`,
+    [ids.admin, platformAccountRef() ?? "mock-merchant-sunrise"],
   ))!.id;
   const owner2 = await upsertUser({ email: "owner2@demo.cadenro.test", password: "demo-vendor-2026", name: "Femi Alabi" });
   await q("insert into vendor_memberships (vendor_id, user_id, role) values ($1, $2, 'OWNER')", [v2, owner2]);
@@ -145,7 +161,7 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
   let paidOrders = 0;
   const pay = async (studentId: string, slotId: string, lines: Array<{ idx: number; qty: number }>) => {
     const hold = await createHold(studentId, { vendorId: v1, slotId, items: lines.map((l) => ({ menuItemId: itemIds1[l.idx]!, quantity: l.qty, menuVersion: 1 })) }, `seed-${paidOrders}-${Date.now()}`);
-    const checkout = await startCheckout(studentId, hold.orderId, `seed-co-${paidOrders}-${Date.now()}`);
+    const checkout = await startCheckout(studentId, hold.orderId, `seed-co-${paidOrders}-${Date.now()}`, { provider: mockProvider });
     await settleMockTransaction(checkout.merchantReference, { outcome: "success" });
     const out = await verifyAttempt(checkout.merchantReference, { type: "SYSTEM", id: null }, "seed");
     if (out.commit !== "VERIFIED_ALLOCATED") throw new Error(`seed payment did not allocate: ${out.commit}`);
@@ -167,7 +183,7 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
   // One unpaid live hold so "holds vs paid" is visible on the vendor dashboard.
   await createHold(extras[1]!, { vendorId: v1, slotId: slot1300, items: [{ menuItemId: itemIds1[0]!, quantity: 1, menuVersion: 1 }] }, `seed-hold-${Date.now()}`);
 
-  await q("insert into app_meta (key, value) values ('demo_seed_version', $1) on conflict (key) do update set value = excluded.value, updated_at = now()", [String(SEED_VERSION)]);
+  await q("insert into app_meta (key, value) values ('demo_seed_version', $1) on conflict (key) do update set value = excluded.value, updated_at = now()", [sampleSeedKey()]);
   log(`Seeded sample tenant v${SEED_VERSION} for ${serviceDate}: ${paidOrders} paid orders, 1 ready, 1 live hold.`);
   return { vendorSlugs: ["riverside-rice-corner", "sunrise-amala-spot"], serviceDate, paidOrders, accounts: DEMO_ACCOUNTS };
 }

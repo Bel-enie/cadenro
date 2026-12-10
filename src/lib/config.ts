@@ -12,10 +12,17 @@ export type DataMode = (typeof DATA_MODES)[number];
 export type PaymentMode = (typeof PAYMENT_MODES)[number];
 
 /**
- * The real Novac adapter is not implemented: the official API contract has not been obtained
- * (see docs/novac-contract.md). Until it is, any novac_* payment mode is refused at boot.
- */
-export const NOVAC_ADAPTER_IMPLEMENTED = false;
+ * Novac (src/modules/payments/novac-provider.ts) implements the operations documented at developer.novacpayment.com
+ * (docs/NOVAC_INTEGRATION.md). Live mode additionally requires pilot data, live keys and an explicit opt-in below.
+ *
+ * Documented production base URL; test and live share it and the key decides the environment. */
+export const NOVAC_DEFAULT_BASE_URL = "https://api.novacpayment.com";
+/** Documented source address of Novac webhooks (they say they may add to it with notice). */
+export const NOVAC_DEFAULT_WEBHOOK_IPS = "18.233.137.110";
+
+/** Treats an empty variable (KEY= in a .env file) as unset so defaults still apply. */
+const optionalText = z.preprocess((v) => (v === "" ? undefined : v), z.string().optional());
+const textWithDefault = (fallback: string) => z.preprocess((v) => (v === "" ? undefined : v), z.string().default(fallback));
 
 const flag = z
   .enum(["true", "false"])
@@ -32,9 +39,10 @@ const schema = z.object({
   JOB_AUTH_SECRET: z.string().min(32, "JOB_AUTH_SECRET must be at least 32 characters"),
   HOLD_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
   PLATFORM_FEE_KOBO: z.coerce.number().int().min(0).max(100_000).default(0),
-  NOVAC_API_BASE_URL: z.string().optional(),
-  NOVAC_API_KEY: z.string().optional(),
-  NOVAC_WEBHOOK_SECRET: z.string().optional(),
+  NOVAC_API_BASE_URL: textWithDefault(NOVAC_DEFAULT_BASE_URL),
+  NOVAC_PUBLIC_KEY: optionalText,
+  NOVAC_SECRET_KEY: optionalText,
+  NOVAC_WEBHOOK_ALLOWED_IPS: textWithDefault(NOVAC_DEFAULT_WEBHOOK_IPS),
   ENABLE_LIVE_CHECKOUT: flag,
   ENABLE_AI: flag,
   ENABLE_FORECAST: flag,
@@ -62,18 +70,24 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
   if (c.PAYMENT_MODE === "mock" && c.DATA_MODE !== "demo") {
     problems.push("PAYMENT_MODE=mock is only allowed with DATA_MODE=demo; mock payments must never touch pilot records.");
   }
-  if (c.PAYMENT_MODE !== "mock" && !NOVAC_ADAPTER_IMPLEMENTED) {
-    problems.push(
-      `PAYMENT_MODE=${c.PAYMENT_MODE} is refused: the Novac adapter is not implemented because the official API contract is unverified (docs/novac-contract.md).`,
-    );
-  }
   if (c.PAYMENT_MODE === "novac_live") {
     if (c.DATA_MODE !== "pilot") problems.push("PAYMENT_MODE=novac_live requires DATA_MODE=pilot.");
     if (!c.ENABLE_LIVE_CHECKOUT) problems.push("PAYMENT_MODE=novac_live requires ENABLE_LIVE_CHECKOUT=true (explicit opt-in).");
   }
   if (c.PAYMENT_MODE !== "mock") {
-    if (!c.NOVAC_API_BASE_URL?.startsWith("https://")) problems.push("NOVAC_API_BASE_URL must be an https:// URL for provider modes.");
-    if (!c.NOVAC_API_KEY) problems.push("NOVAC_API_KEY is required for provider modes.");
+    if (!c.NOVAC_API_BASE_URL.startsWith("https://")) problems.push("NOVAC_API_BASE_URL must be an https:// URL for provider modes.");
+    // Key prefixes as shown in Novac's documentation examples (nc_testpk_, nc_livepk_, nc_livesk_). A live key can never
+    // be used in sandbox mode and a test key can never be used in live mode, so a swapped variable fails at boot.
+    const pk = c.NOVAC_PUBLIC_KEY ?? "";
+    const sk = c.NOVAC_SECRET_KEY ?? "";
+    if (!pk) problems.push("NOVAC_PUBLIC_KEY is required for provider modes (it initialises hosted checkout).");
+    if (!sk) problems.push("NOVAC_SECRET_KEY is required for provider modes (it verifies payments).");
+    if (pk && !/^nc_(test|live)pk_/.test(pk)) problems.push("NOVAC_PUBLIC_KEY does not look like a Novac public key (nc_testpk_… or nc_livepk_…).");
+    if (sk && !/^nc_(test|live)sk_/.test(sk)) problems.push("NOVAC_SECRET_KEY does not look like a Novac secret key (nc_testsk_… or nc_livesk_…).");
+    if (c.PAYMENT_MODE === "novac_sandbox" && (pk.startsWith("nc_livepk_") || sk.startsWith("nc_livesk_"))) problems.push("PAYMENT_MODE=novac_sandbox refuses live Novac keys.");
+    if (c.PAYMENT_MODE === "novac_live" && (!pk.startsWith("nc_livepk_") || !sk.startsWith("nc_livesk_"))) problems.push("PAYMENT_MODE=novac_live requires live Novac keys (nc_livepk_… and nc_livesk_…).");
+    if (pk && sk && pk === sk) problems.push("NOVAC_PUBLIC_KEY and NOVAC_SECRET_KEY must differ.");
+    if (!/^(\d{1,3}(\.\d{1,3}){3})(\s*,\s*\d{1,3}(\.\d{1,3}){3})*$/.test(c.NOVAC_WEBHOOK_ALLOWED_IPS.trim())) problems.push("NOVAC_WEBHOOK_ALLOWED_IPS must be a comma-separated list of IPv4 addresses.");
   }
   if (c.ENABLE_LIVE_CHECKOUT && c.PAYMENT_MODE !== "novac_live") {
     problems.push("ENABLE_LIVE_CHECKOUT=true is only meaningful with PAYMENT_MODE=novac_live.");
