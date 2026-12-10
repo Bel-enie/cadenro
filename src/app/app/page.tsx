@@ -10,6 +10,8 @@ import {
 import { CategoryTiles, categoryTiles } from "@/components/category-tiles";
 import { Squiggle } from "@/components/flourish";
 import { HeroSpread } from "@/components/food-art";
+import { FoodPhotoCircle } from "@/components/food-photo";
+import { HERO_PHOTO } from "@/lib/food-photos";
 import { PlateTile } from "@/components/plate-tile";
 import {
   Button,
@@ -82,10 +84,18 @@ export default async function StudentHome() {
               </Button>
             </div>
           </div>
-          <div className="relative -my-6 -mr-10 hidden md:block" aria-hidden>
-            <div className="absolute inset-[10%] rounded-full bg-[#f6c443]/70" />
-            <HeroSpread className="relative" />
-          </div>
+          {HERO_PHOTO ? (
+            <FoodPhotoCircle
+              photo={HERO_PHOTO}
+              sizes="320px"
+              className="mx-auto hidden w-full max-w-[300px] md:block"
+            />
+          ) : (
+            <div className="relative -my-6 -mr-10 hidden md:block" aria-hidden>
+              <div className="absolute inset-[10%] rounded-full bg-[#f6c443]/70" />
+              <HeroSpread className="relative" />
+            </div>
+          )}
         </div>
       </section>
 

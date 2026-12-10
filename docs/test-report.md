@@ -89,6 +89,17 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
   - Typecheck and lint clean; unit suite 13 files, 104 tests, all passing; local production build compiled.
   - Inspected: `/vendor` at 1440 and 390 px (sample owner session) and `/vendor/orders` order cards.
   - Inspected: landing hero frozen with the Web Animations API at 0, 150, 400 and 700 ms. The tagline enters first, then the headline, the sentence, the plate and the three live-figure blocks in turn.
+  - After the push (`efad00e`, `0b7c6a1`): hosted smoke **77/77 passed**, with Novac test reference `CDN-4P0Y-J7GH-PAY1`. The live HTML serves the entrance classes, "Live on Cadenro" and "Back to top".
+- Owner's food photos, three kitchens on the homepage, "Powered by" removed:
+  - Typecheck and lint clean; unit suite 13 files, 104 tests, all passing; local production build compiled.
+  - **Landing:** inspected at 1440, 900 and 390 px.
+    - The closing band shows the jollof photo. At 1440 px it fills the right side, with the text on the dark side; on a phone it sits above the text.
+    - The live figures read 2, 7 and 29 instead of 0. The count-up now drops to 0 only once counting starts.
+    - The kitchens section shows up to three cards with "See all kitchens".
+  - **Kitchen home (`/vendor`):** inspected at 1440 and 1280 px.
+    - The header photo had been pushed to the top left, because the component's own `relative` overrode the caller's `absolute`. It now sits in the bottom-right corner, clear of the date picker.
+    - Jollof and moi moi dish tiles show their photos.
+  - **Student home (`/app`):** inspected at 1440 px with the moi moi hero.
 
 **Not run:**
 

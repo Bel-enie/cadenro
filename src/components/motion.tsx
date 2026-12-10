@@ -109,11 +109,12 @@ export function CountUp({
     if (!fromLoad && el.getBoundingClientRect().top < window.innerHeight)
       return;
     const fmt = (n: number) => n.toLocaleString("en-NG");
-    el.textContent = fmt(0);
     let frame = 0;
     const io = new IntersectionObserver((entries) => {
       if (!entries.some((e) => e.isIntersecting)) return;
       io.disconnect();
+      // Drop to 0 only once counting starts, so the real figure stays if the observer never fires.
+      el.textContent = fmt(0);
       const start = performance.now();
       const draw = (now: number) => {
         const t = Math.min((now - start) / 1600, 1);

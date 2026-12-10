@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { LogoMark } from "@/components/brand/logo";
 import { CountUp, Reveal } from "@/components/motion";
@@ -18,6 +19,8 @@ import { cleanName, todaysDishes } from "@/modules/catalog/dishes";
 import { getPlan } from "@/modules/planning";
 import { one } from "@/lib/db";
 import { DishArt, HeroSpread } from "@/components/food-art";
+import { FoodPhotoCircle } from "@/components/food-photo";
+import { CTA_PHOTO, HERO_PHOTO } from "@/lib/food-photos";
 import { BrandFilm } from "@/components/marketing/brand-film";
 import { EcosystemMarquee } from "@/components/marketing/ecosystem-marquee";
 import { Garnish } from "@/components/marketing/garnish";
@@ -53,6 +56,9 @@ async function landingData() {
       : null,
   };
 }
+
+/** The homepage shows this many kitchens; the rest are one click away on /marketplace. */
+const HOME_KITCHENS = 3;
 
 const WAT = "Africa/Lagos";
 const watDate = (d: string | Date) =>
@@ -180,12 +186,23 @@ export default async function LandingPage() {
             )}
           </div>
 
-          <div className="anim-zoom-in relative mx-auto w-full max-w-[540px] [--anim-delay:200ms]">
-            <div
-              aria-hidden
-              className="absolute inset-[8%] rounded-full bg-[#f6c443] shadow-[inset_0_-24px_48px_rgb(200_68_28/0.14)]"
-            />
-            <HeroSpread className="relative" />
+          <div className="anim-zoom-in relative mx-auto w-full max-w-[500px] [--anim-delay:200ms]">
+            {HERO_PHOTO ? (
+              <FoodPhotoCircle
+                photo={HERO_PHOTO}
+                priority
+                sizes="(min-width: 1024px) 500px, 90vw"
+                className="mx-auto w-[88%]"
+              />
+            ) : (
+              <>
+                <div
+                  aria-hidden
+                  className="absolute inset-[8%] rounded-full bg-[#f6c443] shadow-[inset_0_-24px_48px_rgb(200_68_28/0.14)]"
+                />
+                <HeroSpread className="relative" />
+              </>
+            )}
           </div>
         </div>
       </section>
@@ -452,12 +469,15 @@ export default async function LandingPage() {
                 href="/marketplace"
                 className={buttonClass("secondary", "sm")}
               >
-                Open all menus <ArrowRight className="size-4" aria-hidden />
+                {vendors.length > HOME_KITCHENS
+                  ? `See all ${vendors.length} kitchens`
+                  : "See all kitchens"}{" "}
+                <ArrowRight className="size-4" aria-hidden />
               </Link>
             </div>
             {vendors.length ? (
-              <ul className="mt-8 grid gap-4 md:grid-cols-2">
-                {vendors.slice(0, 2).map((v) => (
+              <ul className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {vendors.slice(0, HOME_KITCHENS).map((v) => (
                   <VendorCard key={v.id} v={v} />
                 ))}
               </ul>
@@ -469,8 +489,6 @@ export default async function LandingPage() {
           </div>
         </Reveal>
       </section>
-
-      <EcosystemMarquee part="technology" />
 
       {/* FAQ */}
       <section
@@ -513,8 +531,37 @@ export default async function LandingPage() {
       {/* Final CTA */}
       <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <Reveal effect="fade-up">
-          <div className="grain relative overflow-hidden rounded-showcase bg-primary px-6 py-12 text-white shadow-showcase sm:px-12">
-            <div className="relative z-10 max-w-xl">
+          <div
+            className={
+              CTA_PHOTO
+                ? "relative overflow-hidden rounded-showcase bg-cocoa text-white shadow-showcase md:min-h-[340px]"
+                : "grain relative overflow-hidden rounded-showcase bg-primary px-6 py-12 text-white shadow-showcase sm:px-12"
+            }
+          >
+            {CTA_PHOTO && (
+              // On phones the plate sits above the words; from md up it fills the right of the band and fades
+              // into the dark side, so the text never sits on a busy part of the photo.
+              <div className="relative h-56 sm:h-64 md:absolute md:inset-y-0 md:right-0 md:h-auto md:w-[58%]">
+                <Image
+                  src={CTA_PHOTO.src}
+                  alt={CTA_PHOTO.alt}
+                  fill
+                  sizes="(min-width: 768px) 640px, 100vw"
+                  className="object-cover object-[center_52%]"
+                />
+                <div
+                  aria-hidden
+                  className="absolute inset-0 bg-[linear-gradient(0deg,#3b2416_0%,rgba(59,36,22,0)_50%)] md:bg-[linear-gradient(90deg,#3b2416_0%,rgba(59,36,22,0.6)_28%,rgba(59,36,22,0)_60%)]"
+                />
+              </div>
+            )}
+            <div
+              className={
+                CTA_PHOTO
+                  ? "relative z-10 max-w-xl px-6 pb-10 pt-2 sm:px-12 md:max-w-[48%] md:py-20 lg:max-w-[46%]"
+                  : "relative z-10 max-w-xl"
+              }
+            >
               <h2 className="text-3xl font-semibold sm:text-4xl">
                 Lunch sorted before the lecture ends.
               </h2>
@@ -537,12 +584,14 @@ export default async function LandingPage() {
                 </Link>
               </div>
             </div>
-            <div
-              className="pointer-events-none absolute -right-6 -top-8 hidden w-[320px] opacity-90 md:block"
-              aria-hidden
-            >
-              <HeroSpread />
-            </div>
+            {!CTA_PHOTO && (
+              <div
+                className="pointer-events-none absolute -right-6 -top-8 hidden w-[320px] opacity-90 md:block"
+                aria-hidden
+              >
+                <HeroSpread />
+              </div>
+            )}
           </div>
         </Reveal>
       </section>

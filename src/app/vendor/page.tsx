@@ -16,6 +16,8 @@ import { ArrivalWatcher } from "@/components/arrival-watcher";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Flash } from "@/components/flash";
 import { DishArt } from "@/components/food-art";
+import { FoodPhotoCircle } from "@/components/food-photo";
+import { foodPhotoFor } from "@/lib/food-photos";
 import { Kpi, KPI_TONES } from "@/components/vendor/kpi";
 import {
   Badge,
@@ -73,6 +75,12 @@ export default async function VendorOverviewPage({
   const todayWAT = localDateWAT(new Date(now));
   const isToday = date === todayWAT;
   const nextPickup = overview.nextDeadlines[0] ?? null;
+  // A real photo of a dish on today's menu, when one exists; otherwise the header stays plain.
+  const headerPhoto =
+    (vendor?.items ?? [])
+      .filter((i) => i.active && !i.archived)
+      .map((i) => foodPhotoFor(i.name))
+      .find((p) => p !== null) ?? null;
   // Each published dish with its portion budget for this service day (paid = allocated, held = unpaid holds).
   const dishes = (vendor?.items ?? [])
     .filter((i) => i.active && !i.archived)
@@ -134,7 +142,15 @@ export default async function VendorOverviewPage({
   return (
     <div className="space-y-6">
       <header className="relative overflow-hidden rounded-[24px] border border-border bg-[radial-gradient(120%_140%_at_100%_0%,#fbd98a_0%,#fde9c0_45%,#fbe6dc_100%)] px-5 py-6 sm:px-7">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+        {headerPhoto && (
+          <FoodPhotoCircle
+            photo={headerPhoto}
+            sizes="208px"
+            caption={false}
+            className="pointer-events-none absolute -bottom-16 right-10 hidden w-40 xl:block"
+          />
+        )}
+        <div className="relative flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary-dark">
               {formatDateWAT(date)}

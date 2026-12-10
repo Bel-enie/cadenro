@@ -43,3 +43,13 @@ Needed before the segment can go live, so that it never advertises food nobody s
 - who took it;
 - that the kitchen agrees to it being shown on the site;
 - which dish and kitchen it shows.
+
+## Photos in use now (owner's choice, source not confirmed)
+
+| File | Shown on | Status |
+|---|---|---|
+| `public/images/food/jollof-rice-chicken.webp` | Landing closing band; "Jollof" dish tiles | Owner asked for it; who took it not stated |
+| `public/images/food/moi-moi.webp` | Landing, student and kitchen home heroes; "Moi moi" dish tiles | Owner asked for it; who took it not stated |
+
+Both should be replaced by a kitchen's own photos, or have their source and permission recorded here, before a wider launch.
+

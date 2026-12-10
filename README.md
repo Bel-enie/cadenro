@@ -72,7 +72,7 @@ The site runs at **https://cadenro.vercel.app** (sample kitchens, Novac test pay
 
 Warm "campus kitchen" palette (tomato red, saffron, cream, espresso), Fraunces display headings, and original SVG dish illustrations in `src/components/food-art.tsx`. No photographs are used until a vendor grants image rights.
 
-Logo and brand assets: `public/brand/` and `docs/brand.md`. The landing page is a short product tour: hero with live figures, a technology strip (the stack Cadenro runs on, each labelled with its role; no endorsement claimed), today's menu from the published kitchens, three steps, a live kitchen preview, kitchen tools and an FAQ. The engineering detail (what counts as paid, why nothing is oversold, the planner playground, evidence and sources) lives on **How it works** and **For kitchens**. Checked in headless Chrome at 1440, 1024, 768 and 390 px (`docs/test-report.md`).
+Logo and brand assets: `public/brand/` and `docs/brand.md`. The landing page is a short product tour: hero with live figures, a "Supported by" row, today's menu from the published kitchens, three steps, a live kitchen preview, three kitchens taking pre-orders (the rest under "See all"), an FAQ and a closing call to action over a food photo. The engineering detail (what counts as paid, why nothing is oversold, the planner playground, evidence and sources) lives on **How it works** and **For kitchens**. Checked in headless Chrome at 1440, 1024, 768 and 390 px (`docs/test-report.md`).
 
 ## Evidence and honesty
 

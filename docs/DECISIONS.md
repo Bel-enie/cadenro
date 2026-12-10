@@ -193,3 +193,19 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
   - **The photo carousel:** it needs real photos.
 
   The live-figure band shows only real counts (kitchens open, dishes published, plates left for the next pickup) with the sample label in demo mode. Reduced motion shows everything at rest. An earlier zip recreation of the NACOS motion was set aside at the owner's request.
+- **Homepage trimmed, owner's food photos used (2026-12-11).** At the owner's request:
+  - **"Powered by" strip removed** from the landing page. The component keeps its technology option, unused.
+  - **Three kitchens on the homepage.** The rest sit behind "See all N kitchens" on `/marketplace`.
+  - **Food photos the owner supplied:** jollof rice and chicken with plantain, and moi moi in leaves.
+    - The jollof photo fills the closing call-to-action band, behind a dark gradient that keeps the text readable.
+    - The moi moi photo sits in the landing and student-home heroes and in the kitchen-home header.
+    - Dish tiles named "jollof" or "moi moi" show the matching photo; other dishes keep their illustrations.
+    - The jollof photo arrived pasted into the chat, not as a file. It was recovered from the session transcript.
+  - **Source not confirmed for either photo.** The owner has not said who took them. Their sizes (736 and 720 px wide) are typical of images saved from Pinterest, and the jollof's plantain looks possibly AI-generated. They are used for the jam demo because the owner chose them. Before any wider launch, either replace them with a kitchen's own photos or record who took them and that they may be shown (`docs/photo-requests.md`).
+  - **Not used:** the second moi moi photo (FOODPLUSWORDS.COM watermark) and the parfait (looks AI-generated). The small chops tray waits for a kitchen that sells small chops.
+  - **Real restaurants not added yet.** The owner listed eight Ile-Ife restaurants to add: Kingsfoodies, Orente Grills, Captain Cook, Country Kitchen, Foodhut, Quickbite, Cushy Cuisine, and Quick Pasta (spaghetti and chicken only). They stay off the site until:
+    - the owner confirms each restaurant has agreed to be listed;
+    - each restaurant's menu, prices, pickup point and hours are provided.
+
+    Listing a real business with an invented menu would present a merchant partnership that does not exist (AGENTS.md §3).
+
