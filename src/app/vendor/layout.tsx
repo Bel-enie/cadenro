@@ -4,12 +4,14 @@ import { Wordmark } from "@/components/marketing/site-nav";
 import { Button, Card } from "@/components/ui";
 import { requireContext } from "@/lib/session";
 import { currentVendorMembership } from "@/lib/vendor-context";
+import { maybeRunJobs } from "@/modules/jobs";
 
 export const dynamic = "force-dynamic";
 
 export default async function VendorLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireContext("/vendor");
   const m = await currentVendorMembership(ctx);
+  if (m) await maybeRunJobs();
   if (!m) {
     return (
       <div className="min-h-dvh bg-canvas">

@@ -89,8 +89,25 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
 
 let cached: AppConfig | undefined;
 
+/**
+ * Hosting conveniences, applied before validation and never overriding an explicit value:
+ * Vercel's Postgres integrations expose POSTGRES_URL, and Vercel knows its own public URL.
+ */
+export function withPlatformDefaults(env: Record<string, string | undefined>): Record<string, string | undefined> {
+  const out: Record<string, string | undefined> = { ...env };
+  if (!out.DATABASE_URL && out.POSTGRES_URL) out.DATABASE_URL = out.POSTGRES_URL;
+  if (out.VERCEL) {
+    if (!out.APP_ENV) out.APP_ENV = "production";
+    if (!out.APP_URL) {
+      const host = out.VERCEL_ENV === "production" ? out.VERCEL_PROJECT_PRODUCTION_URL : out.VERCEL_URL;
+      if (host) out.APP_URL = `https://${host}`;
+    }
+  }
+  return out;
+}
+
 export function config(): AppConfig {
-  if (!cached) cached = parseConfig(process.env);
+  if (!cached) cached = parseConfig(withPlatformDefaults(process.env));
   return cached;
 }
 

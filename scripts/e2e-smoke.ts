@@ -208,7 +208,10 @@ async function main() {
   // Both sides see the handover; ledger shows the verified payment (T26).
   const final = await student.api<{ fulfillmentState: string; collectedAt: string | null }>(`/api/v1/orders/${orderId}`);
   check("student sees COLLECTED", final.data.fulfillmentState === "COLLECTED" && !!final.data.collectedAt);
-  const csv = await owner.fetch(`/api/v1/vendor/${vendorId}/transactions.csv?from=${today.localDate}&to=${today.localDate}`);
+  // Ledger entries are stamped when money is verified (today in WAT); the service day may be tomorrow.
+  const todayWat = new Date().toLocaleDateString("en-CA", { timeZone: "Africa/Lagos" });
+  const [csvFrom, csvTo] = [todayWat, today.localDate].sort();
+  const csv = await owner.fetch(`/api/v1/vendor/${vendorId}/transactions.csv?from=${csvFrom}&to=${csvTo}`);
   const csvText = await csv.text();
   check("owner ledger CSV contains the verified payment", csv.status === 200 && csvText.includes("PAYMENT_RECEIVED") && csvText.includes("PRIMARY"));
   const csvForbidden = await kitchen.fetch(`/api/v1/vendor/${vendorId}/transactions.csv`);

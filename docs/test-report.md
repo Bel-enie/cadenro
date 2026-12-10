@@ -98,7 +98,7 @@ Separate cookie-jar sessions for a student, a kitchen staffer, pickup staff and 
 | T29 | Cross-tenant denied | COVERED (application level) | `catalog.test.ts`, `fulfilment.test.ts`, smoke 404/403s; PostgreSQL RLS not used (app connects as one role) |
 | T30 | Outbox retry without duplicates | COVERED | `fulfilment.test.ts` |
 | T31 | Metrics match seeded ledger | PARTIAL | smoke checks CSV contains the verified payment; no assertion comparing dashboard totals to the fixture |
-| T32 | Mobile/desktop, keyboard, states | NOT VERIFIED VISUALLY | HTTP smoke only; no browser available in this environment |
+| T32 | Mobile/desktop, keyboard, states | PARTIAL | headless Chrome screenshots at 1440 and 390 px (see "Visual QA"); keyboard order, 360/768/1024 and real devices not yet checked |
 | T33 | Provider outage | COVERED | `payments.test.ts` |
 | T34 | Real Novac sandbox | **BLOCKED** | no official contract or credentials; see `novac-contract.md` |
 | T35 | Full cross-role flow | COVERED (HTTP) | smoke, separate sessions |
@@ -107,6 +107,22 @@ Separate cookie-jar sessions for a student, a kitchen staffer, pickup staff and 
 | T38 | No-show stays paid, auditable | COVERED | `fulfilment.test.ts` |
 | T39 | No duplicate release for one cancelled order | PARTIAL | expiry double-release covered by T08; explicit cancelled-order double-release test not written |
 | T40 | Landing labels, no fake metrics, CTAs valid | COVERED (HTTP) | smoke page sweep; landing numbers come from live queries or cited sources |
+
+## Visual QA (headless Chrome, 10 December 2026)
+
+Taken with `chrome --headless=new --screenshot` against the production build. Chrome's headless window on Windows will not go below roughly 500 px wide, so phone captures used a local 390 px iframe harness behind a header-stripping proxy; signed-in pages were captured by injecting a demo session cookie through the same proxy.
+
+| Page | Widths | Result |
+|---|---|---|
+| Landing | 1440, 390 | Pass after fixes: headline orphan removed, hero cards moved under the illustration on phones, kitchen preview explains at-risk plates instead of "no demand" |
+| Menus (`/marketplace`) | 1440, 390 | Pass |
+| Storefront | 1440, 390 | Pass after fixes: past windows hidden, banner stacks on phones |
+| Sign-in | 1440 | Pass |
+| Student home, orders | 1440, 390 | Pass |
+| Vendor overview, kitchen board, planner | 1440 | Pass |
+| Admin health | 1440 | Pass |
+
+Smoke-script fix in the same pass: the ledger CSV check filtered by the service day's date, which is tomorrow once today's windows have passed; it now spans today through the service day.
 
 ## Outstanding failures
 

@@ -1,37 +1,44 @@
 @import "tailwindcss";
 
-/* Cadenro design tokens (PRD §8.2): warm editorial commerce with precise analytics. Light theme first. */
+/*
+ * Cadenro design tokens: a warm "campus kitchen" palette.
+ * Tomato-stew red for actions, saffron for highlights, cream paper for the canvas and espresso brown for text.
+ * Green is reserved for semantic success states only, never for brand surfaces.
+ */
 @theme {
-  --color-canvas: #f7f8f4;
-  --color-surface: #ffffff;
-  --color-surface-2: #eef2ec;
-  --color-ink: #142521;
-  --color-muted: #53635e;
-  --color-faint: #8a9690;
-  --color-primary: #12624e;
-  --color-primary-dark: #0c4537;
-  --color-primary-soft: #e3efe9;
-  --color-accent: #d5ef8a;
-  --color-accent-dark: #b9d95d;
-  --color-border: #dce4dd;
+  --color-canvas: #fbf5ea;
+  --color-surface: #fffdf8;
+  --color-surface-2: #f5ebdb;
+  --color-ink: #2b1a10;
+  --color-muted: #6e5a4b;
+  --color-faint: #a6937f;
+  --color-primary: #c8441c;
+  --color-primary-dark: #a8361a;
+  --color-primary-soft: #fbe6dc;
+  --color-accent: #f3b628;
+  --color-accent-dark: #dd9e12;
+  --color-accent-soft: #fdf0cf;
+  --color-cocoa: #3b2416;
+  --color-border: #ecdfca;
   --color-warning: #9a5a12;
-  --color-warning-bg: #fbf1e3;
+  --color-warning-bg: #fbf0dc;
   --color-danger: #b42318;
   --color-danger-bg: #fcebea;
   --color-info: #1d4f91;
   --color-info-bg: #e8f0fb;
-  --color-success: #12624e;
-  --color-success-bg: #e3efe9;
+  --color-success: #2e7d4f;
+  --color-success-bg: #e5f3ea;
 
   --radius-control: 12px;
   --radius-card: 18px;
-  --radius-showcase: 24px;
+  --radius-showcase: 28px;
 
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display: var(--font-fraunces), Georgia, "Times New Roman", serif;
 
-  --shadow-card: 0 1px 2px rgb(20 37 33 / 0.04), 0 8px 24px -12px rgb(20 37 33 / 0.12);
-  --shadow-showcase: 0 2px 4px rgb(20 37 33 / 0.05), 0 24px 48px -24px rgb(20 37 33 / 0.25);
+  --shadow-card: 0 1px 2px rgb(43 26 16 / 0.05), 0 10px 28px -14px rgb(43 26 16 / 0.18);
+  --shadow-showcase: 0 2px 4px rgb(43 26 16 / 0.06), 0 28px 56px -28px rgb(43 26 16 / 0.35);
 
   --animate-fade-up: fade-up 220ms ease-out both;
   @keyframes fade-up {
@@ -42,6 +49,20 @@
     to {
       opacity: 1;
       transform: none;
+    }
+  }
+  --animate-steam: steam 3.2s ease-in-out infinite;
+  @keyframes steam {
+    0% {
+      opacity: 0;
+      transform: translateY(6px) scaleX(1);
+    }
+    40% {
+      opacity: 0.9;
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-18px) scaleX(1.15);
     }
   }
 }
@@ -59,6 +80,15 @@ body {
   font-feature-settings: "tnum", "cv11";
 }
 
+/* Headings use the display serif for a menu-board feel; body copy stays in the sans. */
+h1,
+h2,
+.font-display {
+  font-family: var(--font-display);
+  font-variation-settings: "SOFT" 40, "opsz" 72;
+  letter-spacing: -0.015em;
+}
+
 :focus-visible {
   outline: 2px solid var(--color-primary);
   outline-offset: 2px;
@@ -67,6 +97,12 @@ body {
 
 .tabular {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle paper grain for hero and dark sections. Pure CSS, no assets. */
+.grain {
+  background-image: radial-gradient(rgb(43 26 16 / 0.045) 0.6px, transparent 0.6px);
+  background-size: 7px 7px;
 }
 
 @media (prefers-reduced-motion: reduce) {

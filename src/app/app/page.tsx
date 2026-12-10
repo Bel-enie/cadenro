@@ -3,12 +3,14 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button, Card, DateWAT, EmptyState, Money, StateBadge, Stat, WindowWAT } from "@/components/ui";
 import { requireContext } from "@/lib/session";
+import { maybeRunJobs } from "@/modules/jobs";
 import { listStudentOrders, studentSummary } from "@/modules/orders";
 
 export const metadata: Metadata = { title: "Home" };
 
 export default async function StudentHome() {
   const ctx = await requireContext("/app");
+  await maybeRunJobs();
   const [active, summary] = await Promise.all([listStudentOrders(ctx.user.id, "active", 10), studentSummary(ctx.user.id)]);
   const next = active.find((o) => o.paymentState === "VERIFIED" && o.allocationState === "ALLOCATED") ?? active[0];
   return (

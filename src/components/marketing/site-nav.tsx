@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Menu } from "lucide-react";
+import { Menu, Soup } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { buttonClass } from "@/components/ui";
 import { CartLink } from "@/components/cart/cart-link";
@@ -7,19 +7,19 @@ import type { SessionContext } from "@/lib/session";
 import { homeFor } from "@/lib/session";
 
 const links = [
-  { href: "/#product", label: "Product" },
+  { href: "/marketplace", label: "Menus" },
   { href: "/#students", label: "For students" },
-  { href: "/for-vendors", label: "For vendors" },
+  { href: "/for-vendors", label: "For kitchens" },
   { href: "/how-it-works", label: "How it works" },
 ];
 
-export function Wordmark({ className = "" }: { className?: string }) {
+export function Wordmark({ className = "", light = false }: { className?: string; light?: boolean }) {
   return (
-    <Link href="/" className={`inline-flex items-center gap-2 font-semibold tracking-tight text-ink ${className}`} aria-label={`${BRAND.name} home`}>
-      <span aria-hidden className="grid size-7 place-items-center rounded-lg bg-primary text-white">
-        <span className="size-2.5 rounded-sm bg-accent" />
+    <Link href="/" className={`inline-flex items-center gap-2 tracking-tight ${light ? "text-white" : "text-ink"} ${className}`} aria-label={`${BRAND.name} home`}>
+      <span aria-hidden className="grid size-8 place-items-center rounded-xl bg-primary text-white shadow-card">
+        <Soup className="size-[18px]" strokeWidth={2.2} />
       </span>
-      <span className="text-lg">{BRAND.name}</span>
+      <span className="font-display text-[22px] font-semibold leading-none">{BRAND.name}</span>
     </Link>
   );
 }
@@ -50,7 +50,7 @@ export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
             </Link>
           )}
           <Link href="/marketplace" className={buttonClass("primary", "sm")}>
-            Find a meal
+            Order food
           </Link>
         </div>
         <details className="relative md:hidden">
@@ -66,11 +66,6 @@ export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
                   </Link>
                 </li>
               ))}
-              <li>
-                <Link href="/marketplace" className="block rounded-control px-3 py-2 text-sm hover:bg-surface-2">
-                  Marketplace
-                </Link>
-              </li>
               <li>
                 <Link href="/app/cart" className="block rounded-control px-3 py-2 text-sm hover:bg-surface-2">
                   Cart

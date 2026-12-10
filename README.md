@@ -62,6 +62,14 @@ Invalid combinations fail at boot (for example mock payments outside demo mode).
 
 See `docs/demo.md` for the two-browser walkthrough, fictional accounts (demo database only) and failure fixtures (wrong amount, wrong merchant, provider outage).
 
+## Deploying the demo
+
+`docs/deploy-vercel.md` walks through a Vercel deployment: import the repository, attach a Postgres database, set the listed variables. The build command applies migrations and seeds the labelled demo tenant; a daily cron plus an in-request job runner keep holds, payments and notifications moving without a resident process.
+
+## Design
+
+Warm "campus kitchen" palette (tomato red, saffron, cream, espresso), Fraunces display headings, and original SVG dish illustrations in `src/components/food-art.tsx`. No photographs are used until a vendor grants image rights.
+
 ## Evidence and honesty
 
 - `docs/IMPLEMENTATION_STATUS.md`: ledger of what is DONE (with evidence), BLOCKED, DEFERRED.

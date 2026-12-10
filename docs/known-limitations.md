@@ -7,7 +7,7 @@ Last updated 10 December 2026. Honest list of what this build does not do or has
 - **Novac is not integrated.** Payments run only through a clearly labelled mock provider in demo mode. `novac_sandbox` and `novac_live` are refused at boot. Acceptance test T34 is BLOCKED (`novac-contract.md`).
 - **No deployment.** The app has been built and run locally only (`next build` + `next start`). No hosting credentials were available; no public URL exists.
 - **No pilot, no outcome metrics** (`pilot-evidence.md`).
-- **Visual QA was not performed in a real browser.** This environment has no browser tool; checks were HTTP-level (status codes, rendered HTML scanned for leaked `undefined`/`NaN`/placeholders, 81-step cross-role smoke). Responsive breakpoints, focus rings, contrast and reduced-motion behaviour are implemented in CSS but were not inspected visually. Treat screenshots as outstanding.
+- **Visual QA was done with headless Chrome, not on real devices.** Screenshots were taken at 1440 px and at 390 px (through a local iframe harness, because Chrome's headless window will not shrink below ~500 px on Windows) for the landing page, menus, a storefront, sign-in, the student home and orders pages, the vendor overview, kitchen board and planner, and the admin health page. Defects found were fixed. Not yet inspected: 360/768/1024 px, keyboard focus order, reduced-motion behaviour and real phones.
 
 ## Product scope (P0 only)
 

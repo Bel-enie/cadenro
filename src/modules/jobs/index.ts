@@ -132,3 +132,23 @@ export async function runJobsOnce(): Promise<JobRunSummary> {
   const noShows = await flagNoShows();
   return { ranAt: new Date().toISOString(), expiredHolds, pollsChecked, outbox, noShows };
 }
+
+const OPPORTUNISTIC_INTERVAL_MS = 20_000;
+let lastOpportunisticRun = 0;
+
+/**
+ * Serverless fallback (TRD §12 "poll fallback"): hosts without a resident process only get the scheduler
+ * cron, which on free tiers may run once a day. Hot read paths (order polling, notification polling, the
+ * kitchen queue) call this so holds expire and notifications dispatch while anyone is using the app.
+ * Throttled per instance; every job is idempotent, so overlapping instances are safe. Never throws.
+ */
+export async function maybeRunJobs(): Promise<void> {
+  const now = Date.now();
+  if (now - lastOpportunisticRun < OPPORTUNISTIC_INTERVAL_MS) return;
+  lastOpportunisticRun = now;
+  try {
+    await runJobsOnce();
+  } catch (err) {
+    console.error("[jobs:opportunistic]", err instanceof Error ? err.message : err);
+  }
+}

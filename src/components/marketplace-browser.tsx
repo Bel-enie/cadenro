@@ -11,7 +11,7 @@ export async function MarketplaceBrowser({ q = "", c = "", basePath, action }: {
   return (
     <>
       <form className="mb-6 flex flex-wrap gap-2" role="search" action={action}>
-        <input type="search" name="q" defaultValue={q} placeholder="Search vendors, meals or locations" aria-label="Search vendors" className="h-11 min-w-56 flex-1 rounded-control border border-border bg-surface px-3 text-sm" />
+        <input type="search" name="q" defaultValue={q} placeholder="Search dishes, kitchens or locations" aria-label="Search vendors" className="h-11 min-w-56 flex-1 rounded-control border border-border bg-surface px-3 text-sm" />
         <select name="c" defaultValue={c} aria-label="Category" className="h-11 rounded-control border border-border bg-surface px-3 text-sm">
           <option value="">All categories</option>
           {categories.map((cat) => (
@@ -31,7 +31,7 @@ export async function MarketplaceBrowser({ q = "", c = "", basePath, action }: {
           ))}
         </ul>
       ) : (
-        <EmptyState title={all.length ? "No vendors match that filter" : "No vendors are published yet"} body={all.length ? "Try a different search or category." : "In demo mode, run the seed script to load the fictional campus vendors."} />
+        <EmptyState title={all.length ? "No kitchens match that filter" : "No kitchens are published yet"} body={all.length ? "Try a different search or category." : "In demo mode, run the seed script to load the fictional campus kitchens."} />
       )}
     </>
   );

@@ -1,10 +1,12 @@
 import { assertSameOrigin, ok, readJson, requireApiUser, route } from "@/lib/api";
+import { maybeRunJobs } from "@/modules/jobs";
 import { listNotifications, markRead, unreadCount } from "@/modules/notifications";
 
 export const dynamic = "force-dynamic";
 
 export const GET = route(async () => {
   const user = await requireApiUser();
+  await maybeRunJobs();
   const [items, unread] = await Promise.all([listNotifications(user.id), unreadCount(user.id)]);
   return ok({ items, unread });
 });

@@ -12,9 +12,9 @@ Ledger states: `DONE` (with evidence), `IN_PROGRESS`, `BLOCKED` (exact blocker),
 | 1. Student commerce | DONE | Catalog, storefront, cart, server quote and transactional hold. `tests/integration/reservations.test.ts` (T03–T08 on real PostgreSQL concurrency), `catalog.test.ts` (T02 reads, T22 menu versioning, T23 capacity edits). |
 | 2. Payments | DONE for mock; BLOCKED for Novac | Adapter + labelled mock, checkout, independent verification, ledger, mismatch/excess/quarantine/late-payment handling: `payments.test.ts` (T09–T17, T33). **T34 BLOCKED**: no official Novac contract or sandbox credentials (`novac-contract.md`). |
 | 3. Vendor operations | DONE | KPIs, orders, kitchen board, deterministic planner + approval, scanner, menu, service days, ledger/CSV, staff, notifications via outbox: `fulfilment.test.ts` (T18–T21, T30, T38), `planner.test.ts` (T24–T26), smoke T35. |
-| 4. Presentation | DONE (HTTP-verified); visual QA DEFERRED | Original landing page with live seeded preview and planner playground, static pages, student/vendor/admin workspaces, 404/error pages. 81-check cross-role HTTP smoke (`npm run e2e:smoke`). No real-browser screenshots were possible in this environment (`known-limitations.md`). |
+| 4. Presentation | DONE | Food-first visual identity (warm tomato/saffron palette, display serif, original SVG dish illustrations), landing page with live menus and kitchen preview, static pages, student/vendor/admin workspaces, 404/error pages. 81-check cross-role HTTP smoke (`npm run e2e:smoke`) plus headless-Chrome screenshots at 1440 and 390 px (`test-report.md`). Remaining visual gaps listed in `known-limitations.md`. |
 | 5. P1 improvements | NOT_STARTED | Forecasting, Gemini copilot, inventory, advanced analytics. The app is fully useful without them; the UI says they are not enabled. |
-| 6. Pilot & release | BLOCKED / NOT_STARTED | No hosting credentials, no Novac sandbox, no consenting vendor. `pilot-evidence.md` records the measurement plan only. |
+| 6. Pilot & release | Deploy prepared, BLOCKED on account access; pilot NOT_STARTED | `vercel.json`, `scripts/prepare-deploy.ts` (migrate + demo seed), Vercel config fallbacks and an opportunistic job runner are in place (`deploy-vercel.md`). Creating the Vercel project and its Postgres database needs the owner's account; no Novac sandbox; no consenting vendor. `pilot-evidence.md` records the measurement plan only. |
 
 ## Capabilities by priority
 
@@ -62,13 +62,13 @@ Menu images, email/SMS/push notifications, password reset, multi-campus time zon
 
 - **Refund confirmation path** (`recordConfirmedRefund`, `rejectRefund`) is implemented with ledger and state effects and exercised through the admin UI forms, but has **no automated test**. T22's integration coverage is the cancellation-request half; the refund-record half is a test to add.
 - **T31** (metrics match seeded ledger) is partially covered: the smoke checks the CSV contains the verified payment; there is no assertion comparing dashboard totals to the seed fixture.
-- **T32/T40 visual checks** were not performed in a browser; markup, focus styles, reduced motion and breakpoints are implemented but unverified visually.
+- **T32/T40 visual checks** were done with headless Chrome at 1440 and 390 px; 360/768/1024 px, keyboard focus order, reduced motion and real devices are still unchecked.
 - **No commit has been made**; the repository is initialised with all work uncommitted pending the user's instruction.
 
 ## Prioritised next actions
 
 1. Obtain Novac documentation + sandbox credentials through the team channel; implement `novac-provider.ts` against documented operations; run T34; attach redacted evidence.
-2. Real-browser QA pass at 360/390/768/1024/1440 with keyboard and reduced motion; fix defects; capture screenshots.
+2. Finish the deploy from the owner's Vercel account following `deploy-vercel.md` (import repo, add Postgres, set the listed variables); everything else is automated by the build.
 3. Add integration tests for refund recording (T22 second half) and dashboard-vs-ledger totals (T31).
-4. Deploy to a managed PostgreSQL + Node host with a scheduler hitting `/api/v1/jobs/run`; set `APP_ENV=production`, `DATA_MODE` per environment.
+4. Browser QA on real phones and at 360/768/1024 px, with keyboard navigation and reduced motion.
 5. Pilot preconditions: vendor terms, support channel, consent, `DATA_MODE=pilot` database.
