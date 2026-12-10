@@ -28,19 +28,35 @@ const STACK: Array<{ key: TechMarkKey; name: string; role: string }> = [
  */
 const SUPPORTERS: Array<{
   name: string;
-  logo: string | null;
+  /** Official file in public/logos, from the organisation or its own website (source noted). */
+  logo: { src: string; height: string; caption: boolean } | null;
   confirmed: string | null;
 }> = [
-  { name: "NACOS OAU", logo: null, confirmed: "2026-12-11" },
+  // nacos.org.ng header logo (img/NACOSS site.png); the OAU chapter uses the national mark.
+  {
+    name: "NACOS OAU",
+    logo: { src: "/logos/nacos.png", height: "h-11", caption: true },
+    confirmed: "2026-12-11",
+  },
   { name: "GDG OAU", logo: null, confirmed: "2026-12-11" },
   { name: "Chowdeck", logo: null, confirmed: "2026-12-11" },
   { name: "Kilimanjaro", logo: null, confirmed: "2026-12-11" },
   { name: "Chicken Republic", logo: null, confirmed: "2026-12-11" },
-  { name: "Heyfood", logo: null, confirmed: "2026-12-11" },
+  // heyfood.africa header icon (icons/circle-heyfood-white-inside.svg).
+  {
+    name: "Heyfood",
+    logo: { src: "/logos/heyfood.svg", height: "h-11", caption: true },
+    confirmed: "2026-12-11",
+  },
   { name: "Orda Africa", logo: null, confirmed: "2026-12-11" },
   { name: "NIFST", logo: null, confirmed: "2026-12-11" },
   { name: "OAU Student Affairs (DSA)", logo: null, confirmed: "2026-12-11" },
-  { name: "Novac", logo: null, confirmed: "2026-12-11" },
+  // Novac's own wordmark (already used in "Powered by"); it carries the name, so no caption.
+  {
+    name: "Novac",
+    logo: { src: "/logos/novac.svg", height: "h-7", caption: false },
+    confirmed: "2026-12-11",
+  },
 ];
 const SHOWN_SUPPORTERS = SUPPORTERS.filter((s) => s.confirmed !== null);
 /** Enough copies per half that the loop is always wider than the widest container (about 10 names). */
@@ -127,10 +143,16 @@ export function EcosystemMarquee() {
                 node: s.logo ? (
                   <>
                     <span className="marquee-logo">
-                      {/* eslint-disable-next-line @next/next/no-img-element -- small static logo supplied by the organisation */}
-                      <img src={s.logo} alt="" className="h-11 w-auto" />
+                      {/* eslint-disable-next-line @next/next/no-img-element -- small static official logo */}
+                      <img
+                        src={s.logo.src}
+                        alt={s.logo.caption ? "" : s.name}
+                        className={`${s.logo.height} w-auto`}
+                      />
                     </span>
-                    <span className="marquee-name">{s.name}</span>
+                    {s.logo.caption && (
+                      <span className="marquee-name">{s.name}</span>
+                    )}
                   </>
                 ) : (
                   <span className="marquee-wordmark">{s.name}</span>

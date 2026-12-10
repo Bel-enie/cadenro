@@ -136,3 +136,9 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
 
   The labels are advisory: the atomic server-side hold still decides, so a label never promises a place.
   - "Recommended" uses capacity and time only. A planner-aware recommendation, which would check the kitchen's station load before suggesting a window, is deferred.
+- **Supporter logos.** At the owner's request, logos are added from each organisation's own website and the source is noted in the code:
+  - **NACOS:** the national lockup from the nacos.org.ng header (`img/NACOSS site.png`). The OAU chapter uses the national mark, captioned "NACOS OAU".
+  - **Heyfood:** the header icon from heyfood.africa. Checked before use: no scripts or external references.
+  - **Novac:** its official wordmark, already used in "Powered by".
+
+  The other organisations stay as names until their official files are available. Scripted fetching of their sites was blocked in this session, and the organisations can supply the files directly. GDG OAU stays a name rather than Google's generic GDG logo, which could read as Google's own endorsement. Logos show in grey and take their colours on hover.
