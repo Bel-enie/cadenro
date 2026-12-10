@@ -13,3 +13,9 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Design inspiration from other people's work: kept locally, never committed.
+/design-references/
+# Food photos waiting for the photographer and kitchen to confirm permission. Move a photo to
+# public/images/food/ only once that is confirmed.
+/photo-inbox/

@@ -114,7 +114,8 @@ export default async function VendorOrdersPage({
   const { m } = await vendorPage("/vendor/orders");
   const { date, fellBack } = await serviceDateFor(m.vendorId, sp.date);
   const now = requestTime();
-  const isToday = date === localDateWAT(new Date(now));
+  const todayWAT = localDateWAT(new Date(now));
+  const isToday = date === todayWAT;
   const q = (sp.q ?? "").trim().slice(0, 60);
   const focus = sp.focus && /^[0-9a-f-]{36}$/i.test(sp.focus) ? sp.focus : null;
 
@@ -226,7 +227,11 @@ export default async function VendorOrdersPage({
       <div className="mt-5">
         <Flash ok={sp.ok} error={sp.error} />
         {fellBack && (
-          <Notice tone="info" className="mb-4" title="No service day today">
+          <Notice
+            tone="info"
+            className="mb-4"
+            title={`No service day today (${formatDateWAT(todayWAT)})`}
+          >
             Showing the next scheduled service day, {formatDateWAT(date)}. Pick
             another date above to look elsewhere.
           </Notice>

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Check, Plus } from "lucide-react";
 import { addToCart, readCart } from "@/lib/cart";
-import { buttonClass } from "@/components/ui";
+import { buttonClass, cn } from "@/components/ui";
 
 /**
  * Adds a meal to the browser cart. "Added" means added to the cart only: nothing is reserved until the
@@ -16,6 +16,8 @@ export function AddToCartButton({
   item,
   disabled,
   disabledReason,
+  tone = "primary",
+  align = "end",
 }: {
   vendor: { id: string; slug: string; name: string };
   item: {
@@ -26,7 +28,12 @@ export function AddToCartButton({
   };
   disabled?: boolean;
   disabledReason?: string;
+  /** Accent is the saffron pill used on the public menu tiles. */
+  tone?: "primary" | "accent";
+  /** "center" and "stretch" suit narrow tiles: the switch-kitchen prompt then fits the tile. */
+  align?: "end" | "center" | "stretch";
 }) {
+  const narrow = align !== "end";
   const [state, setState] = useState<
     | { kind: "idle" }
     | { kind: "added" }
@@ -40,7 +47,11 @@ export function AddToCartButton({
       <button
         type="button"
         disabled
-        className={buttonClass("secondary", "sm")}
+        className={buttonClass(
+          "secondary",
+          "sm",
+          align === "stretch" ? "w-full" : undefined,
+        )}
         title={disabledReason}
       >
         {disabledReason ?? "Unavailable"}
@@ -70,13 +81,26 @@ export function AddToCartButton({
   }
 
   return (
-    <div className="flex flex-col items-end gap-1.5">
+    <div
+      className={cn(
+        "flex flex-col gap-1.5",
+        align === "end"
+          ? "items-end"
+          : align === "center"
+            ? "items-center"
+            : "items-stretch",
+      )}
+    >
       <button
         type="button"
         className={buttonClass(
-          state.kind === "added" ? "secondary" : "primary",
+          state.kind === "added" ? "secondary" : tone,
           "sm",
-          "min-w-[5.5rem]",
+          cn(
+            "min-w-[5.5rem]",
+            tone === "accent" && "rounded-full",
+            align === "stretch" && "w-full",
+          ),
         )}
         onClick={() => add()}
         aria-describedby={
@@ -102,7 +126,10 @@ export function AddToCartButton({
       {state.kind === "added" && (
         <Link
           href="/app/cart"
-          className="animate-enter-fast text-xs font-medium text-primary underline-offset-4 hover:underline"
+          className={cn(
+            "animate-enter-fast text-xs font-medium text-primary underline-offset-4 hover:underline",
+            narrow && "self-center",
+          )}
         >
           View cart
         </Link>
@@ -111,7 +138,10 @@ export function AddToCartButton({
         <div
           id={`switch-${item.menuItemId}`}
           role="alert"
-          className="w-64 animate-enter-fast rounded-control border border-warning/30 bg-warning-bg p-3 text-left text-xs text-ink"
+          className={cn(
+            "animate-enter-fast rounded-control border border-warning/30 bg-warning-bg p-3 text-left text-xs text-ink",
+            narrow ? "w-full" : "w-64",
+          )}
         >
           <p>
             Your cart has {state.otherCount} item
@@ -119,7 +149,7 @@ export function AddToCartButton({
             <strong>{state.otherVendor}</strong>. Each order comes from one
             kitchen.
           </p>
-          <div className="mt-2 flex gap-2">
+          <div className="mt-2 flex flex-wrap gap-2">
             <button
               type="button"
               className={buttonClass("primary", "sm", "h-8 px-2.5 text-xs")}

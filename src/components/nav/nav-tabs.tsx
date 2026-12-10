@@ -14,6 +14,8 @@ export interface NavItem {
   exact?: boolean;
   /** Vertical lists: a small group heading rendered before this item. */
   heading?: string;
+  /** Phone tab bar: draw this item as the raised centre button. */
+  featured?: boolean;
 }
 
 export function isActivePath(
@@ -176,29 +178,57 @@ export function BottomNav({
           const active = i.href === activeHref;
           return (
             <li key={i.href} className="flex-1">
-              <Link
-                href={i.href}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "relative flex flex-col items-center gap-1 pb-2 pt-1.5 text-[11px] transition-colors duration-[140ms]",
-                  active
-                    ? "font-semibold text-primary"
-                    : "text-muted hover:text-ink",
-                )}
-              >
-                <span className="relative grid h-7 w-12 place-items-center">
+              {i.featured ? (
+                <Link
+                  href={i.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex flex-col items-center gap-1 pb-2 text-[11px] transition-colors duration-[140ms]",
+                    active
+                      ? "font-semibold text-primary"
+                      : "text-muted hover:text-ink",
+                  )}
+                >
                   <span
-                    aria-hidden
                     className={cn(
-                      "absolute inset-0 rounded-full bg-primary-soft transition-[transform,opacity] duration-[240ms] ease-out-soft motion-reduce:transition-none",
-                      active ? "scale-100 opacity-100" : "scale-x-50 opacity-0",
+                      "relative -mt-5 grid size-14 place-items-center rounded-full text-white ring-4 ring-surface transition-[background-color,transform] duration-[140ms] active:scale-95",
+                      active
+                        ? "bg-primary-dark shadow-[0_10px_20px_-8px_rgb(168_54_26/0.8)]"
+                        : "bg-primary shadow-[0_10px_20px_-10px_rgb(168_54_26/0.7)]",
                     )}
-                  />
-                  <span className="relative">{i.icon}</span>
-                  {i.badge}
-                </span>
-                {i.label}
-              </Link>
+                  >
+                    {i.icon}
+                    {i.badge}
+                  </span>
+                  {i.label}
+                </Link>
+              ) : (
+                <Link
+                  href={i.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative flex flex-col items-center gap-1 pb-2 pt-1.5 text-[11px] transition-colors duration-[140ms]",
+                    active
+                      ? "font-semibold text-primary"
+                      : "text-muted hover:text-ink",
+                  )}
+                >
+                  <span className="relative grid h-7 w-12 place-items-center">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute inset-0 rounded-full bg-primary-soft transition-[transform,opacity] duration-[240ms] ease-out-soft motion-reduce:transition-none",
+                        active
+                          ? "scale-100 opacity-100"
+                          : "scale-x-50 opacity-0",
+                      )}
+                    />
+                    <span className="relative">{i.icon}</span>
+                    {i.badge}
+                  </span>
+                  {i.label}
+                </Link>
+              )}
             </li>
           );
         })}

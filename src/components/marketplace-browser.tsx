@@ -1,8 +1,7 @@
 import Form from "next/form";
-import Link from "next/link";
 import { Search } from "lucide-react";
 import { listPublishedVendors } from "@/modules/catalog";
-import { cn } from "@/components/ui";
+import { CategoryTiles, categoryTiles } from "@/components/category-tiles";
 import { VendorCard } from "@/components/marketing/vendor-card";
 import { EmptyState } from "@/components/ui";
 
@@ -61,34 +60,18 @@ export async function MarketplaceBrowser({
         </button>
       </Form>
       {categories.length > 0 && (
-        <nav
-          aria-label="Categories"
-          className="-mx-1 mb-6 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1"
-        >
-          {["", ...categories].map((cat) => {
-            const active = cat === c;
-            const params = new URLSearchParams();
-            if (q) params.set("q", q);
-            if (cat) params.set("c", cat);
-            const qs = params.toString();
-            return (
-              <Link
-                key={cat || "all"}
-                href={qs ? `${action}?${qs}` : action}
-                scroll={false}
-                aria-current={active ? "page" : undefined}
-                className={cn(
-                  "shrink-0 rounded-full border px-3.5 py-1.5 text-sm transition-[background-color,border-color,color] duration-[140ms]",
-                  active
-                    ? "border-primary bg-primary text-white"
-                    : "border-border bg-surface text-muted hover:border-primary/40 hover:text-ink",
-                )}
-              >
-                {cat || "All"}
-              </Link>
-            );
-          })}
-        </nav>
+        <div className="mb-6 mt-4">
+          <CategoryTiles
+            label="Categories"
+            tiles={categoryTiles(all, c, (cat) => {
+              const params = new URLSearchParams();
+              if (q) params.set("q", q);
+              if (cat) params.set("c", cat);
+              const qs = params.toString();
+              return qs ? `${action}?${qs}` : action;
+            })}
+          />
+        </div>
       )}
       <p className="sr-only" aria-live="polite">
         {vendors.length} kitchen{vendors.length === 1 ? "" : "s"} shown

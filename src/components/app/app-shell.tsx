@@ -51,6 +51,13 @@ export async function AppShell({
       icon: <Store className="size-5" aria-hidden />,
     },
     {
+      href: "/app/cart",
+      label: "Cart",
+      featured: true,
+      icon: <ShoppingBag className="size-6" aria-hidden />,
+      badge: <CartBadge onPrimary />,
+    },
+    {
       href: "/app/orders",
       label: "Orders",
       icon: <Receipt className="size-5" aria-hidden />,
@@ -66,12 +73,6 @@ export async function AppShell({
             aria-label={`${unread} unread`}
           />
         ) : undefined,
-    },
-    {
-      href: "/app/cart",
-      label: "Cart",
-      icon: <ShoppingBag className="size-5" aria-hidden />,
-      badge: <CartBadge />,
     },
   ];
   return (

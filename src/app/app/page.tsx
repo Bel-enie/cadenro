@@ -1,6 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import {
+  ArrowRight,
+  CalendarClock,
+  LifeBuoy,
+  QrCode,
+  ShieldCheck,
+} from "lucide-react";
+import { CategoryTiles, categoryTiles } from "@/components/category-tiles";
+import { Squiggle } from "@/components/flourish";
+import { HeroSpread } from "@/components/food-art";
+import { PlateTile } from "@/components/plate-tile";
 import {
   Button,
   Card,
@@ -14,6 +24,8 @@ import {
 import { requireContext } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 import { maybeRunJobs } from "@/modules/jobs";
+import { listPublishedVendors } from "@/modules/catalog";
+import { todaysDishes } from "@/modules/catalog/dishes";
 import { listStudentOrders, studentSummary } from "@/modules/orders";
 import { sortActiveOrders } from "@/modules/orders/upcoming";
 
@@ -22,31 +34,63 @@ export const metadata: Metadata = { title: "Home" };
 export default async function StudentHome() {
   const ctx = await requireContext("/app");
   await maybeRunJobs();
-  const [active, summary] = await Promise.all([
+  const [active, summary, vendors] = await Promise.all([
     listStudentOrders(ctx.user.id, "active", 10),
     studentSummary(ctx.user.id),
+    listPublishedVendors().catch(() => []),
   ]);
+  const dishes = await todaysDishes(vendors, 4);
+  const tiles = categoryTiles(vendors, "", (c) =>
+    c ? `/app/marketplace?c=${encodeURIComponent(c)}` : "/app/marketplace",
+  );
   const ranked = sortActiveOrders(active, requestTime());
   const next = ranked[0];
   const others = ranked.slice(1);
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-sm text-muted">Welcome back</p>
-          <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">
-            {ctx.user.displayName.split(" ")[0]}
-          </h1>
+    <div className="space-y-10">
+      <section
+        aria-labelledby="hello"
+        className="relative overflow-hidden rounded-[28px] border border-border bg-[radial-gradient(120%_120%_at_100%_0%,#fbd98a_0%,#fde9c0_40%,#fbe6dc_100%)]"
+      >
+        <div className="grid items-center gap-2 px-5 py-7 sm:px-8 sm:py-9 md:grid-cols-[1.2fr_1fr]">
+          <div>
+            <p className="text-sm font-medium text-cocoa/80">
+              Welcome back, {ctx.user.displayName.split(" ")[0]}
+            </p>
+            <h1
+              id="hello"
+              className="mt-2 text-balance font-display text-[2.1rem] font-semibold leading-[1.05] tracking-tight sm:text-5xl"
+            >
+              What are you{" "}
+              <span className="relative text-primary">
+                hungry for
+                <Squiggle className="absolute -bottom-2 left-0 w-full text-primary/60" />
+              </span>{" "}
+              today?
+            </h1>
+            <p className="mt-4 max-w-md text-cocoa/80">
+              Pick a plate and a pickup time, pay once, then walk up and
+              collect.
+            </p>
+            <div className="mt-6">
+              <Button
+                href="/app/marketplace"
+                size="lg"
+                className="rounded-full px-6"
+              >
+                Find a meal <ArrowRight className="size-4" aria-hidden />
+              </Button>
+            </div>
+          </div>
+          <div className="relative -my-6 -mr-10 hidden md:block" aria-hidden>
+            <div className="absolute inset-[10%] rounded-full bg-[#f6c443]/70" />
+            <HeroSpread className="relative" />
+          </div>
         </div>
-        <Button href="/app/marketplace">
-          Find a meal <ArrowRight className="size-4" aria-hidden />
-        </Button>
-      </div>
+      </section>
 
       <section aria-labelledby="upcoming">
-        <h2 id="upcoming" className="text-lg font-semibold">
-          Upcoming pickup
-        </h2>
+        <SectionHeading id="upcoming">Upcoming pickup</SectionHeading>
         {next ? (
           <Card className="mt-3 p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
@@ -105,6 +149,52 @@ export default async function StudentHome() {
         )}
       </section>
 
+      {tiles.length > 1 && (
+        <section aria-labelledby="browse">
+          <SectionHeading
+            id="browse"
+            action={
+              <Link
+                href="/app/marketplace"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                View all
+              </Link>
+            }
+          >
+            Browse by category
+          </SectionHeading>
+          <div className="mt-3">
+            <CategoryTiles tiles={tiles} label="Food categories" />
+          </div>
+        </section>
+      )}
+
+      {dishes.length > 0 && (
+        <section aria-labelledby="today">
+          <SectionHeading
+            id="today"
+            action={
+              <Link
+                href="/app/marketplace"
+                className="text-sm font-medium text-primary hover:underline"
+              >
+                All menus
+              </Link>
+            }
+          >
+            On the menu today
+          </SectionHeading>
+          <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            {dishes.slice(0, 8).map((d) => (
+              <li key={d.item.id}>
+                <PlateTile dish={d} href={`/app/vendors/${d.vendor.slug}`} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section aria-labelledby="summary" className="grid gap-3 sm:grid-cols-3">
         <h2 id="summary" className="sr-only">
           Your summary
@@ -161,6 +251,81 @@ export default async function StudentHome() {
           </ul>
         </section>
       )}
+
+      <section
+        aria-label="What Cadenro promises"
+        className="grid gap-4 rounded-[22px] border border-success/15 bg-success-bg/70 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        {PROMISES.map((p) => (
+          <div key={p.title} className="flex items-center gap-3">
+            <span className="grid size-10 shrink-0 place-items-center rounded-full bg-surface text-success">
+              <p.icon className="size-5" aria-hidden />
+            </span>
+            <div className="text-sm">
+              <p className="font-semibold">
+                {p.href ? (
+                  <Link href={p.href} className="hover:underline">
+                    {p.title}
+                  </Link>
+                ) : (
+                  p.title
+                )}
+              </p>
+              <p className="text-muted">{p.body}</p>
+            </div>
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+const PROMISES = [
+  {
+    icon: ShieldCheck,
+    title: "Paid means confirmed",
+    body: "We check every payment with the provider",
+    href: null,
+  },
+  {
+    icon: CalendarClock,
+    title: "Plate and time held",
+    body: "Both are reserved while you pay",
+    href: null,
+  },
+  {
+    icon: QrCode,
+    title: "One code, one handover",
+    body: "Staff scan it once at the counter",
+    href: null,
+  },
+  {
+    icon: LifeBuoy,
+    title: "Help when it goes wrong",
+    body: "Refunds, problems and questions",
+    href: "/help",
+  },
+];
+
+function SectionHeading({
+  id,
+  children,
+  action,
+}: {
+  id: string;
+  children: React.ReactNode;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div className="flex items-end justify-between gap-3">
+      <h2
+        id={id}
+        className="flex items-center gap-2 text-lg font-semibold sm:text-xl"
+      >
+        {children}
+        <Squiggle className="mt-1 hidden h-2.5 w-10 text-accent-dark sm:block" />
+      </h2>
+      {action}
     </div>
   );
 }
