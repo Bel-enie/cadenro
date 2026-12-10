@@ -1,0 +1,178 @@
+import { hashPassword } from "@/lib/auth";
+import { config } from "@/lib/config";
+import { one, q } from "@/lib/db";
+import { localDateWAT, watToUtc } from "@/lib/time";
+import { startCheckout } from "@/modules/payments/checkout";
+import { settleMockTransaction } from "@/modules/payments/mock-provider";
+import { verifyAttempt } from "@/modules/payments/verify";
+import { createHold } from "@/modules/reservations";
+import { markPreparing, markReady } from "@/modules/fulfilment";
+
+/**
+ * Reproducible DEMO tenant. Every vendor, meal, person and order here is fictional and labelled "(demo)".
+ * Refuses to run unless DATA_MODE=demo and PAYMENT_MODE=mock. Orders are created through the real
+ * hold → mock checkout → verification path so the data is internally consistent, not hand-written.
+ */
+
+export const DEMO_ACCOUNTS = {
+  student: { email: "student@demo.cadenro.test", password: "demo-student-2026", name: "Ayo Demo" },
+  student2: { email: "student2@demo.cadenro.test", password: "demo-student-2026", name: "Bisi Demo" },
+  owner: { email: "owner@demo.cadenro.test", password: "demo-vendor-2026", name: "Ngozi Demo (owner)" },
+  kitchen: { email: "kitchen@demo.cadenro.test", password: "demo-vendor-2026", name: "Kunle Demo (kitchen)" },
+  pickup: { email: "pickup@demo.cadenro.test", password: "demo-vendor-2026", name: "Tolu Demo (pickup)" },
+  admin: { email: "admin@demo.cadenro.test", password: "demo-admin-2026", name: "Cadenro Support (demo)" },
+} as const;
+
+export function assertDemoEnvironment(): void {
+  const c = config();
+  if (c.DATA_MODE !== "demo" || c.PAYMENT_MODE !== "mock") {
+    throw new Error(`Refusing to seed/reset: DATA_MODE=${c.DATA_MODE}, PAYMENT_MODE=${c.PAYMENT_MODE}. Demo data is only allowed with DATA_MODE=demo and PAYMENT_MODE=mock.`);
+  }
+}
+
+async function upsertUser(a: { email: string; password: string; name: string }): Promise<string> {
+  const existing = await one<{ id: string }>("select id from users where lower(email) = lower($1)", [a.email]);
+  if (existing) return existing.id;
+  const row = await one<{ id: string }>("insert into users (email, password_hash, display_name) values ($1, $2, $3) returning id", [a.email, await hashPassword(a.password), a.name]);
+  return row!.id;
+}
+
+/** Service date for the planner fixture: today if 12:15 WAT is still more than 90 minutes away, otherwise tomorrow. */
+export function fixtureServiceDate(now = new Date()): string {
+  const today = localDateWAT(now);
+  const noonish = watToUtc(today, "12:15");
+  if (noonish.getTime() - now.getTime() > 90 * 60_000) return today;
+  const tomorrow = new Date(now.getTime() + 86_400_000);
+  return localDateWAT(tomorrow);
+}
+
+export interface SeedSummary {
+  vendorSlugs: string[];
+  serviceDate: string;
+  paidOrders: number;
+  accounts: typeof DEMO_ACCOUNTS;
+}
+
+export async function seedDemo(log: (m: string) => void = () => undefined): Promise<SeedSummary> {
+  assertDemoEnvironment();
+  const already = await one("select 1 from vendors where slug = 'riverside-rice-corner-demo'");
+  if (already) throw new Error("Demo data already present. Run `npm run demo:reset` to rebuild it.");
+
+  const ids = {
+    student: await upsertUser(DEMO_ACCOUNTS.student),
+    student2: await upsertUser(DEMO_ACCOUNTS.student2),
+    owner: await upsertUser(DEMO_ACCOUNTS.owner),
+    kitchen: await upsertUser(DEMO_ACCOUNTS.kitchen),
+    pickup: await upsertUser(DEMO_ACCOUNTS.pickup),
+    admin: await upsertUser(DEMO_ACCOUNTS.admin),
+  };
+  await q("insert into platform_roles (user_id, role) values ($1, 'ADMIN') on conflict do nothing", [ids.admin]);
+  await q("insert into platform_roles (user_id, role) values ($1, 'SUPPORT') on conflict do nothing", [ids.admin]);
+
+  // Vendor 1: the planner fixture vendor.
+  const v1 = (await one<{ id: string }>(
+    `insert into vendors (slug, name, description, location_text, pickup_instructions, is_demo, status, published, approved_at, approved_by, payment_account_ref, policy_text, min_lead_minutes, packing_buffer_minutes, grace_minutes)
+     values ('riverside-rice-corner-demo', 'Riverside Rice Corner (demo)', 'Fictional demo kitchen used to show Cadenro. Jollof, fried rice and sides cooked against paid demand.',
+             'Demo location: near the Faculty of Arts walkway (fictional)', 'Show your pickup code at the green counter. Orders are handed over by name of the code only.',
+             true, 'APPROVED', true, now(), $1, 'mock-merchant-riverside', 'Demo policy: cancel before preparation starts for a full refund review. Uncollected meals within the 15-minute grace period are held; after that, contact the vendor.', 15, 5, 15)
+     returning id`,
+    [ids.admin],
+  ))!.id;
+  for (const [uid, role] of [[ids.owner, "OWNER"], [ids.kitchen, "KITCHEN"], [ids.pickup, "PICKUP"]] as const) {
+    await q("insert into vendor_memberships (vendor_id, user_id, role) values ($1, $2, $3)", [v1, uid, role]);
+  }
+  const stove = (await one<{ id: string }>("insert into kitchen_stations (vendor_id, name) values ($1, 'Rice stove') returning id", [v1]))!.id;
+  const grill = (await one<{ id: string }>("insert into kitchen_stations (vendor_id, name) values ($1, 'Protein grill') returning id", [v1]))!.id;
+  const items1 = [
+    { name: "Jollof rice & chicken (demo)", category: "Rice", price: 180000, prep: 15, cap: 12, station: stove, desc: "Party-style jollof with a grilled chicken quarter. Fictional demo meal." },
+    { name: "Fried rice & beef (demo)", category: "Rice", price: 170000, prep: 15, cap: 12, station: stove, desc: "Vegetable fried rice with peppered beef. Fictional demo meal." },
+    { name: "Grilled fish & plantain (demo)", category: "Grill", price: 220000, prep: 20, cap: 8, station: grill, desc: "Grilled tilapia with fried plantain. Fictional demo meal." },
+    { name: "Moi moi (demo)", category: "Sides", price: 50000, prep: 10, cap: 20, station: stove, desc: "Steamed bean pudding. Fictional demo side." },
+  ];
+  const itemIds1: string[] = [];
+  for (const it of items1) {
+    const row = await one<{ id: string }>(
+      "insert into menu_items (vendor_id, station_id, name, description, category, allergen_note, price_kobo, prep_minutes, batch_capacity) values ($1, $2, $3, $4, $5, $6, $7, $8, $9) returning id",
+      [v1, it.station, it.name, it.desc, it.category, "Vendor-entered, not verified by Cadenro: may contain nuts, fish, gluten.", it.price, it.prep, it.cap],
+    );
+    itemIds1.push(row!.id);
+  }
+
+  // Vendor 2: a second storefront so the marketplace has more than one card.
+  const v2 = (await one<{ id: string }>(
+    `insert into vendors (slug, name, description, location_text, pickup_instructions, is_demo, status, published, approved_at, approved_by, payment_account_ref, policy_text, min_lead_minutes)
+     values ('sunrise-amala-spot-demo', 'Sunrise Amala Spot (demo)', 'Fictional demo vendor. Amala, ewedu and gbegiri with assorted meat.', 'Demo location: behind the sports complex (fictional)', 'Collect at the side window; show your code.',
+             true, 'APPROVED', true, now(), $1, 'mock-merchant-sunrise', 'Demo policy: full refund review if cancelled before preparation.', 20) returning id`,
+    [ids.admin],
+  ))!.id;
+  const owner2 = await upsertUser({ email: "owner2@demo.cadenro.test", password: "demo-vendor-2026", name: "Femi Demo (owner)" });
+  await q("insert into vendor_memberships (vendor_id, user_id, role) values ($1, $2, 'OWNER')", [v2, owner2]);
+  const pot = (await one<{ id: string }>("insert into kitchen_stations (vendor_id, name) values ($1, 'Main pot') returning id", [v2]))!.id;
+  for (const it of [
+    { name: "Amala & ewedu (demo)", category: "Swallow", price: 120000, prep: 10, cap: 15 },
+    { name: "Amala, gbegiri & assorted (demo)", category: "Swallow", price: 160000, prep: 10, cap: 15 },
+    { name: "Zobo drink (demo)", category: "Drinks", price: 30000, prep: 5, cap: 30 },
+  ]) {
+    await q("insert into menu_items (vendor_id, station_id, name, description, category, price_kobo, prep_minutes, batch_capacity) values ($1, $2, $3, 'Fictional demo meal.', $4, $5, $6, $7)", [v2, pot, it.name, it.category, it.price, it.prep, it.cap]);
+  }
+
+  // Service days: fixture date and the following two days for both vendors.
+  const serviceDate = fixtureServiceDate();
+  const dates = [0, 1, 2].map((d) => localDateWAT(new Date(watToUtc(serviceDate, "12:00").getTime() + d * 86_400_000)));
+  const dayIds: Record<string, string> = {};
+  for (const vendorId of [v1, v2]) {
+    for (const date of dates) {
+      const dayId = (await one<{ id: string }>("insert into service_days (vendor_id, local_date, service_event) values ($1, $2::date, $3) returning id", [vendorId, date, date <= "2026-12-12" && date >= "2026-12-10" ? "Convocation week (demo context)" : null]))!.id;
+      if (vendorId === v1) dayIds[date] = dayId;
+      const open = watToUtc(date, "11:30");
+      for (let t = open.getTime(); t < watToUtc(date, "14:30").getTime(); t += 15 * 60_000) {
+        await q("insert into pickup_slots (vendor_id, service_day_id, start_at, end_at, total_units) values ($1, $2, $3, $4, $5)", [vendorId, dayId, new Date(t), new Date(t + 15 * 60_000), vendorId === v1 ? 30 : 20]);
+      }
+      const items = await q<{ id: string; batch_capacity: number }>("select id, batch_capacity from menu_items where vendor_id = $1", [vendorId]);
+      for (const it of items) await q("insert into portion_budgets (vendor_id, service_day_id, menu_item_id, total_portions) values ($1, $2, $3, $4)", [vendorId, dayId, it.id, it.batch_capacity * 4]);
+      const stations = await q<{ id: string }>("select id from kitchen_stations where vendor_id = $1", [vendorId]);
+      for (const st of stations) await q("insert into station_availability (vendor_id, station_id, service_day_id, starts_at, ends_at) values ($1, $2, $3, $4, $5)", [vendorId, st.id, dayId, watToUtc(date, "09:00"), watToUtc(date, "15:00")]);
+    }
+  }
+
+  // TRD planner fixture: 24 paid jollof portions due in the 12:15 window (batch 12, prep 15 min, one stove) → two sequential batches.
+  const fixtureDay = dayIds[serviceDate]!;
+  const slot1215 = (await one<{ id: string }>("select id from pickup_slots where service_day_id = $1 and start_at = $2", [fixtureDay, watToUtc(serviceDate, "12:15")]))!.id;
+  const slot1300 = (await one<{ id: string }>("select id from pickup_slots where service_day_id = $1 and start_at = $2", [fixtureDay, watToUtc(serviceDate, "13:00")]))!.id;
+  let paidOrders = 0;
+  const pay = async (studentId: string, slotId: string, lines: Array<{ idx: number; qty: number }>) => {
+    const hold = await createHold(studentId, { vendorId: v1, slotId, items: lines.map((l) => ({ menuItemId: itemIds1[l.idx]!, quantity: l.qty, menuVersion: 1 })) }, `seed-${paidOrders}-${Date.now()}`);
+    const checkout = await startCheckout(studentId, hold.orderId, `seed-co-${paidOrders}-${Date.now()}`);
+    await settleMockTransaction(checkout.merchantReference, { outcome: "success" });
+    const out = await verifyAttempt(checkout.merchantReference, { type: "SYSTEM", id: null }, "seed");
+    if (out.commit !== "VERIFIED_ALLOCATED") throw new Error(`seed payment did not allocate: ${out.commit}`);
+    paidOrders++;
+    return hold.orderId;
+  };
+  const extras: string[] = [];
+  for (let i = 0; i < 6; i++) extras.push(await upsertUser({ email: `tester${i + 1}@demo.cadenro.test`, password: "demo-student-2026", name: `Tester ${i + 1} (demo)` }));
+  // 24 jollof portions across seven orders: 4+4+4+4+3+3+2
+  const jollofQty = [4, 4, 4, 4, 3, 3, 2];
+  const students = [ids.student, ids.student2, ...extras];
+  for (let i = 0; i < jollofQty.length; i++) await pay(students[i % students.length]!, slot1215, [{ idx: 0, qty: jollofQty[i]! }]);
+  // A few mixed orders for the 13:00 window, one already prepared and ready (so the kitchen board and scanner have something to show).
+  await pay(ids.student2, slot1300, [{ idx: 1, qty: 2 }, { idx: 3, qty: 2 }]);
+  const readyOrder = await pay(extras[0]!, slot1300, [{ idx: 2, qty: 1 }]);
+  const ro = (await one<{ version: number }>("select version from orders where id = $1", [readyOrder]))!;
+  const prepped = await markPreparing(ids.kitchen, v1, readyOrder, ro.version);
+  await markReady(ids.kitchen, v1, readyOrder, prepped.version);
+  // One unpaid live hold so "holds vs paid" is visible on the vendor dashboard.
+  await createHold(extras[1]!, { vendorId: v1, slotId: slot1300, items: [{ menuItemId: itemIds1[0]!, quantity: 1, menuVersion: 1 }] }, `seed-hold-${Date.now()}`);
+
+  log(`Seeded demo tenant for ${serviceDate}: ${paidOrders} paid orders, 1 ready, 1 live hold.`);
+  return { vendorSlugs: ["riverside-rice-corner-demo", "sunrise-amala-spot-demo"], serviceDate, paidOrders, accounts: DEMO_ACCOUNTS };
+}
+
+/** Wipes every application table (demo environment only) and re-seeds. */
+export async function resetDemo(log: (m: string) => void = () => undefined): Promise<SeedSummary> {
+  assertDemoEnvironment();
+  const tables = await q<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public' and tablename <> 'schema_migrations'");
+  await q(`truncate table ${tables.map((t) => `"${t.tablename}"`).join(", ")} restart identity cascade`);
+  log("Demo database emptied.");
+  return seedDemo(log);
+}

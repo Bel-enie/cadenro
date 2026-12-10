@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { BRAND } from "@/lib/brand";
+
+export const metadata: Metadata = { title: "Privacy" };
+
+export default function PrivacyPage() {
+  return (
+    <article className="prose-cadenro mx-auto max-w-3xl px-4 py-12 sm:px-6">
+      <h1 className="text-3xl font-semibold tracking-tight">Privacy</h1>
+      <p className="mt-2 text-sm text-muted">Draft for the pilot. Last updated 10 December 2026. Written by {BRAND.team}, not legal counsel; it will be reviewed before any real-money pilot.</p>
+
+      <h2 className="mt-8 text-xl font-semibold">What we collect</h2>
+      <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
+        <li>Account: name, email, a salted password hash. We never see or store card details; payment happens on the provider&apos;s pages.</li>
+        <li>Orders: items, quantities, amounts in kobo, pickup window, and the four state histories (payment, capacity, kitchen, refund).</li>
+        <li>Payments: the provider&apos;s transaction reference, verified amount and currency, and the time of verification.</li>
+        <li>Pickup: issue, rotation, validation and redemption events for pickup codes. The code itself carries only an opaque token id, an expiry and a signature.</li>
+        <li>Operational: notifications we sent you, support cases about your orders, and audit logs of staff and admin actions.</li>
+        <li>Technical: IP-based rate-limit counters (short-lived) and a session cookie. No advertising or analytics trackers.</li>
+      </ul>
+
+      <h2 className="mt-8 text-xl font-semibold">How we use it</h2>
+      <p className="mt-2 text-sm text-muted">To reserve capacity, verify payments, tell the kitchen what to cook, hand your order over to you and only you, resolve problems, and reconcile money with vendors. Vendors see your first name, your order and pickup events; they do not see your email or payment details.</p>
+
+      <h2 className="mt-8 text-xl font-semibold">Retention</h2>
+      <p className="mt-2 text-sm text-muted">Financial records (orders, payment verifications, ledger entries, audit logs) are append-only and kept for the pilot&apos;s accounting period. You can ask us to delete your account; we then remove your name and email and keep the financial records under an anonymised identifier.</p>
+
+      <h2 className="mt-8 text-xl font-semibold">Demo mode</h2>
+      <p className="mt-2 text-sm text-muted">When the site shows the &ldquo;Demo data&rdquo; badge, all accounts and orders are fictional seed data and may be reset at any time.</p>
+
+      <h2 className="mt-8 text-xl font-semibold">Contact</h2>
+      <p className="mt-2 text-sm text-muted">
+        <a className="underline" href={`mailto:${BRAND.supportEmail}`}>
+          {BRAND.supportEmail}
+        </a>{" "}
+        (placeholder until the pilot support channel is agreed).
+      </p>
+    </article>
+  );
+}

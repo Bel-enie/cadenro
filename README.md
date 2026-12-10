@@ -1,0 +1,87 @@
+# Cadenro
+
+**Demand meets intelligence.** Campus food pre-ordering with independently verified payment, capacity-aware pickup windows, a deterministic kitchen production planner and single-use pickup codes. Built by **Team Outlier** for the GDG OAU Builders Jam 2026 (the specification documents in `docs/` still use the working name "Demanova").
+
+> Status in one line: the full student → payment verification → kitchen → single-use handover → reconciled ledger loop works end to end against a real PostgreSQL database, with a **clearly labelled mock payment provider**. The real Novac integration is **BLOCKED** (no official contract or sandbox credentials); see `docs/novac-contract.md`. No pilot has run and no outcome metrics are claimed.
+
+## What it does
+
+| Role | Where | What works |
+|---|---|---|
+| Public | `/`, `/marketplace`, `/vendors/[slug]`, `/how-it-works`, `/for-vendors`, `/help`, `/privacy`, `/terms` | Product tour with live seeded data, interactive planner playground, vendor storefronts with live window availability |
+| Student | `/app` | Cart (one vendor), pickup-window choice, atomic 10-minute hold, checkout, server-side payment verification, live order status, durable alerts, QR + manual pickup code, cancellation requests |
+| Vendor staff | `/vendor` | Overview KPIs (paid vs unpaid holds), orders queue, kitchen board, deterministic production planner with approval, pickup scanner (camera + manual), menu versioning, service days/windows/budgets, ledger + CSV, staff roles |
+| Platform support/admin | `/admin` | Health counters, case queue, evidence-backed refund recording, vendor approval/suspension, append-only audit log, job runner, demo reset (demo mode only) |
+
+Every page, badge and seeded record says whether it is demo data and whether payments are mock.
+
+## Stack
+
+Next.js 16 (App Router, server actions, route handlers) · React 19 · TypeScript strict · Tailwind CSS 4 · PostgreSQL via `pg` with hand-written SQL migrations · Zod · Vitest · `embedded-postgres` for a real local database (no Docker needed). Money is stored as integer kobo; times in UTC and shown in West Africa Time.
+
+## Setup
+
+```bash
+npm install                 # approves the two postinstall scripts listed in package.json "allowScripts"
+cp .env.example .env        # then fill in the values below
+npm run db:start            # real local PostgreSQL in .data/pg (leave running)
+npm run db:migrate
+npm run db:seed             # fictional demo tenant; refuses pilot mode
+npm run dev                 # http://localhost:3000
+```
+
+Environment variable names (values never go in the repo):
+
+| Name | Purpose |
+|---|---|
+| `APP_URL`, `APP_ENV` | Public origin (used for same-origin checks) and `development` / `test` / `production` |
+| `DATA_MODE` | `demo` (fictional tenants, mock payments allowed) or `pilot` |
+| `PAYMENT_MODE` | `mock` (demo only) · `novac_sandbox` / `novac_live` are refused until the adapter exists |
+| `DATABASE_URL` | PostgreSQL connection string (`npm run db:start` prints a local one) |
+| `PICKUP_SIGNING_SECRET`, `JOB_AUTH_SECRET` | ≥ 32 random characters each, different from each other |
+| `HOLD_TTL_SECONDS`, `PLATFORM_FEE_KOBO` | Hold lifetime (default 600) and disclosed fee (default 0) |
+| `NOVAC_*`, `ENABLE_LIVE_CHECKOUT`, `ENABLE_AI`, `ENABLE_FORECAST`, `GEMINI_API_KEY` | Reserved for later phases; all off |
+
+Invalid combinations fail at boot (for example mock payments outside demo mode).
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `npm run lint` / `npm run typecheck` | ESLint (Next + React hooks rules) / `tsc --noEmit` |
+| `npm test` | Unit tests (planner, config, money/time) |
+| `npm run test:integration` | Integration tests on a disposable real PostgreSQL (concurrency, payments, fulfilment, catalog) |
+| `npm run test:all` | Both |
+| `npm run build` / `npm start` | Production build / serve |
+| `npm run e2e:smoke` | Cross-role HTTP journey against a running server (`APP_URL`), 81 checks |
+| `npm run qa` | lint + typecheck + all tests + build |
+| `npm run demo:reset` | Truncate and re-seed demo data (refuses pilot mode) |
+| `npm run jobs:run` | One pass of hold expiry, payment polling, outbox dispatch and no-show flagging |
+
+## Demo
+
+See `docs/demo.md` for the two-browser walkthrough, fictional accounts (demo database only) and failure fixtures (wrong amount, wrong merchant, provider outage).
+
+## Evidence and honesty
+
+- `docs/IMPLEMENTATION_STATUS.md`: ledger of what is DONE (with evidence), BLOCKED, DEFERRED.
+- `docs/test-report.md`: commands actually run and their results.
+- `docs/known-limitations.md`: what this build does not do.
+- `docs/pilot-evidence.md`: no pilot has run; the measurement plan is there.
+- `docs/novac-contract.md`: why the sponsor integration is blocked and what unblocks it.
+- `docs/DECISIONS.md`: dated decisions and deviations from the PRD/TRD.
+
+## Repository layout
+
+```
+db/migrations/        SQL schema (constraints enforce the money and capacity invariants)
+src/lib/              config, db, auth/session, api helpers, money/time, cart store
+src/modules/          catalog, reservations, payments (provider adapter, mock, checkout, verify, webhook),
+                      orders, fulfilment (tokens, scanner), planning (deterministic planner), notifications,
+                      jobs (outbox), analytics, support, demo seed
+src/app/              (marketing) public site · auth · app (student) · vendor · admin · mock-checkout · api/v1
+src/components/       UI primitives and feature components
+scripts/              local DB, migrate, seed, demo reset, jobs, e2e smoke
+tests/                unit and integration suites
+docs/                 specifications and evidence documents
+```

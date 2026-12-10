@@ -1,0 +1,113 @@
+# Test report
+
+**Project:** Cadenro · **Date:** 10 December 2026 · **Branch:** `main` (uncommitted working tree)
+
+Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
+
+## Environment
+
+| Item | Value |
+|---|---|
+| OS | Windows 11 Pro 10.0.22621 |
+| Node / npm | v24.18.0 / 11.16.0 |
+| Framework | Next.js 16.5.1, React 19.3.1, TypeScript 6.0.3 |
+| Database | PostgreSQL 18 via `embedded-postgres` 18.7.0-beta.19 |
+| Test runner | vitest 5.1.2 (projects `unit` and `integration`) |
+| Modes during smoke | `APP_ENV=development`, `DATA_MODE=demo`, `PAYMENT_MODE=mock`, `NOVAC_ADAPTER_IMPLEMENTED=false` |
+
+Integration tests start their own disposable PostgreSQL cluster on port 54330 (`tests/integration/global-setup.ts`), apply all migrations from `db/migrations/`, and tear it down. They never touch the development database. The smoke test ran against `next start -p 3000` using the local development cluster on port 54329 after `npm run db:seed`.
+
+## Commands and results
+
+| Command | What it runs | Result |
+|---|---|---|
+| `npm run lint` | `eslint .` | exit 0, no errors or warnings |
+| `npm run typecheck` | `tsc --noEmit` (strict, `noUncheckedIndexedAccess`) | exit 0 |
+| `npm run test` | vitest `unit` project | 3 files, 20 tests passed |
+| `npm run test:integration` | vitest `integration` project on real PostgreSQL | 5 files, 39 tests passed |
+| `npm run test:all` | both projects | 8 files, 59 tests passed, 20.5 s |
+| `npm run build` | `next build` | exit 0; every route dynamic except `/_not-found` |
+| `npm run e2e:smoke` | `scripts/e2e-smoke.ts` over HTTP against a running server | 81 checks, 81 passed, 0 failed |
+| `npm run db:seed` / `npm run demo:reset` | seed and reset the demo tenant | "Seeded demo tenant for 2026-12-10: 9 paid orders, 1 ready, 1 live hold." |
+
+`npm run qa` chains lint, typecheck, test:all and build.
+
+### Per-file test counts
+
+| File | Tests | Scope |
+|---|---|---|
+| `tests/unit/config.test.ts` | 6 | fail-closed mode matrix (T37) |
+| `tests/unit/money-time.test.ts` | 6 | integer kobo formatting/sums, WAT ↔ UTC, service-date boundary |
+| `tests/unit/planner.test.ts` | 8 | T24, T25, determinism, started-batch preservation, ready stock, stations, missing prep rules, no over-assignment |
+| `tests/integration/schema.test.ts` | 4 | CHECK constraints on budgets and slot counters, append-only audit trigger, prep-without-payment refused |
+| `tests/integration/reservations.test.ts` | 9 | T03–T08, stale version, lead time, retry after expiry sweep, student cancel of unpaid hold |
+| `tests/integration/payments.test.ts` | 11 | T09 (server side), T10/T11, T12, T12b, T13, T14a, T14b, T15, T16, T17, T33 |
+| `tests/integration/fulfilment.test.ts` | 6 | T18, T19, T20, T21, T30, T38 |
+| `tests/integration/catalog.test.ts` | 9 | T02 reads, T22 menu versioning half, T23 capacity edits, cross-tenant edits, service-day generation |
+
+Concurrency tests (T03, T04, T06 concurrent key, T11, T15, T20) use `Promise.all` against the real cluster, not mocks.
+
+## Smoke test (`scripts/e2e-smoke.ts`)
+
+Separate cookie-jar sessions for a student, a kitchen staffer, pickup staff and the vendor owner. In order:
+
+1. Public routes return 200 and the sign-in page lists demo accounts; unknown route 404.
+2. Anonymous access to student, vendor and admin areas redirects to sign-in; API returns 401.
+3. Wrong password → 401. Student hold without `Idempotency-Key` → 422. Another student reading the order → 404.
+4. Hold → checkout → `verify` before the provider has settled keeps the order `PENDING` (T09).
+5. Mock provider settles (clearly labelled simulated page) → verify → `VERIFIED` / `ALLOCATED`; a second verify is idempotent and performs no new provider checks.
+6. Kitchen sees the paid order; planner GET returns batches; pickup role is denied kitchen actions (403).
+7. Preparing → stale version 409 → ready → student receives a durable ready notification.
+8. Student fetches QR + manual code; a non-staff account is denied (403); pickup staff validates, redeems (201), replays the same key (200), duplicate without key → 409; order `COLLECTED`.
+9. Owner exports CSV containing the PRIMARY ledger entry; kitchen role gets 403 on CSV.
+10. Wrong-amount fixture leaves the order unpaid and `HELD` and opens an `AMOUNT_MISMATCH` support case visible in admin.
+11. Every workspace page for every role renders with no `undefined`, `NaN`, `[object Object]` or Lorem ipsum in the HTML; kitchen is redirected away from manager-only pages.
+
+## TRD §16 coverage
+
+| ID | Scenario (short) | Status | Where |
+|---|---|---|---|
+| T01 | Auth roles redirect and scope; admin not self-granted | COVERED | smoke redirects/403s; `requirePlatformRole` has no self-grant path |
+| T02 | Public menu omits inactive items; stale quote reconfirmed | COVERED | `catalog.test.ts`; `reservations.test.ts` stale version |
+| T03 | Last portion race | COVERED (real DB) | `reservations.test.ts` |
+| T04 | Last slot unit race across meals | COVERED (real DB) | `reservations.test.ts` |
+| T05 | Multi-item rollback | COVERED | `reservations.test.ts` |
+| T06 | Idempotency key replay/conflict | COVERED | `reservations.test.ts`; smoke replay |
+| T07 | Client amounts ignored | COVERED | `reservations.test.ts` |
+| T08 | Expiry releases once, DB clock | COVERED | `reservations.test.ts` |
+| T09 | Return URL cannot confirm | COVERED | `payments.test.ts`; smoke step 4 |
+| T10 | Untrusted webhook cannot confirm | COVERED (mock provider) | `payments.test.ts` |
+| T11 | Concurrent webhook + poll → one receipt | COVERED (real DB) | `payments.test.ts` |
+| T12 | Amount/currency/merchant mismatch quarantined | COVERED | `payments.test.ts` T12, T12b; smoke step 10 |
+| T13 | Provider timeout on create | COVERED | `payments.test.ts` |
+| T14 | Late payment reacquire / full → case | COVERED | `payments.test.ts` T14a, T14b |
+| T15 | Expiry races verification | COVERED (real DB) | `payments.test.ts` |
+| T16 | Stale failure after success | COVERED | `payments.test.ts` |
+| T17 | Two successful attempts → excess case | COVERED | `payments.test.ts` |
+| T18 | Kitchen transitions gated | COVERED | `fulfilment.test.ts`; smoke |
+| T19 | QR preview/redeem, wrong vendor denied | COVERED | `fulfilment.test.ts`; smoke |
+| T20 | Concurrent redemptions | COVERED (real DB) | `fulfilment.test.ts`; smoke replay/duplicate |
+| T21 | Expired/revoked/rotated/rate-limited tokens | COVERED | `fulfilment.test.ts` |
+| T22 | Cancellation preserves history; refund needs evidence | PARTIAL | menu-version half in `catalog.test.ts`; cancellation of unpaid hold in `reservations.test.ts`; refund-record functions have no automated test |
+| T23 | Capacity edit below commitments rejected | PARTIAL | `catalog.test.ts` rejection and cross-tenant; "authorized rebook with consent" not implemented |
+| T24 | Planner feasible 24 portions | COVERED | `planner.test.ts` |
+| T25 | Planner infeasible 12 flagged | COVERED | `planner.test.ts` |
+| T26 | Recompute preserves started; stale approval rejected | PARTIAL | started-batch preservation in `planner.test.ts`; stale approval (`inputHash`) implemented and exercised by the UI, no automated test |
+| T27 | Forecast (P1) | NOT APPLICABLE | feature not started |
+| T28 | AI tool scope (P1) | NOT APPLICABLE | feature not started |
+| T29 | Cross-tenant denied | COVERED (application level) | `catalog.test.ts`, `fulfilment.test.ts`, smoke 404/403s; PostgreSQL RLS not used (app connects as one role) |
+| T30 | Outbox retry without duplicates | COVERED | `fulfilment.test.ts` |
+| T31 | Metrics match seeded ledger | PARTIAL | smoke checks CSV contains the verified payment; no assertion comparing dashboard totals to the fixture |
+| T32 | Mobile/desktop, keyboard, states | NOT VERIFIED VISUALLY | HTTP smoke only; no browser available in this environment |
+| T33 | Provider outage | COVERED | `payments.test.ts` |
+| T34 | Real Novac sandbox | **BLOCKED** | no official contract or credentials; see `novac-contract.md` |
+| T35 | Full cross-role flow | COVERED (HTTP) | smoke, separate sessions |
+| T36 | No secrets/PII, CSV escaping, safe redirects | PARTIAL | smoke leak sweep and role-gated CSV; `toCsv` escapes formula prefixes; `safeNextPath` rejects external redirects; no dedicated secret-scan step |
+| T37 | Mode mismatch fails boot; reset refuses pilot | COVERED | `config.test.ts`; `assertDemoEnvironment` guards reset |
+| T38 | No-show stays paid, auditable | COVERED | `fulfilment.test.ts` |
+| T39 | No duplicate release for one cancelled order | PARTIAL | expiry double-release covered by T08; explicit cancelled-order double-release test not written |
+| T40 | Landing labels, no fake metrics, CTAs valid | COVERED (HTTP) | smoke page sweep; landing numbers come from live queries or cited sources |
+
+## Outstanding failures
+
+None of the executed checks failed. Outstanding gaps are the PARTIAL and NOT VERIFIED rows above plus the T34 external gate.

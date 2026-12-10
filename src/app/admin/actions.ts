@@ -1,0 +1,92 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { requirePlatformRole } from "@/lib/auth";
+import { config } from "@/lib/config";
+import { isDomainError } from "@/lib/errors";
+import { requireContext } from "@/lib/session";
+import { resetDemo } from "@/modules/demo/seed";
+import { runJobsOnce } from "@/modules/jobs";
+import { approveVendor, recordConfirmedRefund, rejectRefund, resolveCase, suspendVendor } from "@/modules/support";
+
+/** Admin console actions. Platform roles are re-checked inside each module call; this layer only shapes form data. */
+
+const s = (fd: FormData, k: string) => String(fd.get(k) ?? "").trim();
+const safe = (p: string) => (p.startsWith("/admin") && !p.includes("//") ? p : "/admin");
+
+async function run(back: string, fn: () => Promise<string | void>): Promise<never> {
+  let msg: { ok?: string; error?: string } = {};
+  try {
+    msg = { ok: (await fn()) ?? "Done." };
+  } catch (err) {
+    if (!isDomainError(err)) throw err;
+    msg = { error: err.message };
+  }
+  const url = new URL(safe(back), "http://local");
+  url.searchParams.delete("ok");
+  url.searchParams.delete("error");
+  if (msg.ok) url.searchParams.set("ok", msg.ok);
+  if (msg.error) url.searchParams.set("error", msg.error);
+  redirect(`${url.pathname}${url.search}`);
+}
+
+export async function approveVendorAction(formData: FormData): Promise<void> {
+  const ctx = await requireContext("/admin/vendors");
+  await run("/admin/vendors", async () => {
+    await approveVendor(ctx.user.id, s(formData, "vendorId"), s(formData, "paymentAccountRef"));
+    return "Vendor approved and payment account linked.";
+  });
+}
+
+export async function suspendVendorAction(formData: FormData): Promise<void> {
+  const ctx = await requireContext("/admin/vendors");
+  await run("/admin/vendors", async () => {
+    await suspendVendor(ctx.user.id, s(formData, "vendorId"), s(formData, "reason"));
+    return "Vendor suspended and unpublished.";
+  });
+}
+
+export async function resolveCaseAction(formData: FormData): Promise<void> {
+  const ctx = await requireContext("/admin/cases");
+  const caseId = s(formData, "caseId");
+  await run(`/admin/cases/${caseId}`, async () => {
+    await resolveCase(ctx.user.id, caseId, Number(s(formData, "version")), s(formData, "resolution"));
+    return "Case resolved; the student has been notified.";
+  });
+}
+
+export async function confirmRefundAction(formData: FormData): Promise<void> {
+  const ctx = await requireContext("/admin/cases");
+  const back = s(formData, "back") || "/admin/refunds";
+  await run(back, async () => {
+    const naira = s(formData, "amountNaira");
+    const kobo = /^\d+(\.\d{1,2})?$/.test(naira) ? Math.round(Number(naira) * 100).toString() : "0";
+    await recordConfirmedRefund(ctx.user.id, s(formData, "refundCaseId"), kobo, s(formData, "providerRef"), s(formData, "evidenceRef"));
+    return "Refund recorded in the ledger with its evidence reference.";
+  });
+}
+
+export async function rejectRefundAction(formData: FormData): Promise<void> {
+  const ctx = await requireContext("/admin/cases");
+  const back = s(formData, "back") || "/admin/refunds";
+  await run(back, async () => {
+    await rejectRefund(ctx.user.id, s(formData, "refundCaseId"), s(formData, "reason"));
+    return "Refund request rejected.";
+  });
+}
+
+export async function runJobsAction(): Promise<void> {
+  const ctx = await requireContext("/admin/system");
+  await requirePlatformRole(ctx.user.id);
+  const r = await runJobsOnce();
+  redirect(`/admin/system?ok=${encodeURIComponent(`Jobs ran: ${r.expiredHolds} hold(s) expired, ${r.pollsChecked} payment poll(s), outbox ${r.outbox.processed} processed / ${r.outbox.failed} failed / ${r.outbox.dead} dead, ${r.noShows} no-show(s).`)}`);
+}
+
+export async function resetDemoAction(formData: FormData): Promise<void> {
+  const ctx = await requireContext("/admin/system");
+  await requirePlatformRole(ctx.user.id, ["ADMIN"]);
+  if (config().DATA_MODE !== "demo" || config().PAYMENT_MODE !== "mock") redirect(`/admin/system?error=${encodeURIComponent("Demo reset is refused outside demo data mode with mock payments.")}`);
+  if (s(formData, "confirm") !== "RESET") redirect(`/admin/system?error=${encodeURIComponent("Type RESET to confirm.")}`);
+  const summary = await resetDemo();
+  redirect(`/admin/system?ok=${encodeURIComponent(`Demo data reset: ${summary.vendorSlugs.length} vendor(s), ${summary.paidOrders} paid order(s) seeded for ${summary.serviceDate}.`)}`);
+}

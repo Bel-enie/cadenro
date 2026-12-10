@@ -1,0 +1,86 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Banknote, ChefHat, QrCode, ShieldCheck, Workflow } from "lucide-react";
+import { Card, buttonClass } from "@/components/ui";
+import { currentContext } from "@/lib/session";
+
+export const metadata: Metadata = { title: "For vendors" };
+
+export default async function ForVendorsPage() {
+  const ctx = await currentContext().catch(() => null);
+  const isVendor = !!ctx && ctx.memberships.length > 0;
+  return (
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">For vendors</p>
+      <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Cook against committed demand, not a guess</h1>
+      <p className="mt-3 max-w-2xl text-muted">Cadenro gives a campus kitchen the three numbers that matter before service starts: how many portions are paid for, by when, and whether the kitchen can make it. Then it handles the handover.</p>
+      <div className="mt-6 flex flex-wrap gap-2">
+        {isVendor ? (
+          <Link href="/vendor" className={buttonClass("primary", "lg")}>
+            Open your workspace
+          </Link>
+        ) : (
+          <Link href={ctx ? "/app/settings#vendor" : "/auth/sign-up?next=%2Fapp%2Fsettings%23vendor"} className={buttonClass("primary", "lg")}>
+            Request onboarding
+          </Link>
+        )}
+        <Link href="/#planner" className={buttonClass("secondary", "lg")}>
+          Try the planner demo
+        </Link>
+      </div>
+
+      <section className="mt-12 grid gap-4 md:grid-cols-2" aria-label="Vendor tools">
+        <Card className="p-5">
+          <ChefHat className="size-6 text-primary" aria-hidden />
+          <h2 id="kitchen" className="mt-3 scroll-mt-24 text-lg font-semibold">
+            Kitchen board
+          </h2>
+          <p className="mt-1 text-sm text-muted">Three columns: paid and waiting, preparing, ready. Only verified, allocated orders appear. Actions are role-checked and versioned, so two staff cannot double-apply a step. Marking ready issues the student&apos;s pickup code and sends the alert.</p>
+        </Card>
+        <Card className="p-5">
+          <Workflow className="size-6 text-primary" aria-hidden />
+          <h2 className="mt-3 text-lg font-semibold">Production planner</h2>
+          <p className="mt-1 text-sm text-muted">Groups paid demand into batches per meal, places them as late as feasible on your stations with a packing buffer, and lists exactly which portions cannot be ready in time, with minutes of shortfall. Approve a plan; if demand changes, the approval goes stale instead of silently updating.</p>
+        </Card>
+        <Card className="p-5">
+          <QrCode className="size-6 text-primary" aria-hidden />
+          <h2 className="mt-3 text-lg font-semibold">Pickup scanner</h2>
+          <p className="mt-1 text-sm text-muted">Camera scan where the browser supports it, manual code everywhere. Preview before confirm. A code is single-use, expires after the window plus grace, and is rejected at another vendor&apos;s counter. Retrying a confirmation never produces a second handover.</p>
+        </Card>
+        <Card className="p-5">
+          <Banknote className="size-6 text-primary" aria-hidden />
+          <h2 id="reconciliation" className="mt-3 scroll-mt-24 text-lg font-semibold">
+            Transactions &amp; reconciliation
+          </h2>
+          <p className="mt-1 text-sm text-muted">An append-only ledger of verified payments, excess, unmatched amounts and confirmed refunds, exportable as CSV. Payouts are not automated and no money is held in a wallet; the ledger is what you reconcile against your provider statement.</p>
+        </Card>
+        <Card className="p-5 md:col-span-2">
+          <ShieldCheck className="size-6 text-primary" aria-hidden />
+          <h2 className="mt-3 text-lg font-semibold">Roles, windows and menus</h2>
+          <p className="mt-1 text-sm text-muted">Owner, manager, kitchen and pickup roles. Service days generate pickup windows and per-meal portion budgets; capacity can never drop below what is already held or paid. Menu edits version the item so nobody is charged a price they did not see; existing orders keep their snapshot.</p>
+        </Card>
+      </section>
+
+      <section className="mt-12" aria-labelledby="onboarding">
+        <h2 id="onboarding" className="text-2xl font-semibold tracking-tight">
+          Onboarding
+        </h2>
+        <ol className="mt-4 grid gap-3 md:grid-cols-4">
+          {[
+            ["Request", "Create an account and submit your kitchen's name and location."],
+            ["Set up", "Add meals, stations, pickup windows and staff while the request is pending."],
+            ["Approval", "An administrator approves the merchant and links the payment account that verified payments must match."],
+            ["Publish", "Switch on publishing. Students see you in the marketplace."],
+          ].map(([t, b], i) => (
+            <li key={t} className="rounded-card border border-border bg-surface p-4">
+              <span className="text-xs font-semibold text-primary tabular">Step {i + 1}</span>
+              <p className="mt-1 font-semibold">{t}</p>
+              <p className="mt-1 text-sm text-muted">{b}</p>
+            </li>
+          ))}
+        </ol>
+        <p className="mt-4 text-sm text-muted">Pilot terms, fees and payout arrangements are agreed in writing before any real-money sales. See the pilot terms page. No merchant partnerships are claimed on this site.</p>
+      </section>
+    </div>
+  );
+}

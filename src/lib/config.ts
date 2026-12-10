@@ -1,0 +1,100 @@
+import { z } from "zod";
+
+/**
+ * Typed, fail-closed environment configuration.
+ * Invalid mode combinations throw at boot instead of degrading silently (TRD §4, T37).
+ */
+
+export const DATA_MODES = ["demo", "pilot"] as const;
+export const PAYMENT_MODES = ["mock", "novac_sandbox", "novac_live"] as const;
+export type DataMode = (typeof DATA_MODES)[number];
+export type PaymentMode = (typeof PAYMENT_MODES)[number];
+
+/**
+ * The real Novac adapter is not implemented: the official API contract has not been obtained
+ * (see docs/novac-contract.md). Until it is, any novac_* payment mode is refused at boot.
+ */
+export const NOVAC_ADAPTER_IMPLEMENTED = false;
+
+const flag = z
+  .enum(["true", "false"])
+  .default("false")
+  .transform((v) => v === "true");
+
+const schema = z.object({
+  APP_URL: z.url(),
+  APP_ENV: z.enum(["development", "test", "production"]).default("development"),
+  DATA_MODE: z.enum(DATA_MODES),
+  PAYMENT_MODE: z.enum(PAYMENT_MODES),
+  DATABASE_URL: z.string().min(1),
+  PICKUP_SIGNING_SECRET: z.string().min(32, "PICKUP_SIGNING_SECRET must be at least 32 characters"),
+  JOB_AUTH_SECRET: z.string().min(32, "JOB_AUTH_SECRET must be at least 32 characters"),
+  HOLD_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(600),
+  PLATFORM_FEE_KOBO: z.coerce.number().int().min(0).max(100_000).default(0),
+  NOVAC_API_BASE_URL: z.string().optional(),
+  NOVAC_API_KEY: z.string().optional(),
+  NOVAC_WEBHOOK_SECRET: z.string().optional(),
+  ENABLE_LIVE_CHECKOUT: flag,
+  ENABLE_AI: flag,
+  ENABLE_FORECAST: flag,
+  GEMINI_API_KEY: z.string().optional(),
+});
+
+export type AppConfig = z.infer<typeof schema>;
+
+export class ConfigError extends Error {
+  constructor(public readonly problems: string[]) {
+    super(`Invalid Cadenro configuration:\n - ${problems.join("\n - ")}`);
+    this.name = "ConfigError";
+  }
+}
+
+/** Pure validation so it can be unit tested with arbitrary env maps. */
+export function parseConfig(env: Record<string, string | undefined>): AppConfig {
+  const parsed = schema.safeParse(env);
+  if (!parsed.success) {
+    throw new ConfigError(parsed.error.issues.map((i) => `${i.path.join(".") || "env"}: ${i.message}`));
+  }
+  const c = parsed.data;
+  const problems: string[] = [];
+
+  if (c.PAYMENT_MODE === "mock" && c.DATA_MODE !== "demo") {
+    problems.push("PAYMENT_MODE=mock is only allowed with DATA_MODE=demo; mock payments must never touch pilot records.");
+  }
+  if (c.PAYMENT_MODE !== "mock" && !NOVAC_ADAPTER_IMPLEMENTED) {
+    problems.push(
+      `PAYMENT_MODE=${c.PAYMENT_MODE} is refused: the Novac adapter is not implemented because the official API contract is unverified (docs/novac-contract.md).`,
+    );
+  }
+  if (c.PAYMENT_MODE === "novac_live") {
+    if (c.DATA_MODE !== "pilot") problems.push("PAYMENT_MODE=novac_live requires DATA_MODE=pilot.");
+    if (!c.ENABLE_LIVE_CHECKOUT) problems.push("PAYMENT_MODE=novac_live requires ENABLE_LIVE_CHECKOUT=true (explicit opt-in).");
+  }
+  if (c.PAYMENT_MODE !== "mock") {
+    if (!c.NOVAC_API_BASE_URL?.startsWith("https://")) problems.push("NOVAC_API_BASE_URL must be an https:// URL for provider modes.");
+    if (!c.NOVAC_API_KEY) problems.push("NOVAC_API_KEY is required for provider modes.");
+  }
+  if (c.ENABLE_LIVE_CHECKOUT && c.PAYMENT_MODE !== "novac_live") {
+    problems.push("ENABLE_LIVE_CHECKOUT=true is only meaningful with PAYMENT_MODE=novac_live.");
+  }
+  if (c.APP_ENV === "production" && !c.APP_URL.startsWith("https://")) {
+    problems.push("APP_URL must use https:// in production.");
+  }
+  if (c.ENABLE_AI && !c.GEMINI_API_KEY) problems.push("ENABLE_AI=true requires GEMINI_API_KEY.");
+  if (c.PICKUP_SIGNING_SECRET === c.JOB_AUTH_SECRET) problems.push("PICKUP_SIGNING_SECRET and JOB_AUTH_SECRET must differ.");
+
+  if (problems.length) throw new ConfigError(problems);
+  return c;
+}
+
+let cached: AppConfig | undefined;
+
+export function config(): AppConfig {
+  if (!cached) cached = parseConfig(process.env);
+  return cached;
+}
+
+/** Test hook: forget the cached config after mutating process.env. */
+export function resetConfigCache(): void {
+  cached = undefined;
+}
