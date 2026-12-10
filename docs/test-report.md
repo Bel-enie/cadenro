@@ -70,6 +70,20 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
   - The re-run after the fix is recorded below.
 - The first local build returned 500 on vendor pages: the server shell read the icon map from a client-only file. This was fixed before commit by moving the map to a shared module.
 
+- Re-run after removing the route loading files (`2720b36`): hosted smoke **77/77 passed**. The kitchen role is redirected (307) and the real Novac test reference is `CDN-FA5S-52QG-PAY1`.
+- Supporter logos (`6e5a5c4`):
+  - `/logos/nacos.png`, `/logos/heyfood.svg` and `/logos/novac.svg` are served with status 200 and the right content types.
+  - Hosted smoke **77/77 passed**, with Novac test reference `CDN-S9JN-XP9V-PAY1`.
+- Food-forward redesign of the landing page, student home and marketplace (see `DECISIONS.md`):
+  - `tests/unit/category-tiles.test.ts`: 2 tests. Unit total: 13 files, 104 tests, all passing.
+  - Integration suite on real PostgreSQL: 9 files, 60 tests, all passing. Typecheck and lint clean.
+  - Pushed in two batches.
+    - Batch 1 (`a50b4bb`: student home, marketplace, tiles, phone nav) typechecked, linted and passed the unit suite on its own.
+    - Hosted smoke after batch 1: **77/77 passed**, with Novac test reference `CDN-9D2A-6PVQ-PAY1`.
+  - Local production build compiled.
+  - Screenshots inspected: landing at 1440 and 390 px, student home at 1440 and 390 px (including the raised cart tab), and marketplace at 1440 px.
+  - Not exercised in a browser here: tapping "Add" on the new tiles. The button is the same component as on the storefront, with only its styling and layout options added.
+
 **Not run:**
 
 - **A real Google round trip.** No OAuth client exists yet. The local probe confirmed that, without one, `/api/v1/auth/google/start` and `/callback` answer 303 back to the auth page with `google=unavailable`.

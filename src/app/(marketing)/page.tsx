@@ -3,11 +3,9 @@ import { LogoMark } from "@/components/brand/logo";
 import { Reveal } from "@/components/motion";
 import {
   ArrowRight,
-  CalendarClock,
   ChefHat,
   CreditCard,
   QrCode,
-  ShieldCheck,
   Soup,
   Timer,
 } from "lucide-react";
@@ -15,53 +13,31 @@ import { BRAND } from "@/lib/brand";
 import { config } from "@/lib/config";
 import { localDateWAT } from "@/lib/time";
 import { vendorOverview } from "@/modules/analytics";
-import {
-  getVendorBySlug,
-  listPublishedVendors,
-  type MenuItemDto,
-  type VendorCardDto,
-} from "@/modules/catalog";
+import { listPublishedVendors } from "@/modules/catalog";
+import { cleanName, todaysDishes } from "@/modules/catalog/dishes";
 import { getPlan } from "@/modules/planning";
 import { one } from "@/lib/db";
 import { DishArt, HeroSpread } from "@/components/food-art";
 import { BrandFilm } from "@/components/marketing/brand-film";
 import { EcosystemMarquee } from "@/components/marketing/ecosystem-marquee";
+import { Garnish } from "@/components/marketing/garnish";
 import { VendorCard } from "@/components/marketing/vendor-card";
+import { Squiggle } from "@/components/flourish";
+import { PaperSeam } from "@/components/paper-edge";
+import { PlateTile } from "@/components/plate-tile";
 import {
   Badge,
   DemoLabel,
   buttonClass,
   Money,
   TimeWAT,
-  WindowWAT,
 } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
-type Dish = {
-  item: MenuItemDto;
-  vendor: VendorCardDto;
-  leftToday: number | null;
-};
-
 async function landingData() {
   const vendors = await listPublishedVendors().catch(() => []);
-  const dishes: Dish[] = [];
-  for (const v of vendors.slice(0, 3)) {
-    const full = await getVendorBySlug(v.slug, 1).catch(() => null);
-    if (!full) continue;
-    const today = full.days[0];
-    for (const item of full.items.filter((i) => i.active && !i.archived)) {
-      const b = today?.budgets.find((x) => x.menuItemId === item.id);
-      dishes.push({
-        item,
-        vendor: v,
-        leftToday: b ? b.availablePortions : null,
-      });
-    }
-  }
-  dishes.sort((a, b) => Number(a.item.priceKobo) - Number(b.item.priceKobo));
-
+  const dishes = await todaysDishes(vendors);
   const v = vendors[0];
   if (!v) return { vendors, dishes, preview: null };
   const today = localDateWAT();
@@ -102,8 +78,7 @@ function dayLabel(iso: string): string {
   });
 }
 
-/** Older sample rows carried a "(demo)" suffix in their names; strip it if it is still there. */
-const clean = (s: string) => s.replace(/\s*\(demo\)$/i, "");
+const clean = cleanName;
 
 const STEPS = [
   {
@@ -154,148 +129,75 @@ export default async function LandingPage() {
 
   return (
     <>
-      {/* Hero */}
-      <section className="grain relative overflow-hidden">
-        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-2 lg:pb-24 lg:pt-20">
+      {/* Hero: one line, one action, one plate. */}
+      <section className="hero-saffron grain relative overflow-hidden">
+        <Garnish side="left" className="-left-12 bottom-4" />
+        <Garnish side="right" className="-right-10 top-2" />
+        <div className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-24 lg:pt-14">
           <div className="enter-seq">
-            <p className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+            <p className="inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
               <LogoMark solid className="size-3.5" />{" "}
               {BRAND.tagline.replace(/\.$/, "")} · Ile-Ife
             </p>
-            <h1 className="mt-5 text-balance text-[2.6rem] font-semibold leading-[1.04] sm:text-6xl lg:text-[4rem]">
+            <h1 className="mt-5 text-balance text-[2.7rem] font-semibold leading-[1.03] sm:text-6xl lg:text-[4rem]">
               Hot food, ready{" "}
-              <span className="text-primary">when you walk up.</span>
+              <span className="relative text-primary sm:whitespace-nowrap">
+                when you walk up.
+                <Squiggle className="absolute -bottom-3 left-0 hidden w-full text-primary/70 sm:block" />
+              </span>
             </h1>
-            <p className="mt-5 max-w-xl text-lg text-muted">
-              Order from kitchens on campus, choose a pickup time, pay once and
-              skip the queue. Kitchens cook what is already sold, so your plate
-              is hot when you arrive.
+            <p className="mt-6 max-w-md text-lg text-cocoa/80">
+              Pre-order from campus kitchens, pick a pickup time and skip the
+              queue.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-8 flex flex-wrap items-center gap-2">
               <Link
                 href="/marketplace"
-                className={buttonClass("primary", "lg")}
+                className={buttonClass("primary", "lg", "rounded-full px-6")}
               >
                 Browse today&apos;s menus{" "}
                 <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link
                 href="/for-vendors"
-                className={buttonClass("secondary", "lg")}
+                className="inline-flex h-12 items-center rounded-full px-4 text-sm font-semibold text-cocoa underline-offset-4 transition-colors hover:bg-surface/50 hover:underline"
               >
                 I run a kitchen
               </Link>
             </div>
             {spotlight?.nextWindow && (
-              <p
-                className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm"
-                aria-live="off"
-              >
-                <span className="inline-flex items-center gap-1.5 font-medium">
-                  <span
-                    aria-hidden
-                    className="size-2 rounded-full bg-primary"
-                  />
-                  {openNow.length} kitchen{openNow.length === 1 ? "" : "s"}{" "}
-                  taking pre-orders
-                </span>
-                <span className="text-muted">
-                  · next pickup {dayLabel(spotlight.nextWindow.start)}{" "}
-                  <TimeWAT iso={spotlight.nextWindow.start} /> ·{" "}
-                  {spotlight.nextWindow.availableUnits} plates left
-                </span>
-                {sample && <DemoLabel />}
-              </p>
-            )}
-            <ul className="mt-8 grid gap-3 text-sm text-muted sm:grid-cols-3">
-              <li className="flex gap-2">
-                <ShieldCheck
-                  className="mt-0.5 size-4 shrink-0 text-primary"
+              <div className="mt-8 inline-flex items-start gap-2.5 rounded-[18px] bg-surface/70 px-4 py-2.5 text-sm text-cocoa/85">
+                <span
                   aria-hidden
-                />{" "}
-                Paid means we confirmed it with the payment provider.
-              </li>
-              <li className="flex gap-2">
-                <CalendarClock
-                  className="mt-0.5 size-4 shrink-0 text-primary"
-                  aria-hidden
-                />{" "}
-                Your plate and your pickup time are reserved together.
-              </li>
-              <li className="flex gap-2">
-                <QrCode
-                  className="mt-0.5 size-4 shrink-0 text-primary"
-                  aria-hidden
-                />{" "}
-                One code, one scan, one handover.
-              </li>
-            </ul>
-          </div>
-
-          <div className="group/hero relative animate-enter [animation-delay:140ms] lg:pl-6">
-            <BrandFilm />
-            {/* Live cards sit under the film so the scene and the mark stay clear. */}
-            <div className="mt-5 grid grid-cols-2 gap-3">
-              {spotlight?.nextWindow ? (
-                <div className="lift rounded-card border border-border bg-surface p-3 shadow-card">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">
-                    Next pickup
+                  className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
+                />
+                <div>
+                  <p className="font-semibold text-ink">
+                    {openNow.length} kitchen{openNow.length === 1 ? "" : "s"}{" "}
+                    taking pre-orders {sample && <DemoLabel />}
                   </p>
-                  <p className="mt-1 font-semibold leading-tight">
-                    {clean(spotlight.name)}
-                  </p>
-                  <p className="mt-0.5 text-sm text-primary">
-                    <span className="capitalize">
-                      {dayLabel(spotlight.nextWindow.start)}
-                    </span>
-                    ,{" "}
-                    <WindowWAT
-                      start={spotlight.nextWindow.start}
-                      end={spotlight.nextWindow.end}
-                    />
-                  </p>
-                  <p className="text-xs text-muted">
+                  <p>
+                    Next pickup {dayLabel(spotlight.nextWindow.start)}{" "}
+                    <TimeWAT iso={spotlight.nextWindow.start} /> ·{" "}
                     {spotlight.nextWindow.availableUnits} plates left
                   </p>
                 </div>
-              ) : (
-                <div />
-              )}
-              <div className="lift rounded-card border border-border bg-ink p-3 text-white shadow-card">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-white/60">
-                    Pickup code
-                  </p>
-                  <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] font-semibold text-ink">
-                    Illustration
-                  </span>
-                </div>
-                <div className="mt-2 flex items-center gap-3">
-                  <span
-                    aria-hidden
-                    className="grid size-12 shrink-0 grid-cols-4 gap-0.5 rounded bg-white p-1"
-                  >
-                    {Array.from({ length: 16 }, (_, i) => (
-                      <span
-                        key={i}
-                        className={`rounded-[1px] ${[0, 1, 3, 4, 6, 9, 10, 12, 13, 15].includes(i) ? "bg-ink" : "bg-white"}`}
-                      />
-                    ))}
-                  </span>
-                  <div>
-                    <p className="text-sm font-semibold">Ready for pickup</p>
-                    <p className="text-xs text-white/70">
-                      One scan at the counter
-                    </p>
-                  </div>
-                </div>
               </div>
-            </div>
+            )}
+          </div>
+
+          <div className="relative mx-auto w-full max-w-[540px] animate-enter [animation-delay:140ms]">
+            <div
+              aria-hidden
+              className="absolute inset-[8%] rounded-full bg-[#f6c443] shadow-[inset_0_-24px_48px_rgb(200_68_28/0.14)]"
+            />
+            <HeroSpread className="relative" />
           </div>
         </div>
       </section>
+      <PaperSeam direction="up" className="text-surface" />
 
-      <EcosystemMarquee />
+      <EcosystemMarquee part="supporters" />
 
       {/* On the menu today */}
       <section
@@ -317,51 +219,26 @@ export default async function LandingPage() {
                   What campus kitchens are cooking
                 </h2>
                 <p className="mt-2 max-w-2xl text-muted">
-                  Current prices and portions, straight from each kitchen&apos;s
-                  published menu.
+                  Live prices and portions from each kitchen&apos;s published
+                  menu. Add a plate, then choose your pickup time.
                 </p>
               </div>
               <Link
                 href="/marketplace"
-                className={buttonClass("secondary", "sm")}
+                className={buttonClass("secondary", "sm", "rounded-full")}
               >
                 All menus <ArrowRight className="size-4" aria-hidden />
               </Link>
             </div>
             {dishes.length ? (
-              <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {dishes.slice(0, 6).map(({ item, vendor, leftToday }) => (
-                  <li key={item.id}>
-                    <Link
-                      href={`/vendors/${vendor.slug}`}
-                      className="group flex h-full gap-4 rounded-card border border-border bg-surface p-4 transition-shadow hover:shadow-showcase"
-                    >
-                      <DishArt
-                        name={item.name}
-                        category={item.category}
-                        size="lg"
-                      />
-                      <div className="flex min-w-0 flex-1 flex-col">
-                        <p className="font-display text-lg font-semibold leading-tight">
-                          {clean(item.name)}
-                        </p>
-                        <p className="mt-0.5 text-sm text-muted">
-                          {clean(vendor.name)}
-                        </p>
-                        <p className="mt-auto flex items-center justify-between pt-3 text-sm">
-                          <span className="text-lg font-semibold text-primary">
-                            <Money kobo={item.priceKobo} />
-                          </span>
-                          <span className="text-muted">
-                            {leftToday === null
-                              ? `${item.prepMinutes} min prep`
-                              : leftToday <= 0
-                                ? "Sold out today"
-                                : `${leftToday} left today`}
-                          </span>
-                        </p>
-                      </div>
-                    </Link>
+              <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-3">
+                {dishes.slice(0, 6).map((d) => (
+                  <li key={d.item.id}>
+                    <PlateTile
+                      dish={d}
+                      href={`/vendors/${d.vendor.slug}`}
+                      tone="accent"
+                    />
                   </li>
                 ))}
               </ul>
@@ -381,45 +258,47 @@ export default async function LandingPage() {
         className="scroll-mt-20 border-y border-border bg-surface"
       >
         <Reveal>
-          <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
-              How it works
-            </p>
-            <h2
-              id="how-h"
-              className="mt-2 max-w-2xl text-3xl font-semibold sm:text-4xl"
-            >
-              Pick a plate. Pay once. Walk up and collect.
-            </h2>
-            <ol className="mt-10 grid gap-10 md:grid-cols-3 md:gap-8">
-              {STEPS.map((s, i) => (
-                <li key={s.title}>
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary font-display text-base font-semibold text-white tabular">
+          <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-[0.9fr_1.1fr] lg:py-20">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                How it works
+              </p>
+              <h2
+                id="how-h"
+                className="mt-2 max-w-xl text-3xl font-semibold sm:text-4xl"
+              >
+                Pick a plate. Pay once. Walk up and collect.
+              </h2>
+              <ol className="mt-8 space-y-6">
+                {STEPS.map((s, i) => (
+                  <li key={s.title} className="flex gap-4">
+                    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary font-display text-base font-semibold text-white tabular">
                       {i + 1}
                     </span>
-                    <span aria-hidden className="h-px flex-1 bg-border" />
-                    <s.icon className="size-5 text-accent-dark" aria-hidden />
-                  </div>
-                  <p className="mt-5 text-xl font-semibold">{s.title}</p>
-                  <p className="mt-2 text-muted">{s.body}</p>
-                </li>
-              ))}
-            </ol>
-            <p className="mt-10 text-sm text-muted">
-              Changed your mind? Unpaid reservations cancel instantly, and paid
-              orders can be cancelled before cooking starts.{" "}
-              <Link
-                href="/how-it-works"
-                className="font-medium text-primary hover:underline"
-              >
-                Every step in detail
-              </Link>
-            </p>
+                    <div>
+                      <p className="text-lg font-semibold">{s.title}</p>
+                      <p className="mt-1 text-muted">{s.body}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+              <p className="mt-8 text-sm text-muted">
+                Changed your mind? Unpaid reservations cancel instantly, and
+                paid orders can be cancelled before cooking starts.{" "}
+                <Link
+                  href="/how-it-works"
+                  className="font-medium text-primary hover:underline"
+                >
+                  Every step in detail
+                </Link>
+              </p>
+            </div>
+            <BrandFilm />
           </div>
         </Reveal>
       </section>
 
+      <PaperSeam direction="up" className="text-cocoa" seed={23} />
       {/* For kitchens */}
       <section
         id="kitchens"
@@ -489,6 +368,7 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
+      <PaperSeam direction="down" className="text-cocoa" seed={37} />
       {/* Kitchens taking pre-orders */}
       <section
         aria-labelledby="market"
@@ -527,6 +407,8 @@ export default async function LandingPage() {
           </div>
         </Reveal>
       </section>
+
+      <EcosystemMarquee part="technology" />
 
       {/* FAQ */}
       <section

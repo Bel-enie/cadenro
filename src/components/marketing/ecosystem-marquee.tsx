@@ -85,7 +85,17 @@ function TechItem({ k, name }: { k: TechMarkKey; name: string }) {
   );
 }
 
-export function EcosystemMarquee() {
+/**
+ * `part` lets the landing page keep supporters near the top and move the quieter technology strip
+ * further down; "all" renders both in one band.
+ */
+export function EcosystemMarquee({
+  part = "all",
+}: {
+  part?: "all" | "supporters" | "technology";
+} = {}) {
+  const showSupporters = part !== "technology" && SHOWN_SUPPORTERS.length > 0;
+  const showTech = part !== "supporters";
   const mode = modeCopy();
   const novac =
     mode.paymentMode === "mock"
@@ -125,12 +135,30 @@ export function EcosystemMarquee() {
   ];
   return (
     <section
-      aria-label="Supporters and technology"
-      className="border-y border-border bg-surface"
+      aria-label={
+        part === "supporters"
+          ? "Supporters"
+          : part === "technology"
+            ? "Technology"
+            : "Supporters and technology"
+      }
+      className={
+        part === "supporters"
+          ? "border-b border-border bg-surface"
+          : part === "technology"
+            ? "border-t border-border bg-canvas"
+            : "border-y border-border bg-surface"
+      }
     >
-      <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-20">
-        {SHOWN_SUPPORTERS.length > 0 && (
-          <div className="mb-14 lg:mb-20">
+      <div
+        className={
+          part === "all"
+            ? "mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:py-20"
+            : "mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:py-14"
+        }
+      >
+        {showSupporters && (
+          <div className={showTech ? "mb-14 lg:mb-20" : undefined}>
             <MarqueeShell
               headingId="supporters-h"
               heading="Supported by"
@@ -161,12 +189,14 @@ export function EcosystemMarquee() {
             />
           </div>
         )}
-        <MarqueeShell
-          headingId="stack-h"
-          heading="Powered by"
-          listLabel="Technologies Cadenro is built with"
-          items={entries}
-        />
+        {showTech && (
+          <MarqueeShell
+            headingId="stack-h"
+            heading="Powered by"
+            listLabel="Technologies Cadenro is built with"
+            items={entries}
+          />
+        )}
       </div>
     </section>
   );

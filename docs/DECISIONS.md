@@ -142,3 +142,34 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
   - **Novac:** its official wordmark, already used in "Powered by".
 
   The other organisations stay as names until their official files are available. Scripted fetching of their sites was blocked in this session, and the organisations can supply the files directly. GDG OAU stays a name rather than Google's generic GDG logo, which could read as Google's own endorsement. Logos show in grey and take their colours on hover.
+- **Food-forward redesign from the owner's references (2026-12-11).** The owner sent four reference designs and asked for a landing page that catches a first-time visitor by being plain and simple:
+  - a yellow food landing page with torn-paper sections;
+  - a "MoodEats" food-app home;
+  - a "Pizzan" product grid;
+  - a dark fine-dining page.
+
+  All four are static images, so no interactions were observed.
+
+  **What was taken:**
+  - **Landing hero:** one saffron colour field, one headline, one sentence, one action and one big plate (our own illustration). Torn-paper seams between colour bands. Ingredient garnish only in wide-screen margins.
+  - **Dish tiles:** round top-down plates on cream tiles, centred name, kitchen and price, with a working Add pill (Pizzan / yellow page).
+  - **Student home and marketplace** (MoodEats):
+    - "What are you hungry for today?";
+    - category tiles with kitchen counts, also used on the marketplace;
+    - full-width Add on dish tiles;
+    - a strip of four promises;
+    - a raised centre cart in the phone tab bar.
+
+  **What moved:**
+  - The brand film moved from the hero into "How it works", where it illustrates the steps.
+  - The hero's three promise bullets were dropped: they repeated the three steps.
+  - The two illustrative cards under the film were removed from the hero. Its live data (kitchens open, next pickup, plates left) stays in one chip.
+  - "Powered by" moved below the kitchens list.
+  - At the owner's request nothing else was dropped. The "Kitchens taking pre-orders" section stays.
+
+  **What was not taken, because Cadenro has none of these and showing them would be false:**
+  - star ratings, "% OFF" deals, delivery, "Support 24/7";
+  - mood or "healthy" labels, which would be invented nutrition claims;
+  - the references' food photography. Dishes keep our original illustrations until a kitchen grants permission for its own photos.
+
+  The demo label stays on every sample dish tile. The fallback notice on the Orders overview now names today's date: the machine clock running ahead of West Africa Time had made "No service day today" next to Friday's date look contradictory.
