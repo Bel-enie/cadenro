@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { z } from "zod";
 
 /**
@@ -90,18 +91,38 @@ export function parseConfig(env: Record<string, string | undefined>): AppConfig 
 let cached: AppConfig | undefined;
 
 /**
- * Hosting conveniences, applied before validation and never overriding an explicit value:
- * Vercel's Postgres integrations expose POSTGRES_URL, and Vercel knows its own public URL.
+ * Derives a stable 64-hex-character secret from the database URL, which already carries the database
+ * password and is at least as sensitive as anything derived from it. Demo mode only (see below).
+ */
+function deriveSecret(purpose: string, databaseUrl: string): string {
+  return createHmac("sha256", databaseUrl).update(`cadenro:${purpose}`).digest("hex");
+}
+
+/**
+ * Hosting conveniences, applied before validation and never overriding an explicit value.
+ *
+ * - Vercel's Postgres integrations expose POSTGRES_URL; Vercel knows its own public URL and environment.
+ * - Missing DATA_MODE / PAYMENT_MODE default to the simulated side (demo + mock). Pilot and provider modes
+ *   must always be set explicitly, so forgetting a variable can never move real money or real records.
+ * - In demo mode only, missing PICKUP_SIGNING_SECRET / JOB_AUTH_SECRET are derived from the database URL so a
+ *   demo deployment needs nothing beyond a connected database. Pilot mode still refuses to boot without
+ *   explicit, distinct secrets.
  */
 export function withPlatformDefaults(env: Record<string, string | undefined>): Record<string, string | undefined> {
   const out: Record<string, string | undefined> = { ...env };
   if (!out.DATABASE_URL && out.POSTGRES_URL) out.DATABASE_URL = out.POSTGRES_URL;
+  if (!out.DATA_MODE) out.DATA_MODE = "demo";
+  if (!out.PAYMENT_MODE) out.PAYMENT_MODE = "mock";
   if (out.VERCEL) {
     if (!out.APP_ENV) out.APP_ENV = "production";
     if (!out.APP_URL) {
       const host = out.VERCEL_ENV === "production" ? out.VERCEL_PROJECT_PRODUCTION_URL : out.VERCEL_URL;
       if (host) out.APP_URL = `https://${host}`;
     }
+  }
+  if (out.DATA_MODE === "demo" && out.DATABASE_URL) {
+    if (!out.PICKUP_SIGNING_SECRET) out.PICKUP_SIGNING_SECRET = deriveSecret("pickup-signing", out.DATABASE_URL);
+    if (!out.JOB_AUTH_SECRET) out.JOB_AUTH_SECRET = deriveSecret("job-auth", out.DATABASE_URL);
   }
   return out;
 }

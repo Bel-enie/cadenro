@@ -2,20 +2,22 @@
  * Runs before `next build` on a host (see vercel.json): applies pending migrations and, in demo mode only,
  * seeds the labelled demo tenant if it is not there yet. Safe to run on every deploy.
  */
+import { withPlatformDefaults } from "../src/lib/config";
 import { closePool } from "../src/lib/db";
 import { migrate } from "../src/lib/migrate";
 
-const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+const env = withPlatformDefaults(process.env);
+const url = env.DATABASE_URL;
 if (!url) {
-  console.error("DATABASE_URL (or POSTGRES_URL) is not set; cannot prepare the database.");
+  console.error("DATABASE_URL (or POSTGRES_URL) is not set; cannot prepare the database. Connect a Postgres database to the project.");
   process.exit(1);
 }
 
 async function main(databaseUrl: string) {
   const applied = await migrate(databaseUrl);
   console.log(applied.length ? `Applied ${applied.length} migration(s).` : "Database schema already up to date.");
-  if (process.env.DATA_MODE !== "demo") {
-    console.log("DATA_MODE is not demo: skipping demo seed.");
+  if (env.DATA_MODE !== "demo") {
+    console.log(`DATA_MODE is ${env.DATA_MODE}: skipping demo seed.`);
     return;
   }
   const { seedDemo } = await import("../src/modules/demo/seed");

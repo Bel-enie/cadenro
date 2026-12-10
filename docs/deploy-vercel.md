@@ -1,47 +1,52 @@
 # Deploying Cadenro to Vercel (demo mode)
 
-This deploys the **demo** build: fictional seeded kitchens, simulated payments, every surface labelled. It is not a pilot and moves no money. Nothing in this guide requires a Novac account.
+This deploys the **demo** build: fictional seeded kitchens, simulated payments, every surface labelled. It is not a pilot and moves no money. Nothing here requires a Novac account.
 
-## What the repo already provides
+## The short version
 
-- `vercel.json`: build command `npm run deploy:prepare && npm run build` and a daily cron hitting `/api/v1/jobs/run`.
-- `scripts/prepare-deploy.ts`: applies migrations, then seeds the demo tenant once if `DATA_MODE=demo`.
-- Config fallbacks: `POSTGRES_URL` is accepted when `DATABASE_URL` is absent; `APP_URL` and `APP_ENV=production` are derived from Vercel's own variables when not set.
-- Opportunistic job runner: hold expiry, payment polling and notification dispatch also run from hot read paths (order polling, notifications, kitchen queue, workspace loads), throttled to once per 20 s per instance. Correctness never depends on timing; this keeps the demo responsive without a resident process.
+A demo deployment needs exactly one thing from Vercel: a connected Postgres database. Everything else is derived.
 
-## Steps (about ten minutes, done once)
+1. Import `Bel-enie/cadenro` at vercel.com/new (or connect the repository to an existing project under Settings → Git).
+2. In the project, open **Storage** → Create Database → **Neon** (Serverless Postgres). Free plan, any region, Managed Better Auth and Realtime off. Connect it to the project for Production and Preview.
+3. Push to `main`, or open the latest deployment and choose Redeploy.
 
-1. **Import the repository.** At vercel.com/new choose `Bel-enie/cadenro`. Framework preset: Next.js. Leave build settings alone; `vercel.json` sets the build command.
-2. **Add a PostgreSQL database.** In the project, open Storage and create a Postgres database through a marketplace provider such as Neon. Connect it to the project; it injects `DATABASE_URL` or `POSTGRES_URL` (both are accepted). Use the pooled connection string if the provider offers one.
-3. **Set environment variables** (Settings → Environment Variables, all environments):
+The build applies the migrations, seeds the labelled demo tenant once, and the site appears at the project's `.vercel.app` address. Demo accounts are listed on the sign-in page.
 
-   | Name | Value |
-   |---|---|
-   | `DATA_MODE` | `demo` |
-   | `PAYMENT_MODE` | `mock` |
-   | `PICKUP_SIGNING_SECRET` | 64 random hex characters |
-   | `JOB_AUTH_SECRET` | 64 random hex characters, different from the one above |
-   | `CRON_SECRET` | 64 random hex characters (Vercel sends it to the cron route) |
-   | `HOLD_TTL_SECONDS` | `600` |
-   | `PLATFORM_FEE_KOBO` | `0` |
+## What is derived when not set
 
-   Generate each secret locally:
+| Variable | Default on a host |
+|---|---|
+| `DATABASE_URL` | `POSTGRES_URL` from the Neon integration |
+| `APP_ENV` | `production` on Vercel |
+| `APP_URL` | the Vercel production or preview URL |
+| `DATA_MODE` | `demo` |
+| `PAYMENT_MODE` | `mock` |
+| `PICKUP_SIGNING_SECRET`, `JOB_AUTH_SECRET` | derived from the database URL, demo mode only |
 
-   ```
-   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
-   ```
+The derivation is HMAC-SHA256 keyed by the database URL, which already contains the database password; anyone who has it has the database anyway. Pilot mode refuses to boot without explicit, distinct secrets, and `DATA_MODE=pilot` itself must be explicit, so a forgotten variable can only ever land on the simulated side.
 
-   `APP_URL` and `APP_ENV` can be left unset; they are derived. Set `APP_URL` explicitly only when using a custom domain.
+## Optional variables
 
-4. **Deploy.** The first build applies the two migrations and seeds the demo kitchens. Watch the build log for `Seeded demo tenant` or `Demo data already present`.
-5. **Check.** Open the deployment URL: the landing page should list kitchens taking pre-orders, and `/auth/sign-in` should show the demo accounts. Sign in as the student and the owner in two browsers and run the script in `demo.md`.
+Set these under Environment Variables when you want them:
+
+| Name | Why |
+|---|---|
+| `CRON_SECRET` | Vercel Cron sends it as the bearer token to `/api/v1/jobs/run` (at least 32 characters). Without it the daily cron is rejected and only the in-request job runner keeps things moving, which is enough for a demo. |
+| `PICKUP_SIGNING_SECRET`, `JOB_AUTH_SECRET` | Explicit values instead of derived ones. |
+| `APP_URL` | Only for a custom domain. |
+
+## What the repo provides
+
+- `vercel.json`: build command `npm run deploy:prepare && npm run build`, daily cron.
+- `scripts/prepare-deploy.ts`: migrations, then the idempotent demo seed when `DATA_MODE` is demo.
+- `maybeRunJobs()`: hold expiry, payment polling and notification dispatch also run from hot read paths, throttled per instance, so the demo stays responsive without a resident process.
 
 ## After the first deploy
 
 - Every push to `main` redeploys; migrations run automatically.
-- The seeded service day is the date of the first deploy. To roll the demo forward, sign in as `admin@demo.cadenro.test`, open Admin → System and run the demo reset (type `RESET`). It refuses to run outside demo mode.
-- Hobby-plan crons run at most once a day. The opportunistic runner covers the demo; for a pilot, upgrade the cron to every minute or point an external scheduler at `/api/v1/jobs/run` with `Authorization: Bearer <JOB_AUTH_SECRET>`.
+- The seeded service day is the next day with usable windows at seed time. To roll the demo forward, sign in as `admin@demo.cadenro.test`, open Admin → System and run the demo reset (type `RESET`). It refuses to run outside demo mode.
+- Hobby-plan crons run at most once a day. For a pilot, use a tighter schedule or an external scheduler with `Authorization: Bearer <JOB_AUTH_SECRET>`.
 
 ## Not covered
 
-No custom domain, no analytics, no real payments. A pilot deployment needs `DATA_MODE=pilot`, a real provider adapter (blocked, see `novac-contract.md`), merchant terms and a monitored support inbox.
+No custom domain, no analytics, no real payments. A pilot deployment needs `DATA_MODE=pilot`, explicit secrets, a real provider adapter (blocked, see `novac-contract.md`), merchant terms and a monitored support inbox.
