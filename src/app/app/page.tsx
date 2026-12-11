@@ -9,9 +9,7 @@ import {
 } from "lucide-react";
 import { CategoryTiles, categoryTiles } from "@/components/category-tiles";
 import { Squiggle } from "@/components/flourish";
-import { HeroSpread } from "@/components/food-art";
-import { FoodPhotoCircle } from "@/components/food-photo";
-import { HERO_PHOTO } from "@/lib/food-photos";
+import Image from "next/image";
 import { PlateTile } from "@/components/plate-tile";
 import {
   Button,
@@ -52,11 +50,23 @@ export default async function StudentHome() {
     <div className="space-y-10">
       <section
         aria-labelledby="hello"
-        className="relative overflow-hidden rounded-[28px] border border-border bg-[radial-gradient(120%_120%_at_100%_0%,#fbd98a_0%,#fde9c0_40%,#fbe6dc_100%)]"
+        className="relative isolate overflow-hidden rounded-[28px] border border-border bg-ink text-white"
       >
-        <div className="grid items-center gap-2 px-5 py-7 sm:px-8 sm:py-9 md:grid-cols-[1.2fr_1fr]">
-          <div>
-            <p className="text-sm font-medium text-cocoa/80">
+        <Image
+          src="/images/hero/jollof-moi-moi-zobo.webp"
+          alt=""
+          fill
+          priority
+          sizes="(min-width: 1280px) 1216px, 100vw"
+          className="-z-20 object-cover object-[68%_50%] lg:object-[72%_50%]"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgb(24_14_8/0.5)_0%,rgb(24_14_8/0.72)_100%)] md:bg-[linear-gradient(90deg,rgb(24_14_8/0.84)_0%,rgb(24_14_8/0.6)_38%,rgb(24_14_8/0.12)_66%,rgb(24_14_8/0)_82%)]"
+        />
+        <div className="flex min-h-[300px] items-center px-5 py-9 sm:min-h-[360px] sm:px-8 sm:py-11">
+          <div className="max-w-xl [text-shadow:0_1px_14px_rgb(0_0_0/0.35)]">
+            <p className="text-sm font-medium text-white/85">
               Welcome back, {ctx.user.displayName.split(" ")[0]}
             </p>
             <h1
@@ -64,13 +74,9 @@ export default async function StudentHome() {
               className="mt-2 text-balance font-display text-[2.1rem] font-semibold leading-[1.05] tracking-tight sm:text-5xl"
             >
               What are you{" "}
-              <span className="relative text-primary">
-                hungry for
-                <Squiggle className="absolute -bottom-2 left-0 w-full text-primary/60" />
-              </span>{" "}
-              today?
+              <span className="text-accent">hungry for</span> today?
             </h1>
-            <p className="mt-4 max-w-md text-cocoa/80">
+            <p className="mt-4 max-w-md text-white/85">
               Pick a plate and a pickup time, pay once, then walk up and
               collect.
             </p>
@@ -84,18 +90,6 @@ export default async function StudentHome() {
               </Button>
             </div>
           </div>
-          {HERO_PHOTO ? (
-            <FoodPhotoCircle
-              photo={HERO_PHOTO}
-              sizes="320px"
-              className="mx-auto hidden w-full max-w-[300px] md:block"
-            />
-          ) : (
-            <div className="relative -my-6 -mr-10 hidden md:block" aria-hidden>
-              <div className="absolute inset-[10%] rounded-full bg-[#f6c443]/70" />
-              <HeroSpread className="relative" />
-            </div>
-          )}
         </div>
       </section>
 

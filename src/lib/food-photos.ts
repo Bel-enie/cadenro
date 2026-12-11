@@ -67,8 +67,5 @@ export function foodPhotoFor(name: string): FoodPhoto | null {
   return hit ? { src: hit.src, alt: hit.alt, caption: hit.caption } : null;
 }
 
-/** The photo used in the home-page heroes. */
-export const HERO_PHOTO: FoodPhoto | null = foodPhotoFor("moi moi");
-
 /** The full-width photo behind the closing call to action on the landing page. */
 export const CTA_PHOTO: FoodPhoto | null = foodPhotoFor("jollof");

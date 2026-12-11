@@ -23,7 +23,7 @@ const STACK: Array<{ key: TechMarkKey; name: string; role: string }> = [
  * Organisations that back Cadenro. An entry is shown only once `confirmed` holds the date the team confirmed a
  * direct relationship with Cadenro itself (not, for example, sponsorship of the Builders Jam it is entered in).
  * Names the owner gave that are still awaiting that confirmation stay listed with `confirmed: "2026-12-11"` and are not
- * rendered. `logo` stays null until the organisation supplies its own file with permission to use it.
+ * rendered. `logo` is the official file from the organisation's own website (source noted per entry), null until one is available.
  * Regulators (for example NAFDAC) are never listed: naming one reads as product approval. See DECISIONS 2026-12-11.
  */
 const SUPPORTERS: Array<{
@@ -38,19 +38,50 @@ const SUPPORTERS: Array<{
     logo: { src: "/logos/nacos.png", height: "h-11", caption: true },
     confirmed: "2026-12-11",
   },
-  { name: "GDG OAU", logo: null, confirmed: "2026-12-11" },
-  { name: "Chowdeck", logo: null, confirmed: "2026-12-11" },
-  { name: "Kilimanjaro", logo: null, confirmed: "2026-12-11" },
-  { name: "Chicken Republic", logo: null, confirmed: "2026-12-11" },
+  // gdg.community.dev header lockup (gdg-logo-dark.svg); the bracket mark only, captioned with the chapter.
+  {
+    name: "GDG OAU",
+    logo: { src: "/logos/gdg.svg", height: "h-9", caption: true },
+    confirmed: "2026-12-11",
+  },
+  // chowdeck.com header wordmark (inline SVG); white letters set in Chowdeck's own dark green #0C513F for a light background.
+  {
+    name: "Chowdeck",
+    logo: { src: "/logos/chowdeck.svg", height: "h-8", caption: false },
+    confirmed: "2026-12-11",
+  },
+  // kilimanjaro-restaurants.com header logo (images/logo.svg); white letters set in the site's own red #ca2c33.
+  {
+    name: "Kilimanjaro",
+    logo: { src: "/logos/kilimanjaro.svg", height: "h-9", caption: false },
+    confirmed: "2026-12-11",
+  },
+  // foodconceptsplc.com (chicken-republic.com redirects there): FoodConcepts_ChickenRepublicHeader.png.
+  {
+    name: "Chicken Republic",
+    logo: { src: "/logos/chicken-republic.png", height: "h-9", caption: false },
+    confirmed: "2026-12-11",
+  },
   // heyfood.africa header icon (icons/circle-heyfood-white-inside.svg).
   {
     name: "Heyfood",
     logo: { src: "/logos/heyfood.svg", height: "h-11", caption: true },
     confirmed: "2026-12-11",
   },
+  // orda.africa was unreachable on 2026-12-11 (Cloudflare "DNS points to prohibited IP"), so no official file yet.
   { name: "Orda Africa", logo: null, confirmed: "2026-12-11" },
-  { name: "NIFST", logo: null, confirmed: "2026-12-11" },
-  { name: "OAU Student Affairs (DSA)", logo: null, confirmed: "2026-12-11" },
+  // nifst.org header logo (storage/2024/07/NIFST_newlogo_4.png); it carries the full name, so no caption.
+  {
+    name: "NIFST",
+    logo: { src: "/logos/nifst.webp", height: "h-11", caption: false },
+    confirmed: "2026-12-11",
+  },
+  // oauife.edu.ng site icon (the university crest), captioned with the division.
+  {
+    name: "OAU Student Affairs (DSA)",
+    logo: { src: "/logos/oau.png", height: "h-11", caption: true },
+    confirmed: "2026-12-11",
+  },
   // Novac's own wordmark (already used in "Powered by"); it carries the name, so no caption.
   {
     name: "Novac",

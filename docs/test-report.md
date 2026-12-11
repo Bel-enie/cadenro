@@ -118,6 +118,37 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
     - Hosted smoke **77/77 passed**, with Novac test reference `CDN-MDWR-29XD-PAY1`.
     - The live homepage serves "See all 10 kitchens", "How do I pay?" and the new footer, and no longer contains the sample-figures note.
 
+- Reviews, label removal, photo hero, judge (`2ffae9f`, `f88f8e6`):
+  - `npm run judge`: typecheck and lint passed; **165 of 166** tests passed; all 14 README claims ✓. The one failure was `demo-reset.test.ts` hitting its 30 s timeout once the seed began walking five reviewed orders through the real flow; its timeout is now 120 s and it then passed 2/2 on its own.
+  - `npm run novac:check` against Novac's test API: **6/6**. Initiate ₦1,500, nonce bound, duplicate reference refused, fractional amount refused, unknown reference `not_found`, second reference.
+  - **Both production deploys failed.** Clearing the sample data deadlocked with live traffic ("deadlock detected" after 6.5 min and 28 s), so production kept serving the previous build.
+- Deploy fix and live-run fixes (`e7a8731`):
+  - The reset now waits at most 10 s for locks per try and retries up to 7 times.
+  - Unit 105/105, including a new proxy test for the sign-in return path. Integration `demo-reset` and `reviews` 4/4 against real PostgreSQL.
+  - **Production deploy Ready.** The build log shows "Sample data cleared", then "Seeded sample tenant v4 … 14 paid orders, 1 ready, 5 collected and reviewed, 1 live hold" with all ten kitchens.
+  - Hosted smoke **77/77 passed**, with Novac test reference `CDN-3649-X32K-PAY1`. Three mock-only checks were skipped.
+- Browser journeys on production (old build, fresh headless Chrome profiles, real clicks; screenshots kept outside the repo):
+  - **Success, PASS.** Order `CDN-JS26-2TF1`: browse, add to cart, sign in, pick the 13:45 slot, reserve, then pay on Novac's hosted page with Novac's documented success card.
+  - Back on Cadenro the order read "Checking payment" and showed as paid only after the server verified it.
+  - On a second, fresh profile the kitchen owner landed on `/vendor`: Start preparing, Mark ready, then the student saw "Ready for pickup".
+  - At the pickup desk the code was valid and the handover was confirmed. **The same code a second time was refused** ("Already collected").
+  - **Failed card: NOT VERIFIABLE in Novac's test environment.** Order `CDN-WVF6-WKR2` was paid with Novac's documented decline card. Novac's page said "Payment Completed", and Novac's verify answered successful, so Cadenro recorded it as paid. Cadenro follows Novac's verify answer. The failure path is covered by the stubbed provider tests only.
+  - **Abandoned checkout: NOT VERIFIABLE.** Order `CDN-TNQ8-97J1` opened Novac's page and left without paying. Novac settled it as successful about a minute later. A control order (`CDN-BBCB-TYJR`) that never opened Novac's page verified `VERIFIED_ALLOCATED` on its first check. This matches the note in `NOVAC_INTEGRATION.md`: Novac's test environment settles whole-naira checkouts on its own.
+  - **Cancel before paying, PASS.** Order `CDN-5XTD-141A` showed "Cancelled… You were not charged", and the slot went back to 27 places.
+  - **Retry, PASS.** Retrying a payment created no duplicate order.
+  - **UI defects found, fixed in `e7a8731` and the next commit:**
+    - The cart sign-in returned the visitor to `/app`, not the cart.
+    - "Pay" was still offered while a payment was being confirmed.
+    - A cancelled order's checkout still said "Pay for your order".
+    - "1 portions" and "portion(s)".
+    - A typo in the pickup instructions.
+    - The transactions date filter overflowed by 10 px at 390 px.
+  - The phone badge stack the run reported had already been removed (`2ffae9f`).
+- Supporter logos and the student hero photo (next commit):
+  - Six logos taken from each organisation's own website: GDG (gdg.community.dev), Chowdeck, Kilimanjaro, Chicken Republic (foodconceptsplc.com), NIFST, and the OAU crest from oauife.edu.ng.
+  - orda.africa answered with a Cloudflare error, so Orda Africa stays a name.
+  - Local production build; the landing serves all eight logo files. The strip and the student home were inspected at 1440 px and at 390 px.
+
 **Not run:**
 
 - **A real Google round trip.** No OAuth client exists yet. The local probe confirmed that, without one, `/api/v1/auth/google/start` and `/callback` answer 303 back to the auth page with `google=unavailable`.
