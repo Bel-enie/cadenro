@@ -55,7 +55,7 @@ The app refuses to boot on unsafe combinations: a live key in sandbox mode, a te
 | Initiate hosted checkout | `POST /api/v1/initiate` | public | Body: `transactionReference` (16–50 chars, unique), `amount` (naira), `currency` `NGN`, `checkoutCustomerData` (email, first and last name), `redirectUrl`, `metaData` (a JSON string). Returns `data.paymentRedirectUrl`. |
 | Verify a checkout | `GET /api/v1/checkout/{transactionReference}/verify` | secret | Returns `status` (`pending`, `successful`, `failed`, `abandoned`, `reversed`, …), `amount`, `currency`, `domain` (`test`/`live`), `checkoutMetadata`. 404 = unknown reference. |
 
-Not used, and why: refunds (`POST /api/v1/refund`) are recorded manually by support with evidence, because the documentation warns that the refund API's response "doesn't confirm that the customer has been refunded" for hosted-card payments; split payments and payouts are out of scope (no unverified automated payout).
+Not used, and why: refunds (`POST /api/v1/refund`) are recorded manually by support with evidence, because the documentation warns that the refund API's response "doesn't confirm that the customer has been refunded" for hosted-card payments; split payments and payouts are not enabled; see "Split payments" below.
 
 ## Payment lifecycle
 
@@ -88,6 +88,11 @@ Cadenro stores integer kobo. Novac's REST API takes and returns decimal naira. C
 ## Observed sandbox behaviour (11 December 2026)
 
 - Whole-naira test checkouts settle as `successful` on their own shortly after initiation. Fractional-naira amounts fail. Sample prices are whole naira.
+- The settling happens whether or not anyone pays. In a browser run on production (11 December):
+  - A checkout opened and then abandoned (`CDN-TNQ8-97J1`) verified `successful` about a minute later.
+  - A checkout whose hosted page was never opened (`CDN-BBCB-TYJR`) verified `successful` on its first check.
+  - A checkout paid with the **failure** test card from Novac's testing guide (`CDN-WVF6-WKR2`) showed "Payment Completed" and verified `successful`. The guide says that card "forces a transaction failure".
+  - Failed and abandoned payments therefore cannot be produced in Novac's test environment from here. Cadenro's handling of them is proven against Novac's documented responses with a stubbed HTTP layer only. The card discrepancy should be raised with Novac.
 - A repeated reference is rejected (`"Transaction record exist"`); the documented message is "Duplicate transaction reference."
 - `checkoutMetadata` comes back as a re-serialised JSON string; the nonce survives intact.
 - The hosted checkout URL is under `checkout.novacpayment.com`. Cadenro only redirects to `*.novacpayment.com` URLs.
@@ -111,6 +116,45 @@ The hosted sandbox smoke run against `https://cadenro.vercel.app` passed 77 of 7
 - The ledger CSV row carries the reference and `novac_sandbox`.
 
 No keys, card numbers or customer data appear in the evidence.
+
+## Audit against the documentation (11 December 2026)
+
+Checked against Novac's documentation at developer.novacpayment.com (initiate, verify, webhooks, testing, split payment).
+
+How each row was verified:
+- **Real sandbox:** run against Novac's test environment (`npm run novac:check`, the hosted smoke run, or the browser run).
+- **Stubbed:** Novac's documented responses replayed through a fake HTTP layer, against real PostgreSQL.
+- **Code:** read only, not executed.
+
+| Requirement | How it was verified | Result and evidence |
+|---|---|---|
+| Hosted checkout opens and accepts a test card | Real sandbox, browser run | **Pass.** `CDN-JS26-2TF1`: Novac's hosted page, success card, "Payment Completed", redirect back to the order page |
+| Paid only after server-side verify | Real sandbox + stubbed | **Pass.** The order read "Checking payment" after the redirect and changed only after verify. `novac.test.ts`: "stays unpaid while Novac says pending" and "a forged 'successful' webhook cannot pay an order" |
+| Amount and currency checked | Stubbed | **Pass.** `novac.test.ts`: amount mismatch is recorded as unmatched money with a case, and the order stays unpaid. `payments.test.ts` T12. Fractional amounts are refused before any call (`novac:check`) |
+| Test vs live domain checked | Stubbed | **Pass.** `novac.test.ts`: "quarantines a live-domain success seen by a sandbox deployment" |
+| Merchant binding | Stubbed + real sandbox | **Pass.** The nonce survives Novac's round trip (`novac:check`). A success without it is quarantined (`novac.test.ts`) |
+| Webhook source validation | Stubbed | **Pass in tests.** Only Novac's documented IP is trusted, and a webhook only triggers a verify; redelivery is recognised (`novac.test.ts`). **Not verified live:** the webhook URL is not yet set in the Novac dashboard |
+| Idempotency | Stubbed + real sandbox | **Pass.** Concurrent verification gives exactly one ledger entry and one allocation (T10/T11). A lost create response resumes without a second charge (T13). Novac refused a duplicate reference (`novac:check`). The browser retry made no duplicate order |
+| Failed payment | Stubbed only | **Pass in tests; not verifiable in the sandbox.** `novac.test.ts`: "keeps watching a failed Novac payment". In the real sandbox the failure card verified `successful` (above) |
+| Abandoned payment | Stubbed only | **Not verifiable in the sandbox.** Abandoned checkouts settle `successful` on their own. Unpaid holds expire and release exactly once (T08) |
+| Cancelled before paying | Real sandbox, browser run | **Pass.** `CDN-5XTD-141A`: "You were not charged"; the slot went back to 27 places |
+| Expired reservation, late payment | Stubbed | **Pass.** T14a re-acquires the window if there is room; T14b opens a paid-unallocated case if full; T15 covers expiry racing verify |
+| Reversal after success | Stubbed | **Pass.** `novac.test.ts`: a reversal opens a case and changes nothing silently |
+| Reconciliation | Real sandbox | **Pass.** The background poller re-verifies pending attempts. The ledger CSV row carries the Novac reference and `novac_sandbox` (hosted smoke `CDN-3649-X32K-PAY1`) |
+| Planner updates on payment | Real sandbox | **Pass.** The hosted smoke run checks that paid demand in the plan rises by exactly the order's size after verify |
+| Collection once only | Real sandbox, browser run | **Pass.** The handover was confirmed, and the same code was then refused with "Already collected" |
+| Real money disabled | Code + configuration | **Pass.** `PAYMENT_MODE=novac_sandbox`. Live mode also needs live keys, pilot data, `ENABLE_LIVE_CHECKOUT=true` and merchant authorisation, none of which are set |
+
+### Split payments
+
+Novac's split payment fits a campus marketplace. It sends each kitchen's share of a payment to the kitchen's own bank account at the moment of payment, and the platform fee to the primary account. Each kitchen is a sub-settlement account with a flat or percentage share, set up server-to-server with the secret key, and initiate accepts `splitPaymentTransactionInfo.splitDetails`.
+
+It is **not enabled**, for three reasons:
+- It needs each kitchen's real bank account, which needs onboarded merchants. Every kitchen today is sample data.
+- It changes settlement on the Novac merchant account, which needs the account owner's authorisation.
+- It moves money automatically. That is the unverified automated payout the product rules exclude until refunds, reversals and disputes have a tested path back from a kitchen's share.
+
+The current design keeps one merchant account with a per-kitchen ledger, so split payment can be added later without changing order or ledger states.
 
 ## Security notes
 
