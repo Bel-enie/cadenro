@@ -32,7 +32,6 @@ import { BrandFilm } from "@/components/marketing/brand-film";
 import { EcosystemMarquee } from "@/components/marketing/ecosystem-marquee";
 import { HeroCarousel } from "@/components/marketing/hero-carousel";
 import { VendorCard } from "@/components/marketing/vendor-card";
-import { Squiggle } from "@/components/flourish";
 import { PaperSeam } from "@/components/paper-edge";
 import { PlateTile } from "@/components/plate-tile";
 import { Badge, buttonClass, Money, TimeWAT } from "@/components/ui";
@@ -151,24 +150,22 @@ export default async function LandingPage() {
           slides={HERO_SLIDES}
           seconds={6}
           className="absolute inset-0 -z-10"
-          overlayClassName="bg-[linear-gradient(180deg,rgb(24_14_8/0.5)_0%,rgb(24_14_8/0.78)_100%)] lg:bg-[linear-gradient(90deg,rgb(24_14_8/0.9)_0%,rgb(24_14_8/0.74)_34%,rgb(24_14_8/0.3)_62%,rgb(24_14_8/0.08)_100%)]"
+          overlayClassName="bg-[linear-gradient(180deg,rgb(24_14_8/0.42)_0%,rgb(24_14_8/0.66)_100%)] lg:bg-[linear-gradient(90deg,rgb(24_14_8/0.82)_0%,rgb(24_14_8/0.62)_34%,rgb(24_14_8/0.18)_60%,rgb(24_14_8/0)_78%)]"
         />
         <div className="relative mx-auto flex min-h-[560px] max-w-6xl items-center px-4 pb-24 pt-12 sm:px-6 lg:min-h-[640px]">
           <div className="max-w-xl">
             <p className="anim-slide-down inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent ring-1 ring-white/15 backdrop-blur-sm">
               <LogoMark solid className="size-3.5" />{" "}
-              {BRAND.tagline.replace(/\.$/, "")} · Ile-Ife
+              {BRAND.tagline.replace(/\.$/, "")}
             </p>
-            <h1 className="anim-zoom-in mt-5 text-balance text-[2.7rem] font-semibold leading-[1.03] text-white [--anim-delay:100ms] sm:text-6xl lg:text-[4rem]">
-              Hot food, ready{" "}
-              <span className="relative text-accent sm:whitespace-nowrap">
-                when you walk up.
-                <Squiggle className="absolute -bottom-3 left-0 hidden w-full text-accent/80 sm:block" />
-              </span>
+            <h1 className="anim-zoom-in mt-5 text-[2.35rem] font-semibold leading-[1.06] text-white [--anim-delay:100ms] [text-shadow:0_2px_18px_rgb(0_0_0/0.3)] sm:text-5xl lg:text-[3.6rem]">
+              <span className="block">Order ahead.</span>
+              <span className="block text-accent">Cook smarter.</span>
+              <span className="block">Skip the queue.</span>
             </h1>
-            <p className="anim-fade-up mt-6 max-w-md text-lg text-white/85 [--anim-delay:350ms]">
-              Pre-order from campus kitchens, pick a pickup time and skip the
-              queue.
+            <p className="anim-fade-up mt-6 max-w-md text-base text-white/90 [--anim-delay:350ms] [text-shadow:0_1px_12px_rgb(0_0_0/0.35)] sm:text-lg">
+              Connecting students and campus kitchens through intelligent
+              ordering, production planning and seamless collection.
             </p>
             <div className="anim-fade-up mt-8 flex flex-wrap items-center gap-2 [--anim-delay:500ms]">
               <Link
@@ -182,28 +179,9 @@ export default async function LandingPage() {
                 href="/for-vendors"
                 className="inline-flex h-12 items-center rounded-full px-4 text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:bg-white/10 hover:underline"
               >
-                I run a kitchen
+                For kitchens
               </Link>
             </div>
-            {spotlight?.nextWindow && (
-              <div className="anim-fade mt-8 inline-flex items-start gap-2.5 rounded-[18px] bg-white/10 px-4 py-2.5 text-sm text-white/85 ring-1 ring-white/15 backdrop-blur-sm [--anim-delay:750ms]">
-                <span
-                  aria-hidden
-                  className="mt-1.5 size-2 shrink-0 rounded-full bg-accent"
-                />
-                <div>
-                  <p className="font-semibold text-white">
-                    {openNow.length} kitchen{openNow.length === 1 ? "" : "s"}{" "}
-                    taking pre-orders
-                  </p>
-                  <p>
-                    Next pickup {dayLabel(spotlight.nextWindow.start)}{" "}
-                    <TimeWAT iso={spotlight.nextWindow.start} /> ·{" "}
-                    {spotlight.nextWindow.availableUnits} plates left
-                  </p>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       </section>
