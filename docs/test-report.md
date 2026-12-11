@@ -112,6 +112,11 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
     - **Footer.** Also inspected at 390 px: sign-up box, "Payments by Novac · test mode", four link groups, "Back to top".
     - **Sign-up.** `/auth/sign-up?email=…` prefills the email field.
   - The live-figure "Dishes on today's menus" now counts every dish of every open kitchen, not just the three featured ones. That change passed typecheck and lint but was not rebuilt locally before the push.
+  - **After the push (`1ca4ef0`):**
+    - The Vercel build log shows "Sample tenant is 2:novac_sandbox, configuration wants 3:novac_sandbox … rebuilding the sample tenant, keeping accounts". Then "Rebuilt sample tenant 3:novac_sandbox" with all ten kitchens.
+    - `/api/v1/vendors` lists ten kitchens.
+    - Hosted smoke **77/77 passed**, with Novac test reference `CDN-MDWR-29XD-PAY1`.
+    - The live homepage serves "See all 10 kitchens", "How do I pay?" and the new footer, and no longer contains the sample-figures note.
 
 **Not run:**
 
