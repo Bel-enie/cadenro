@@ -374,8 +374,8 @@ export default async function PlannerPage({
                         className="mt-1 accent-primary"
                       />
                       <span>
-                        I understand {plan.summary.atRiskPortions} paid
-                        portion(s) are at risk and will contact those students
+                        I understand {plan.summary.atRiskPortions} paid{" "}
+                        {plan.summary.atRiskPortions === 1 ? "portion is" : "portions are"} at risk and will contact those students
                         or add capacity.
                       </span>
                     </label>

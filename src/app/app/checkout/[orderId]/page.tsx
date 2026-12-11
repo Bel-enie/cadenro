@@ -35,6 +35,15 @@ export default async function CheckoutPage({
   const mode = config().PAYMENT_MODE;
   const mock = mode === "mock";
   const sandbox = mode === "novac_sandbox";
+  // A cancelled or expired order is no longer payable: say so instead of asking for payment.
+  const payable = order.canCheckout || order.paymentState === "PENDING";
+  const heading = order.fulfillmentState === "CANCELLED"
+    ? "Order cancelled"
+    : !payable
+      ? "Reservation ended"
+      : order.paymentState === "PENDING"
+        ? "Confirming your payment"
+        : "Pay for your order";
   return (
     <div className="mx-auto max-w-3xl">
       <Link
@@ -44,17 +53,15 @@ export default async function CheckoutPage({
         <ArrowLeft className="size-4" aria-hidden /> Order{" "}
         {order.publicReference}
       </Link>
-      <OrderSteps current={2} className="mb-4" />
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Pay for your order
-      </h1>
-      {mock && (
+      {payable && <OrderSteps current={2} className="mb-4" />}
+      <h1 className="text-2xl font-semibold tracking-tight">{heading}</h1>
+      {mock && payable && (
         <Notice tone="warning" className="mt-3">
           <DemoLabel>Simulated payments</DemoLabel> Checkout uses Cadenro&apos;s
           built-in payment simulator. No money moves.
         </Notice>
       )}
-      {sandbox && (
+      {sandbox && order.canCheckout && (
         <Notice tone="info" className="mt-3">
           <Badge tone="info">Test payments</Badge> This checkout runs on
           Novac&apos;s test environment, so no real money is charged. We still
@@ -114,6 +121,14 @@ export default async function CheckoutPage({
               </tr>
             </tbody>
           </table>
+          {!payable && (
+            <p className="mt-3 text-sm">
+              <Link href="/marketplace" className="font-medium text-primary underline-offset-2 hover:underline">
+                Browse meals
+              </Link>{" "}
+              to start a new order.
+            </p>
+          )}
           <p className="mt-3 text-xs text-muted">
             Quoted by the server from the vendor&apos;s current prices in
             Nigerian naira. The fee line is always shown separately.

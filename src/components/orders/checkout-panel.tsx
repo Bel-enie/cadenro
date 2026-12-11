@@ -40,6 +40,8 @@ export function CheckoutPanel({
   const mm = Math.floor(left / 60000);
   const ss = Math.floor((left % 60000) / 1000);
   const expired = left <= 0;
+  const pending = order.paymentState === "PENDING";
+  const provider = providerLabel.replace(/ \(.*\)$/, "");
 
   useEffect(() => {
     if (expired) router.refresh();
@@ -126,8 +128,16 @@ export function CheckoutPanel({
           {error.message}
         </Notice>
       )}
+      {pending && (
+        <Notice tone="info" title="Payment started">
+          We are checking it with {provider}; this page updates on its own. If
+          you closed the payment page before paying, reopen it below. It is the
+          same payment, not a second one.
+        </Notice>
+      )}
       <Button
         size="lg"
+        variant={pending ? "secondary" : "primary"}
         className="w-full"
         disabled={busy || expired}
         onClick={() => void pay()}
@@ -137,10 +147,11 @@ export function CheckoutPanel({
             <LoaderCircle aria-hidden className="size-5 animate-spin" /> Opening
             checkout…
           </>
+        ) : pending ? (
+          <>Reopen the {provider} payment page</>
         ) : (
           <>
-            Pay <Money kobo={order.totalKobo} /> with{" "}
-            {providerLabel.replace(/ \(.*\)$/, "")}
+            Pay <Money kobo={order.totalKobo} /> with {provider}
           </>
         )}
       </Button>

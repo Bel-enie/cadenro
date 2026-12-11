@@ -19,10 +19,20 @@ import { NextResponse, type NextRequest } from "next/server";
  */
 export function proxy(req: NextRequest): NextResponse {
   const canonical = canonicalUrl(process.env);
-  if (!canonical) return NextResponse.next();
   const host = (req.headers.get("x-forwarded-host") ?? req.nextUrl.host).split(",")[0]?.trim().toLowerCase() ?? "";
-  if (!host || host === canonical.host || !host.endsWith(".vercel.app")) return NextResponse.next();
-  return NextResponse.redirect(new URL(req.nextUrl.pathname + req.nextUrl.search, canonical), 308);
+  if (canonical && host && host !== canonical.host && host.endsWith(".vercel.app")) {
+    return NextResponse.redirect(new URL(req.nextUrl.pathname + req.nextUrl.search, canonical), 308);
+  }
+  return passThrough(req);
+}
+
+/** Request header carrying the requested path, so a layout's sign-in redirect can return the visitor to the page they asked for. */
+export const REQUEST_PATH_HEADER = "x-cadenro-path";
+
+function passThrough(req: NextRequest): NextResponse {
+  const headers = new Headers(req.headers);
+  headers.set(REQUEST_PATH_HEADER, req.nextUrl.pathname + req.nextUrl.search);
+  return NextResponse.next({ request: { headers } });
 }
 
 export function canonicalUrl(env: Record<string, string | undefined>): URL | null {

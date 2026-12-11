@@ -658,7 +658,7 @@ function KitchenPreview({
           <p className="mt-4 text-sm text-muted">
             Next deadline:{" "}
             <span className="font-medium text-ink">{next.publicReference}</span>
-            , {next.portions} plate(s) at <TimeWAT iso={next.promisedStart} />
+            , {next.portions} {next.portions === 1 ? "plate" : "plates"} at <TimeWAT iso={next.promisedStart} />
           </p>
         )}
       </div>
@@ -704,7 +704,7 @@ function KitchenPreview({
             {plan.batches.length === 0 && (
               <li className="text-white/70">
                 {plan.summary.atRiskPortions > 0
-                  ? `Nothing can start now: ${plan.summary.atRiskPortions} paid plate(s) are past their pickup time, so they are flagged instead of being given a new promise.`
+                  ? `Nothing can start now: ${plan.summary.atRiskPortions} paid ${plan.summary.atRiskPortions === 1 ? "plate is" : "plates are"} past their pickup time, so they are flagged instead of being given a new promise.`
                   : overview.paidOpen.orders > 0
                     ? "Nothing left to cook: every paid plate is cooking or ready for pickup."
                     : "No paid orders for this day yet."}

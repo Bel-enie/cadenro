@@ -1,6 +1,6 @@
 import { hashPassword } from "@/lib/auth";
 import { config } from "@/lib/config";
-import { one, q } from "@/lib/db";
+import { one, q, withTx } from "@/lib/db";
 import { localDateWAT, watToUtc } from "@/lib/time";
 import { startCheckout } from "@/modules/payments/checkout";
 import { platformAccountRef } from "@/modules/payments";
@@ -208,7 +208,7 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
   const v1 = (await one<{ id: string }>(
     `insert into vendors (slug, name, description, location_text, pickup_instructions, is_demo, status, published, approved_at, approved_by, payment_account_ref, policy_text, min_lead_minutes, packing_buffer_minutes, grace_minutes)
      values ('riverside-rice-corner', 'Riverside Rice Corner', 'Jollof, fried rice, grilled fish and sides, cooked in batches against pre-orders.',
-             'Near the Faculty of Arts walkway', 'Show your pickup code at the green counter. Orders are handed over by name of the code only.',
+             'Near the Faculty of Arts walkway', 'Show your pickup code at the green counter. Orders are handed over against the code only, never by name.',
              true, 'APPROVED', true, now(), $1, $2, 'Cancel before preparation starts for a full refund review. Uncollected meals within the 15-minute grace period are held; after that, contact the vendor.', 15, 5, 15)
      returning id`,
     [ids.admin, platformAccountRef() ?? "mock-merchant-riverside"],
@@ -383,7 +383,37 @@ export async function resetDemo(log: (m: string) => void = () => undefined): Pro
   if (real > 0) throw new Error(`Refusing to reset: ${real} kitchen(s) are not marked as sample data, and a reset would erase them.`);
   const keep = RESET_KEEPS_TABLES as readonly string[];
   const tables = (await q<{ tablename: string }>("select tablename from pg_tables where schemaname = 'public'")).filter((t) => !keep.includes(t.tablename));
-  await q(`truncate table ${tables.map((t) => `"${t.tablename}"`).join(", ")} restart identity cascade`);
+  await truncateWithRetry(tables.map((t) => t.tablename), log);
   log("Sample data cleared; accounts and sign-ins kept.");
   return seedDemo(log);
+}
+
+const LOCK_RETRYABLE = new Set(["55P03", "40P01"]); // lock_not_available, deadlock_detected
+
+/**
+ * TRUNCATE needs an exclusive lock on every table, so on a live database it queues behind open
+ * transactions and can deadlock with requests that are still running. Wait at most ten seconds per
+ * try, then back off and try again; the statement is atomic, so a failed try changes nothing.
+ */
+async function truncateWithRetry(tables: string[], log: (m: string) => void, attempts = 8): Promise<void> {
+  const sql = `truncate table ${tables.map((t) => `"${t}"`).join(", ")} restart identity cascade`;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await withTx(async (tx) => {
+        await tx.query("set local lock_timeout = '10s'");
+        await tx.query(sql);
+      }, 0);
+      return;
+    } catch (err) {
+      const code = (err as { code?: string }).code;
+      if (!code || !LOCK_RETRYABLE.has(code) || attempt >= attempts) throw err;
+      const others = await q<{ state: string | null; n: number; oldest: number | null }>(
+        `select state, count(*)::int as n, max(extract(epoch from now() - xact_start))::int as oldest
+           from pg_stat_activity where datname = current_database() and pid <> pg_backend_pid() group by state`,
+      ).catch(() => []);
+      const seen = others.map((o) => `${o.n} ${o.state ?? "unknown"}${o.oldest ? ` (oldest transaction ${o.oldest}s)` : ""}`).join(", ");
+      log(`Clearing sample data was blocked by other sessions (${code === "40P01" ? "deadlock" : "lock wait over 10s"}${seen ? `; ${seen}` : ""}). Retry ${attempt} of ${attempts - 1}.`);
+      await new Promise((r) => setTimeout(r, 2000 * attempt));
+    }
+  }
 }

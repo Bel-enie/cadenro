@@ -27,9 +27,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         lead="Every verified payment, excess, unmatched amount and confirmed refund as a ledger entry. Payouts are not automated; this is the record you reconcile against your provider statement."
         actions={
           <>
-            <form className="flex items-center gap-2" action="/vendor/transactions">
-              <input type="date" name="from" aria-label="From" defaultValue={from} className="h-9 rounded-control border border-border bg-surface px-2 text-sm" />
-              <input type="date" name="to" aria-label="To" defaultValue={to} className="h-9 rounded-control border border-border bg-surface px-2 text-sm" />
+            <form className="flex min-w-0 flex-wrap items-center gap-2" action="/vendor/transactions">
+              <input type="date" name="from" aria-label="From" defaultValue={from} className="h-9 min-w-0 rounded-control border border-border bg-surface px-2 text-sm" />
+              <input type="date" name="to" aria-label="To" defaultValue={to} className="h-9 min-w-0 rounded-control border border-border bg-surface px-2 text-sm" />
               <button type="submit" className="h-9 rounded-control border border-border bg-surface px-3 text-sm hover:bg-surface-2">
                 Apply
               </button>

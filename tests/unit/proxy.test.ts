@@ -71,4 +71,11 @@ describe("canonical host redirect (src/proxy.ts)", () => {
     expect(canonicalUrl(process.env)).toBeNull();
     expect(proxy(get("https://cadenro-mu.vercel.app/")).status).toBe(200);
   });
+
+  it("passes the requested path to layouts, so sign-in can return a visitor to the cart; a client-sent value is overwritten", () => {
+    const req = new NextRequest("https://cadenro.vercel.app/app/cart?from=nav", { headers: { "x-cadenro-path": "//evil.example" } });
+    const res = proxy(req);
+    expect(res.status).toBe(200);
+    expect(res.headers.get("x-middleware-request-x-cadenro-path")).toBe("/app/cart?from=nav");
+  });
 });

@@ -104,11 +104,13 @@ export default async function KitchenBoardPage({
                   {col.title}
                 </h2>
                 <Badge>
-                  {col.items.reduce(
-                    (n, o) => n + o.items.reduce((k, i) => k + i.quantity, 0),
-                    0,
-                  )}{" "}
-                  portions
+                  {(() => {
+                    const n = col.items.reduce(
+                      (t, o) => t + o.items.reduce((k, i) => k + i.quantity, 0),
+                      0,
+                    );
+                    return `${n} ${n === 1 ? "portion" : "portions"}`;
+                  })()}
                 </Badge>
               </div>
               <p className="px-1 text-xs text-muted">{col.hint}</p>

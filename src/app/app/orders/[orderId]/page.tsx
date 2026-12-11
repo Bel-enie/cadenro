@@ -60,8 +60,11 @@ export default async function StudentOrderPage({
         actions={
           <>
             {order.canCheckout && (
-              <Button href={`/app/checkout/${order.id}`}>
-                Continue to payment
+              <Button
+                href={`/app/checkout/${order.id}`}
+                variant={order.paymentState === "PENDING" ? "secondary" : "primary"}
+              >
+                {order.paymentState === "PENDING" ? "Payment status" : "Continue to payment"}
               </Button>
             )}
             {(order.canCancelUnpaid || order.canRequestCancellation) && (

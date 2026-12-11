@@ -31,7 +31,7 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
                 <div>
                   <p className="font-medium">{o.vendor.name}</p>
                   <p className="text-muted">
-                    <DateWAT iso={o.promisedStart} />, <WindowWAT start={o.promisedStart} end={o.promisedEnd} /> · {o.items.reduce((n, i) => n + i.quantity, 0)} portion(s) · <Money kobo={o.totalKobo} />
+                    <DateWAT iso={o.promisedStart} />, <WindowWAT start={o.promisedStart} end={o.promisedEnd} /> · {(() => { const n = o.items.reduce((t, i) => t + i.quantity, 0); return `${n} ${n === 1 ? "portion" : "portions"}`; })()} · <Money kobo={o.totalKobo} />
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

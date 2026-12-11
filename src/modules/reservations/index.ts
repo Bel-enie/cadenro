@@ -146,7 +146,7 @@ async function holdTx(tx: Tx, studentId: string, input: HoldInput, idempotencyKe
 
   const slotAvailable = slot.total_units - slot.held_units - slot.allocated_units;
   if (slotAvailable < totalPortions) {
-    throw new DomainError("CAPACITY_CONFLICT", slotAvailable > 0 ? `Only ${slotAvailable} portion(s) fit in that pickup window.` : "That pickup window is full.", {
+    throw new DomainError("CAPACITY_CONFLICT", slotAvailable > 0 ? `Only ${slotAvailable} ${slotAvailable === 1 ? "portion fits" : "portions fit"} in that pickup window.` : "That pickup window is full.", {
       slotAvailable,
       retryable: false,
     });
@@ -156,7 +156,7 @@ async function holdTx(tx: Tx, studentId: string, input: HoldInput, idempotencyKe
     const available = b.total_portions - b.held_portions - b.allocated_portions;
     if (available < line.quantity) {
       const name = menu.find((m) => m.id === line.menuItemId)!.name;
-      throw new DomainError("CAPACITY_CONFLICT", available > 0 ? `Only ${available} portion(s) of ${name} left.` : `${name} is sold out for that day.`, {
+      throw new DomainError("CAPACITY_CONFLICT", available > 0 ? `Only ${available} ${available === 1 ? "portion" : "portions"} of ${name} left.` : `${name} is sold out for that day.`, {
         menuItemId: line.menuItemId,
         available,
       });

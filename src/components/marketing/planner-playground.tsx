@@ -125,7 +125,7 @@ export function PlannerPlayground() {
           <Badge tone={p.summary.feasible ? "success" : "warning"}>
             {p.summary.feasible
               ? "All paid portions covered"
-              : `${p.summary.atRiskPortions} portion(s) at risk`}
+              : `${p.summary.atRiskPortions} ${p.summary.atRiskPortions === 1 ? "portion" : "portions"} at risk`}
           </Badge>
           <Badge tone="neutral">
             {p.batches.length} batch{p.batches.length === 1 ? "" : "es"}
@@ -166,7 +166,7 @@ export function PlannerPlayground() {
             className="rounded-card border border-warning/30 bg-warning-bg p-4 text-sm text-warning"
           >
             <p className="font-semibold">
-              {r.quantity} portion(s) cannot be ready by {fmt(r.deadline)}
+              {r.quantity} {r.quantity === 1 ? "portion" : "portions"} cannot be ready by {fmt(r.deadline)}
             </p>
             <p className="mt-1">{r.reason}</p>
             {r.earliestPossibleFinish && (

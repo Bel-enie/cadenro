@@ -1,3 +1,4 @@
+import { headers } from "next/headers";
 import Link from "next/link";
 import { VendorShell } from "@/components/vendor/vendor-shell";
 import { Wordmark } from "@/components/marketing/site-nav";
@@ -9,7 +10,8 @@ import { maybeRunJobs } from "@/modules/jobs";
 export const dynamic = "force-dynamic";
 
 export default async function VendorLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await requireContext("/vendor");
+  const asked = (await headers()).get("x-cadenro-path") ?? "";
+  const ctx = await requireContext(asked.startsWith("/vendor") ? asked : "/vendor");
   const m = await currentVendorMembership(ctx);
   if (m) await maybeRunJobs();
   if (!m) {
