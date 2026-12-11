@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ArrowRight, Clock, MapPin } from "lucide-react";
 import type { VendorCardDto } from "@/modules/catalog";
 import { CategoryStrip } from "@/components/food-art";
-import { Badge, Card, DemoLabel, Money, WindowWAT } from "@/components/ui";
+import { Badge, Card, Money, WindowWAT } from "@/components/ui";
+import { RatingLine } from "@/components/reviews/stars";
 
 export function VendorCard({
   v,
@@ -20,7 +21,6 @@ export function VendorCard({
       <div className="relative flex items-end justify-between gap-3 bg-[linear-gradient(135deg,#fdf0cf_0%,#fbe6dc_100%)] px-5 pb-4 pt-5">
         <CategoryStrip categories={v.categories} vendorName={v.name} />
         <div className="flex flex-col items-end gap-1">
-          {v.isDemo && <DemoLabel />}
           {v.salesPaused && <Badge tone="warning">Sales paused</Badge>}
         </div>
       </div>
@@ -36,6 +36,13 @@ export function VendorCard({
         <p className="mt-1 flex items-center gap-1 text-sm text-muted">
           <MapPin className="size-3.5" aria-hidden /> {v.locationText}
         </p>
+        {v.rating && (
+          <RatingLine
+            average={v.rating.average}
+            count={v.rating.count}
+            className="mt-1.5"
+          />
+        )}
         {v.description && (
           <p className="mt-3 line-clamp-2 text-sm text-muted">
             {v.description}

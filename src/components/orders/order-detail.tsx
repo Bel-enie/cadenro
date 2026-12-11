@@ -5,7 +5,6 @@ import {
   Badge,
   Card,
   DateWAT,
-  DemoLabel,
   Money,
   StateBadge,
   TimeWAT,
@@ -60,7 +59,6 @@ export function OrderDetail({
               </h1>
             </div>
             <div className="flex items-center gap-2">
-              {order.dataMode === "demo" && <DemoLabel />}
               <StateBadge display={order.display} />
             </div>
           </div>

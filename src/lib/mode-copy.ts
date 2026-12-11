@@ -9,9 +9,9 @@ export function modeCopy() {
   const sample = c.DATA_MODE === "demo";
   const inventory = sample
     ? {
-        label: "Sample kitchens",
+        label: "Seed data",
         detail:
-          "Kitchens, meals and orders here are sample listings for trying Cadenro end to end.",
+          "Kitchens, meals and orders are seeded so Cadenro can be tried end to end.",
       }
     : {
         label: "Campus kitchens",
@@ -38,5 +38,19 @@ export function modeCopy() {
             detail: "Payments are real and processed by Novac.",
             tone: "success" as const,
           };
-  return { sample, inventory, payments, paymentMode: c.PAYMENT_MODE };
+  /**
+   * One quiet line for the very bottom of a page: the only place the demo data and test payments are named,
+   * at the owner's request (no per-card labels). Nothing when the data is real and payments are live.
+   */
+  const paymentsNote =
+    c.PAYMENT_MODE === "mock"
+      ? "Payments are simulated; no money moves."
+      : c.PAYMENT_MODE === "novac_sandbox"
+        ? "Payments run in Novac test mode; no real money is charged."
+        : null;
+  const footnote =
+    [sample ? "Menus, prices and reviews are illustrative." : null, paymentsNote]
+      .filter(Boolean)
+      .join(" ") || null;
+  return { sample, inventory, payments, footnote, paymentMode: c.PAYMENT_MODE };
 }

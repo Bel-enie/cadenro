@@ -1,6 +1,6 @@
 # Demo script
 
-Everything in this script runs in **demo mode** (`DATA_MODE=demo`, `PAYMENT_MODE=mock`), which the interface calls **Sample mode**: one badge in the navigation, seeded kitchens marked "sample kitchen", and a "no real money moves" notice on checkout. All vendors, meals, people and payments are fictional. No money moves. This is not evidence of a working Novac integration (see `novac-contract.md`).
+Everything in this script runs in **demo mode** (`DATA_MODE=demo`, with `PAYMENT_MODE=mock` locally or `novac_sandbox` on the hosted site). At the owner's request the interface carries no per-card labels: one line at the bottom of every page says the menus, prices and reviews are illustrative and that payments are simulated or run in Novac test mode, and checkout repeats it. All vendors, meals, people and payments are fictional. No real money moves. This is not evidence of a working Novac integration (see `novac-contract.md`).
 
 A hosted copy of the same demo runs at **https://cadenro.vercel.app** with the same fictional accounts; the local steps below are only needed to run it on your own machine.
 
@@ -25,11 +25,11 @@ npm run dev               # terminal 2 → http://localhost:3000
 | Pickup staff | `pickup@demo.cadenro.test` | `demo-vendor-2026` |
 | Platform admin | `admin@demo.cadenro.test` | `demo-admin-2026` |
 
-The same list is shown on the sign-in page under "Try it with a sample account" while the app runs in demo mode. These accounts never exist in a pilot database because the seed refuses to run there.
+The same list is shown on the sign-in page under "Try a test account" while the app runs in demo mode. These accounts never exist in a pilot database because the seed refuses to run there.
 
 ## Seeded scenario
 
-Vendor **Riverside Rice Corner** (sample), 15-minute pickup windows 11:30–14:30 WAT, two stations. For the next feasible service day: 24 paid portions of "Jollof rice & chicken" across seven orders in the 12:15 window (the TRD 24-portion planner fixture), one mixed order at 13:00, one order already marked ready, one unpaid live hold. Nine more sample kitchens fill the marketplace, each with its own owner account (password `demo-vendor-2026`) and no orders. Sunrise Amala Spot is invented. The other eight carry the names of Ile-Ife restaurants the owner chose for the hackathon presentation. None of those eight has joined Cadenro, and their menus and prices are invented samples:
+Vendor **Riverside Rice Corner** (sample), 15-minute pickup windows 11:30–14:30 WAT, two stations. For the next feasible service day: 24 paid portions of "Jollof rice & chicken" across seven orders in the 12:15 window (the TRD 24-portion planner fixture), one mixed order at 13:00, one order already marked ready, one unpaid live hold, and five orders that were paid, cooked, collected with their pickup code and then reviewed (three at Riverside, two at Sunrise Amala Spot; reviews exist only on these two invented kitchens). Nine more sample kitchens fill the marketplace, each with its own owner account (password `demo-vendor-2026`) and no orders. Sunrise Amala Spot is invented. The other eight carry the names of Ile-Ife restaurants the owner chose for the hackathon presentation. None of those eight has joined Cadenro, and their menus and prices are invented samples:
 
 | Kitchen | Owner account | Sample menu | Pickup windows (WAT) |
 |---|---|---|---|

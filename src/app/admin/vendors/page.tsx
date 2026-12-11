@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { approveVendorAction, suspendVendorAction } from "@/app/admin/actions";
 import { Flash } from "@/components/flash";
-import { Badge, Button, DemoLabel, inputClass, Notice, PageHeader, Table, tdClass, thClass, TimeWAT } from "@/components/ui";
+import { Badge, Button, inputClass, Notice, PageHeader, Table, tdClass, thClass, TimeWAT } from "@/components/ui";
 import { config } from "@/lib/config";
 import { requireContext } from "@/lib/session";
 import { platformAccountRef } from "@/modules/payments";
@@ -41,7 +41,7 @@ export default async function AdminVendorsPage({ searchParams }: { searchParams:
             <tr key={v.id}>
               <td className={tdClass}>
                 <p className="font-medium">
-                  {v.name} {v.isDemo && <DemoLabel />}
+                  {v.name} {v.isDemo && <Badge tone="neutral">Seeded</Badge>}
                 </p>
                 <p className="font-mono text-xs text-muted">{v.slug}</p>
               </td>

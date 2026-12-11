@@ -16,7 +16,7 @@ describe("sample reset", () => {
   beforeAll(async () => {
     await resetDb();
     await seedDemo();
-  });
+  }, 120_000);
   afterAll(async () => {
     await resetDb();
     await closePool();
@@ -40,7 +40,7 @@ describe("sample reset", () => {
     // Sample data was rebuilt, not accumulated: the same seed produces the same number of orders again.
     expect(await count("select id from orders")).toBe(ordersBefore);
     expect(await count("select id from vendors")).toBe(2 + SAMPLE_KITCHENS.length);
-  });
+  }, 120_000); // the reset re-seeds, including five orders taken all the way to a review
 
   it("refuses while any kitchen is not marked as sample data, and erases nothing", async () => {
     await q("update vendors set is_demo = false where slug = 'sunrise-amala-spot'");

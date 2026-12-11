@@ -4,13 +4,12 @@ import { Menu } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { buttonClass } from "@/components/ui";
 import { CartLink } from "@/components/cart/cart-link";
-import { ModeBadges } from "@/components/mode-badges";
 import type { SessionContext } from "@/lib/session";
 import { homeFor } from "@/lib/session";
 import { NavTabs } from "@/components/nav/nav-tabs";
 import { PopoverMenu } from "@/components/nav/popover-menu";
 
-// "Order food" already leads to the menus and Help sits in the footer, so the bar keeps only these two.
+// "Browse meals" already leads to the menus and Help sits in the footer, so the bar keeps only these two.
 const links = [
   { href: "/how-it-works", label: "How it works" },
   { href: "/for-vendors", label: "For kitchens" },
@@ -55,7 +54,6 @@ export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
           className="hidden gap-7 lg:flex"
         />
         <div className="hidden items-center gap-2 lg:flex">
-          <ModeBadges merged className="mr-1" />
           <CartLink />
           {ctx ? (
             <Link
@@ -70,7 +68,7 @@ export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
             </Link>
           )}
           <Link href="/marketplace" className={buttonClass("primary", "sm")}>
-            Order food
+            Browse meals
           </Link>
         </div>
         <div className="flex items-center gap-1.5 lg:hidden">
@@ -84,9 +82,6 @@ export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
             }
           >
             <ul className="flex flex-col">
-              <li className="px-3 pb-2 pt-1">
-                <ModeBadges />
-              </li>
               {menuLinks.map((l) => (
                 <li key={l.href}>
                   <Link
@@ -119,7 +114,7 @@ export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
                   href="/marketplace"
                   className={buttonClass("primary", "sm", "w-full")}
                 >
-                  Order food
+                  Browse meals
                 </Link>
               </li>
             </ul>

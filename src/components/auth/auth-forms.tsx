@@ -27,7 +27,6 @@ import { signInAction, signUpAction, type AuthState } from "@/app/auth/actions";
 import {
   Button,
   cn,
-  DemoLabel,
   Field,
   inputClass,
   Notice,
@@ -341,13 +340,11 @@ export function SignInForm({
             className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink"
           >
             <Sparkles aria-hidden className="size-4 text-warning" />
-            Explore with a sample account
-            <DemoLabel>Sample mode</DemoLabel>
+            Try a test account
           </h2>
           <p className="mt-1.5 text-xs leading-relaxed text-muted">
-            These accounts exist only in sample mode, where the kitchens are
-            fictional and nothing is a real order, which is why their passwords
-            can be shown. Pick one to sign in as that role.
+            These accounts exist only while Cadenro runs in test mode, which is
+            why their passwords can be shown. Pick one to sign in as that role.
           </p>
           <ul className="mt-3 grid grid-cols-2 gap-2">
             {samples.map((a) => {
@@ -384,7 +381,7 @@ export function SignInForm({
           </ul>
           <details className="mt-3 text-xs">
             <summary className="cursor-pointer font-medium text-muted hover:text-ink">
-              Show sample emails and passwords
+              Show test emails and passwords
             </summary>
             <ul className="mt-2 space-y-1 break-all font-mono text-[11px] text-ink">
               {samples.map((a) => (

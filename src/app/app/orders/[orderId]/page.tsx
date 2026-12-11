@@ -10,6 +10,9 @@ import { CancelOrderButton } from "@/components/orders/student-actions";
 import { Button, Card, Notice } from "@/components/ui";
 import { requireContext } from "@/lib/session";
 import { getOrderForStudent } from "@/modules/orders";
+import { reviewForOrder } from "@/modules/reviews";
+import { ReviewForm } from "@/components/reviews/review-form";
+import { Stars } from "@/components/reviews/stars";
 
 export const metadata: Metadata = { title: "Order" };
 
@@ -26,6 +29,8 @@ export default async function StudentOrderPage({
   const order = await getOrderForStudent(ctx.user.id, orderId);
   if (!order) notFound();
   const paid = order.paymentState === "VERIFIED";
+  const collected = order.fulfillmentState === "COLLECTED";
+  const myReview = collected ? await reviewForOrder(ctx.user.id, order.id) : null;
   const step = order.fulfillmentState === "COLLECTED" ? 4 : paid ? 3 : 2;
   const stopped =
     ["CANCELLED", "NO_SHOW"].includes(order.fulfillmentState) ||
@@ -73,7 +78,29 @@ export default async function StudentOrderPage({
           </>
         }
         aside={
-          order.hasPickupCode ? (
+          collected ? (
+            myReview ? (
+              <Card className="p-5 text-sm">
+                <h2 className="font-semibold">Your review</h2>
+                <Stars value={myReview.rating} size="md" className="mt-2" />
+                {myReview.comment && (
+                  <p className="mt-2 text-ink">&ldquo;{myReview.comment}&rdquo;</p>
+                )}
+                <p className="mt-2 text-muted">
+                  Shown on{" "}
+                  <Link
+                    href={`/app/vendors/${order.vendor.slug}#reviews-h`}
+                    className="font-medium text-primary hover:underline"
+                  >
+                    {order.vendor.name}&apos;s page
+                  </Link>
+                  .
+                </p>
+              </Card>
+            ) : (
+              <ReviewForm orderId={order.id} vendorName={order.vendor.name} />
+            )
+          ) : order.hasPickupCode ? (
             <PickupCode orderId={order.id} />
           ) : (
             <Card className="p-5 text-sm">

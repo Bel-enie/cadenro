@@ -36,6 +36,30 @@ const PHOTOS: Array<FoodPhoto & { match: RegExp }> = [
     alt: "Party tray of rice, grilled chicken, plantain and small chops",
     caption: "Small chops party tray",
   },
+  {
+    match: /\bcoleslaw\b/i,
+    src: "/images/food/coleslaw.webp",
+    alt: "A bowl of coleslaw with cabbage and carrot",
+    caption: "Coleslaw",
+  },
+  {
+    match: /\bewa agoyin\b|\bagoyin\b/i,
+    src: "/images/food/ewa-agoyin.webp",
+    alt: "Ewa agoyin in pepper sauce with fried plantain, packed with bread",
+    caption: "Ewa agoyin & bread",
+  },
+  {
+    match: /\bpounded yam\b.*\begusi\b/i,
+    src: "/images/food/pounded-yam-egusi.webp",
+    alt: "Pounded yam beside a bowl of egusi soup with meat",
+    caption: "Pounded yam & egusi",
+  },
+  {
+    match: /\bzobo\b/i,
+    src: "/images/food/zobo.webp",
+    alt: "A glass of chilled zobo with ice",
+    caption: "Zobo, chilled",
+  },
 ];
 
 export function foodPhotoFor(name: string): FoodPhoto | null {

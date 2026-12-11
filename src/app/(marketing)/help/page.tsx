@@ -60,7 +60,7 @@ const sections = (
           </a>{" "}
           with your order reference (shown on the order page). This address is a
           placeholder until the pilot support channel is agreed; it is not
-          monitored in sample mode.
+          monitored yet.
         </>,
       ],
     ],
@@ -95,8 +95,8 @@ const sections = (
     title: "Modes and your data",
     items: [
       [
-        `What do “${mode.inventory.label}” and “${mode.payments.label}” mean?`,
-        `${mode.inventory.detail} ${mode.payments.detail}`,
+        `What does “${mode.payments.label}” mean?`,
+        mode.payments.detail,
       ],
       [
         "What do you store?",

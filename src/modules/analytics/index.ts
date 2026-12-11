@@ -6,7 +6,10 @@ export interface VendorOverview {
   localDate: string;
   asOf: string;
   dataMode: string;
+  /** Paid orders for the day not yet collected (to cook, cooking or ready at the counter). */
   paidOpen: { orders: number; portions: number; amountKobo: string };
+  /** Paid portions not yet cooked: not started or on the stove. Ready plates are excluded. */
+  paidToCookPortions: number;
   liveHolds: { orders: number; portions: number };
   preparing: number;
   ready: number;
@@ -22,9 +25,11 @@ export interface VendorOverview {
 export async function vendorOverview(vendorId: string, localDate: string, dataMode: string): Promise<VendorOverview> {
   const dayFilter = "(o.promised_start at time zone 'Africa/Lagos')::date = $2::date";
   const [paid, holds, states, cases, grossToday, grossAll, refunds, deadlines, slots] = await Promise.all([
-    one<{ orders: string; portions: string; amount: string }>(
-      `select count(*)::text as orders, coalesce(sum((select sum(quantity) from order_items oi where oi.order_id = o.id)), 0)::text as portions, coalesce(sum(o.total_kobo), 0)::text as amount
-         from orders o where o.vendor_id = $1 and ${dayFilter} and o.payment_state = 'VERIFIED' and o.allocation_state = 'ALLOCATED' and o.fulfillment_state in ('NOT_STARTED','PREPARING','READY')`,
+    one<{ orders: string; portions: string; to_cook: string; amount: string }>(
+      `select count(*)::text as orders, coalesce(sum(p.portions), 0)::text as portions,
+              coalesce(sum(p.portions) filter (where o.fulfillment_state in ('NOT_STARTED','PREPARING')), 0)::text as to_cook,
+              coalesce(sum(o.total_kobo), 0)::text as amount
+         from orders o cross join lateral (select sum(quantity) as portions from order_items oi where oi.order_id = o.id) p where o.vendor_id = $1 and ${dayFilter} and o.payment_state = 'VERIFIED' and o.allocation_state = 'ALLOCATED' and o.fulfillment_state in ('NOT_STARTED','PREPARING','READY')`,
       [vendorId, localDate],
     ),
     one<{ orders: string; portions: string }>(
@@ -49,9 +54,9 @@ export async function vendorOverview(vendorId: string, localDate: string, dataMo
     one<{ n: string }>("select coalesce(sum(amount_kobo), 0)::text as n from financial_entries where vendor_id = $1 and entry_type = 'REFUND_CONFIRMED'", [vendorId]),
     q<{ id: string; public_reference: string; promised_start: Date; portions: string; fulfillment_state: string }>(
       `select o.id, o.public_reference, o.promised_start, (select sum(quantity) from order_items oi where oi.order_id = o.id)::text as portions, o.fulfillment_state
-         from orders o where o.vendor_id = $1 and o.payment_state = 'VERIFIED' and o.allocation_state = 'ALLOCATED' and o.fulfillment_state in ('NOT_STARTED','PREPARING')
+         from orders o where o.vendor_id = $1 and ${dayFilter} and o.payment_state = 'VERIFIED' and o.allocation_state = 'ALLOCATED' and o.fulfillment_state in ('NOT_STARTED','PREPARING')
           and o.promised_end > now() order by o.promised_start limit 5`,
-      [vendorId],
+      [vendorId, localDate],
     ),
     q<{ id: string; start_at: Date; end_at: Date; total_units: number; held_units: number; allocated_units: number }>(
       `select s.id, s.start_at, s.end_at, s.total_units, s.held_units, s.allocated_units from pickup_slots s join service_days d on d.id = s.service_day_id
@@ -64,6 +69,7 @@ export async function vendorOverview(vendorId: string, localDate: string, dataMo
     asOf: new Date().toISOString(),
     dataMode,
     paidOpen: { orders: Number(paid!.orders), portions: Number(paid!.portions), amountKobo: paid!.amount },
+    paidToCookPortions: Number(paid!.to_cook),
     liveHolds: { orders: Number(holds!.orders), portions: Number(holds!.portions) },
     preparing: Number(states!.preparing),
     ready: Number(states!.ready),

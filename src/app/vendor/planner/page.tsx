@@ -214,7 +214,7 @@ export default async function PlannerPage({
             </div>
             {rows.length === 0 ? (
               <p className="px-5 py-6 text-sm text-muted">
-                No paid orders to cook for this day.
+                Nothing left to cook for this day.
               </p>
             ) : (
               <ol className="mt-3 divide-y divide-border border-t border-border">

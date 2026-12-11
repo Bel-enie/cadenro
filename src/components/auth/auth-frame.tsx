@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { Wordmark } from "@/components/marketing/site-nav";
-import { ModeBadges } from "@/components/mode-badges";
+import { ModeFootnote } from "@/components/mode-badges";
 
 /**
  * Shared frame for the sign-in and sign-up pages: a full-width top bar (back arrow and logo on the left, the
@@ -65,7 +65,6 @@ export function AuthFrame({
             <p className="mx-auto mt-2 max-w-sm text-center text-sm text-muted">
               {lead}
             </p>
-            <ModeBadges className="mt-4 justify-center" />
             <div className="mt-6">{children}</div>
           </section>
           {footer && (
@@ -73,6 +72,7 @@ export function AuthFrame({
               {footer}
             </div>
           )}
+          <ModeFootnote className="mt-6 text-center text-xs text-muted" />
         </div>
       </main>
     </>

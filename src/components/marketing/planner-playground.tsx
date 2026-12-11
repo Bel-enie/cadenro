@@ -35,7 +35,7 @@ export function PlannerPlayground() {
       lines.push({
         orderItemId: `l${i}`,
         orderId: `o${i}`,
-        orderRef: `CDN-SAMPLE-${String(i + 1).padStart(2, "0")}`,
+        orderRef: `CDN-PLAN-${String(i + 1).padStart(2, "0")}`,
         itemId: "rice",
         quantity: qty,
         dueAt: t("12:15"),

@@ -19,16 +19,23 @@ import { cleanName, featuredFirst, todaysDishes } from "@/modules/catalog/dishes
 import { getPlan } from "@/modules/planning";
 import { one } from "@/lib/db";
 import { DishArt, HeroSpread } from "@/components/food-art";
-import { FoodPhotoCircle } from "@/components/food-photo";
-import { CTA_PHOTO, HERO_PHOTO } from "@/lib/food-photos";
+import { CTA_PHOTO } from "@/lib/food-photos";
+
+/** The owner's banners (supplied 2026-12-11), shown in turn behind the hero; see docs/photo-requests.md. */
+const HERO_SLIDES = [
+  { src: "/images/hero/jollof-moi-moi-zobo.webp", alt: "Jollof rice with grilled chicken and fried plantain, moi moi in its leaf, pepper sauce and a glass of zobo" },
+  { src: "/images/hero/pounded-yam-egusi.webp", alt: "Pounded yam with egusi soup and assorted meat, beside a bowl of vegetables" },
+  { src: "/images/hero/seafood-jollof.webp", alt: "Jollof rice with grilled prawns, calamari and lime, with fried plantain and pepper sauce" },
+  { src: "/images/hero/jollof-chicken-plantain.webp", alt: "Jollof rice with grilled chicken, fried plantain and a fresh salad" },
+];
 import { BrandFilm } from "@/components/marketing/brand-film";
 import { EcosystemMarquee } from "@/components/marketing/ecosystem-marquee";
-import { Garnish } from "@/components/marketing/garnish";
+import { HeroCarousel } from "@/components/marketing/hero-carousel";
 import { VendorCard } from "@/components/marketing/vendor-card";
 import { Squiggle } from "@/components/flourish";
 import { PaperSeam } from "@/components/paper-edge";
 import { PlateTile } from "@/components/plate-tile";
-import { Badge, DemoLabel, buttonClass, Money, TimeWAT } from "@/components/ui";
+import { Badge, buttonClass, Money, TimeWAT } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
 
@@ -91,7 +98,7 @@ const steps = (mock: boolean) => [
     icon: CreditCard,
     title: "Pay once. We confirm it.",
     body: mock
-      ? "Checkout opens the payment simulator while Cadenro runs in sample mode. Your order turns paid only after Cadenro has confirmed the payment itself."
+      ? "Checkout opens the payment simulator while Cadenro runs with simulated payments. Your order turns paid only after Cadenro has confirmed the payment itself."
       : "Checkout runs on Novac. Your order turns paid only after Cadenro has confirmed the payment with Novac itself, never from the redirect alone.",
   },
   {
@@ -109,7 +116,7 @@ const faq = (mock: boolean): Array<[string, string]> => [
   [
     "How do I pay?",
     mock
-      ? "In sample mode, checkout opens Cadenro's payment simulator and no money moves. With payments switched on, checkout runs on Novac, and an order counts as paid only after Cadenro has checked the payment with Novac."
+      ? "With simulated payments, checkout opens Cadenro's payment simulator and no money moves. With payments switched on, checkout runs on Novac, and an order counts as paid only after Cadenro has checked the payment with Novac."
       : "Checkout runs on Novac, Cadenro's payment provider. While Cadenro is in test mode it uses Novac's test environment with test cards, so no real money is charged. Either way, an order counts as paid only after Cadenro has checked the payment with Novac.",
   ],
   [
@@ -132,31 +139,34 @@ const faq = (mock: boolean): Array<[string, string]> => [
 
 export default async function LandingPage() {
   const { vendors, dishes, preview } = await landingData();
-  const sample = config().DATA_MODE === "demo";
   const mock = config().PAYMENT_MODE === "mock";
   const openNow = vendors.filter((x) => x.nextWindow && !x.salesPaused);
   const spotlight = openNow[0] ?? vendors[0];
 
   return (
     <>
-      {/* Hero: one line, one action, one plate. */}
-      <section className="hero-saffron grain relative overflow-hidden">
-        <Garnish side="left" className="-left-12 bottom-4" />
-        <Garnish side="right" className="-right-10 top-2" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 pb-16 pt-10 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-10 lg:pb-24 lg:pt-14">
-          <div>
-            <p className="anim-slide-down inline-flex items-center gap-2 rounded-full bg-surface/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+      {/* Hero: the owner's photos crossfade behind still words, one main action. */}
+      <section className="relative isolate overflow-hidden bg-ink text-white">
+        <HeroCarousel
+          slides={HERO_SLIDES}
+          seconds={6}
+          className="absolute inset-0 -z-10"
+          overlayClassName="bg-[linear-gradient(180deg,rgb(24_14_8/0.5)_0%,rgb(24_14_8/0.78)_100%)] lg:bg-[linear-gradient(90deg,rgb(24_14_8/0.9)_0%,rgb(24_14_8/0.74)_34%,rgb(24_14_8/0.3)_62%,rgb(24_14_8/0.08)_100%)]"
+        />
+        <div className="relative mx-auto flex min-h-[560px] max-w-6xl items-center px-4 pb-24 pt-12 sm:px-6 lg:min-h-[640px]">
+          <div className="max-w-xl">
+            <p className="anim-slide-down inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-accent ring-1 ring-white/15 backdrop-blur-sm">
               <LogoMark solid className="size-3.5" />{" "}
               {BRAND.tagline.replace(/\.$/, "")} · Ile-Ife
             </p>
-            <h1 className="anim-zoom-in mt-5 text-balance text-[2.7rem] font-semibold leading-[1.03] [--anim-delay:100ms] sm:text-6xl lg:text-[4rem]">
+            <h1 className="anim-zoom-in mt-5 text-balance text-[2.7rem] font-semibold leading-[1.03] text-white [--anim-delay:100ms] sm:text-6xl lg:text-[4rem]">
               Hot food, ready{" "}
-              <span className="relative text-primary sm:whitespace-nowrap">
+              <span className="relative text-accent sm:whitespace-nowrap">
                 when you walk up.
-                <Squiggle className="absolute -bottom-3 left-0 hidden w-full text-primary/70 sm:block" />
+                <Squiggle className="absolute -bottom-3 left-0 hidden w-full text-accent/80 sm:block" />
               </span>
             </h1>
-            <p className="anim-fade-up mt-6 max-w-md text-lg text-cocoa/80 [--anim-delay:350ms]">
+            <p className="anim-fade-up mt-6 max-w-md text-lg text-white/85 [--anim-delay:350ms]">
               Pre-order from campus kitchens, pick a pickup time and skip the
               queue.
             </p>
@@ -165,26 +175,26 @@ export default async function LandingPage() {
                 href="/marketplace"
                 className={buttonClass("primary", "lg", "rounded-full px-6")}
               >
-                Browse today&apos;s menus{" "}
+                Browse meals{" "}
                 <ArrowRight className="size-4" aria-hidden />
               </Link>
               <Link
                 href="/for-vendors"
-                className="inline-flex h-12 items-center rounded-full px-4 text-sm font-semibold text-cocoa underline-offset-4 transition-colors hover:bg-surface/50 hover:underline"
+                className="inline-flex h-12 items-center rounded-full px-4 text-sm font-semibold text-white/90 underline-offset-4 transition-colors hover:bg-white/10 hover:underline"
               >
                 I run a kitchen
               </Link>
             </div>
             {spotlight?.nextWindow && (
-              <div className="anim-fade mt-8 inline-flex items-start gap-2.5 rounded-[18px] [--anim-delay:750ms] bg-surface/70 px-4 py-2.5 text-sm text-cocoa/85">
+              <div className="anim-fade mt-8 inline-flex items-start gap-2.5 rounded-[18px] bg-white/10 px-4 py-2.5 text-sm text-white/85 ring-1 ring-white/15 backdrop-blur-sm [--anim-delay:750ms]">
                 <span
                   aria-hidden
-                  className="mt-1.5 size-2 shrink-0 rounded-full bg-primary"
+                  className="mt-1.5 size-2 shrink-0 rounded-full bg-accent"
                 />
                 <div>
-                  <p className="font-semibold text-ink">
+                  <p className="font-semibold text-white">
                     {openNow.length} kitchen{openNow.length === 1 ? "" : "s"}{" "}
-                    taking pre-orders {sample && <DemoLabel />}
+                    taking pre-orders
                   </p>
                   <p>
                     Next pickup {dayLabel(spotlight.nextWindow.start)}{" "}
@@ -193,25 +203,6 @@ export default async function LandingPage() {
                   </p>
                 </div>
               </div>
-            )}
-          </div>
-
-          <div className="anim-zoom-in relative mx-auto w-full max-w-[500px] [--anim-delay:200ms]">
-            {HERO_PHOTO ? (
-              <FoodPhotoCircle
-                photo={HERO_PHOTO}
-                priority
-                sizes="(min-width: 1024px) 500px, 90vw"
-                className="mx-auto w-[88%]"
-              />
-            ) : (
-              <>
-                <div
-                  aria-hidden
-                  className="absolute inset-[8%] rounded-full bg-[#f6c443] shadow-[inset_0_-24px_48px_rgb(200_68_28/0.14)]"
-                />
-                <HeroSpread className="relative" />
-              </>
             )}
           </div>
         </div>
@@ -580,7 +571,7 @@ export default async function LandingPage() {
                   href="/marketplace"
                   className={buttonClass("accent", "lg")}
                 >
-                  Browse menus
+                  Browse meals
                 </Link>
                 <Link
                   href="/auth/sign-up"
@@ -660,11 +651,10 @@ function KitchenPreview({
         <div className="flex items-center justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wide text-muted">
-              Kitchen overview · today
+              Kitchen overview · {dayLabel(`${overview.localDate}T12:00:00+01:00`)}
             </p>
             <p className="font-semibold">{clean(vendor.name)}</p>
           </div>
-          {vendor.isDemo && <DemoLabel />}
         </div>
         <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
           <div className="rounded-control bg-primary-soft p-3">
@@ -737,7 +727,9 @@ function KitchenPreview({
               <li className="text-white/70">
                 {plan.summary.atRiskPortions > 0
                   ? `Nothing can start now: ${plan.summary.atRiskPortions} paid plate(s) are past their pickup time, so they are flagged instead of being given a new promise.`
-                  : "No paid orders for this day yet."}
+                  : overview.paidOpen.orders > 0
+                    ? "Nothing left to cook: every paid plate is cooking or ready for pickup."
+                    : "No paid orders for this day yet."}
               </li>
             )}
           </ul>

@@ -20,6 +20,8 @@ export interface VendorCardDto {
   minPriceKobo: string | null;
   nextWindow: { start: string; end: string; availableUnits: number } | null;
   categories: string[];
+  /** Average of reviews from collected orders; absent until the kitchen has one. */
+  rating?: { average: number; count: number } | null;
 }
 
 export interface MenuItemDto {
@@ -97,8 +99,12 @@ export async function listPublishedVendors(): Promise<VendorCardDto[]> {
     next_start: Date | null;
     next_end: Date | null;
     next_available: number | null;
+    rating_avg: string | null;
+    rating_count: string;
   }>(
     `select v.id, v.slug, v.name, v.description, v.location_text, v.is_demo, v.sales_paused,
+            (select avg(r.rating)::text from order_reviews r where r.vendor_id = v.id) as rating_avg,
+            (select count(*) from order_reviews r where r.vendor_id = v.id)::text as rating_count,
             (select count(*) from menu_items m where m.vendor_id = v.id and m.active and m.archived_at is null)::text as item_count,
             (select min(price_kobo) from menu_items m where m.vendor_id = v.id and m.active and m.archived_at is null)::text as min_price,
             (select array_agg(distinct m.category order by m.category) from menu_items m where m.vendor_id = v.id and m.active and m.archived_at is null) as categories,
@@ -125,6 +131,7 @@ export async function listPublishedVendors(): Promise<VendorCardDto[]> {
     minPriceKobo: r.min_price,
     nextWindow: r.next_start ? { start: r.next_start.toISOString(), end: r.next_end!.toISOString(), availableUnits: r.next_available ?? 0 } : null,
     categories: r.categories ?? [],
+    rating: Number(r.rating_count) > 0 ? { average: Math.round(Number(r.rating_avg) * 10) / 10, count: Number(r.rating_count) } : null,
   }));
 }
 

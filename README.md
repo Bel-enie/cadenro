@@ -1,99 +1,166 @@
 # Cadenro
 
-**Demand meets intelligence.** Campus food pre-ordering with independently verified payment, capacity-aware pickup windows, a deterministic kitchen production planner and single-use pickup codes. Built by **Team Offscript** for the GDG OAU Builders Jam 2026 (the specification documents in `docs/` still use the working name "Demanova").
+**Demand meets intelligence.** Campus food you pay for ahead and collect on time.
 
-> Status in one line: the full student → payment verification → kitchen → single-use handover → reconciled ledger loop works end to end against a real PostgreSQL database and **Novac's test environment** (real sandbox checkout and server-side verification, reference `CDN-HW7H-65AP-PAY1`; no real money). Live payments are not enabled; see `docs/NOVAC_INTEGRATION.md`. No pilot has run and no outcome metrics are claimed.
+A student picks dishes from one campus kitchen, chooses a pickup time that still has room, and pays through **Novac**. The order counts as paid only when Cadenro has asked Novac itself; the browser's word is never enough. Paid orders become the kitchen's cooking plan. The kitchen marks each order cooking, then ready. The student collects it with a pickup code that works once, at that kitchen only. Both sides then see the same completed handover and the same ledger row.
 
-## What it does
+**[Live app](https://cadenro.vercel.app)** · [Judge in 3 minutes](JUDGE.md) · [Demo script](docs/demo.md) · [Novac integration](docs/NOVAC_INTEGRATION.md) · [Decisions](docs/DECISIONS.md) · [Known limitations](docs/known-limitations.md) · Run the proof: `npm run judge`
 
-| Role | Where | What works |
-|---|---|---|
-| Public | `/`, `/marketplace`, `/vendors/[slug]`, `/how-it-works`, `/for-vendors`, `/help`, `/privacy`, `/terms` | Product tour with live seeded data, interactive planner playground, vendor storefronts with live window availability |
-| Student | `/app` | Cart (one vendor), pickup-window choice, atomic 10-minute hold, checkout, server-side payment verification, live order status, durable alerts, QR + manual pickup code, cancellation requests |
-| Vendor staff | `/vendor` | Overview KPIs (paid vs unpaid holds), orders queue, kitchen board, deterministic production planner with approval, pickup scanner (camera + manual), menu versioning, service days/windows/budgets, ledger + CSV, staff roles |
-| Platform support/admin | `/admin` | Health counters, case queue, evidence-backed refund recording, vendor approval/suspension, append-only audit log, job runner, demo reset (demo mode only) |
+Built by **Team Offscript** for the GDG OAU Builders Jam 2026. The specification documents in `docs/` use the working name "Demanova". Payments run in **Novac test mode**: no real money has moved.
 
-While the app runs on seeded data with simulated payments, every page carries a **Sample mode** badge and seeded kitchens are marked as sample kitchens; the badge disappears only in a pilot configuration with a real provider.
+## Claims, and where each one is proved
 
-## Stack
+| Claim | Proof |
+|---|---|
+| Nothing is oversold. Two students racing for the last portion or the last pickup place: exactly one gets it | `tests/integration/reservations.test.ts` T03, T04 (concurrent holds on a real PostgreSQL), T05 (a multi-item hold that fails halfway rolls back everything). `tests/integration/schema.test.ts`: the database itself refuses a portion budget or a pickup counter that would go over its total or below zero |
+| The server sets every price. A changed menu is re-quoted, never charged silently | T07 ignores prices and totals sent by the client; T22 in `catalog.test.ts` re-quotes a cart holding an old menu version; `tests/unit/cart-reconcile.test.ts` never applies a changed price without the student accepting it |
+| An order turns paid only after Cadenro asks the provider itself | T09 and T10/T11 in `payments.test.ts`: one ledger entry and one allocation, even under concurrent verification. `novac.test.ts`: the order stays unpaid while Novac says pending, and a forged "successful" webhook cannot pay it. `tests/unit/milestones.test.ts`: the student's screen never shows "paid" before the server verified it |
+| Wrong money is never posted silently | T12 (wrong amount), T12b (another merchant's account) and T17 (two payments for one order) each open a case with no silent credit. `novac.test.ts`: a success without Cadenro's nonce, a live-mode success seen by a test deployment, a reversal after verification and an unknown reference are each quarantined or ignored |
+| A lost provider response never leads to a second charge | T13 in `payments.test.ts`; in `novac.test.ts` the retry asks Novac about the same reference before ever creating a new one |
+| A paid order is never dropped | T14a (paid after the hold expired, room left: the place is taken back once), T14b (window now full: a paid-unallocated case, never sold twice), T15 (expiry racing verification), T16 (a stale failure after success changes nothing), T33 (provider outage: new checkout pauses, existing orders untouched) |
+| The kitchen can only cook paid orders, in order | T18 in `fulfilment.test.ts`; `schema.test.ts`: PostgreSQL refuses an order marked preparing without a verified payment and an allocation |
+| A pickup code works once, only at its kitchen | T19 (wrong kitchen refused), T20 (two simultaneous scans: one handover; a replay returns the same result), T21 (rotated, tampered and expired codes refused; guessing is rate limited), T38 (a no-show stays paid and cannot be collected) |
+| One kitchen's staff cannot touch another kitchen's menu, windows or orders | `catalog.test.ts` cross-tenant tests; T19 |
+| The cooking plan is deterministic and states the exact shortfall | `tests/unit/planner.test.ts`: T24 (24 portions due 12:15 → two 12-portion batches finishing by 12:10), T25 (at 11:50 only one batch fits: exactly 12 portions flagged short), the same snapshot always gives the same plan and hash, started work is never re-planned |
+| Only a student who collected an order can review it, once | `tests/integration/reviews.test.ts`: not before collection, not someone else's order, not twice; the public list shows first names only |
+| A wrong configuration refuses to start | T37 in `tests/unit/config.test.ts`: no simulated payments with real data; no live money without pilot data, live keys and an explicit opt-in; no test key in live mode or the reverse |
+| Kitchen notifications arrive once, even when a handler crashes | T30 in `fulfilment.test.ts`: the outbox retries without duplicating |
+| The audit log is append-only | `schema.test.ts`: PostgreSQL refuses any update or delete |
+| Novac test payments work end to end on the live app | Every deploy reruns `npm run e2e:smoke` against https://cadenro.vercel.app: a fresh Novac test payment is verified, cooked, collected once and written to the ledger. Each run's reference is in `docs/test-report.md`; the evidence and the integration contract are in `docs/NOVAC_INTEGRATION.md` |
 
-Next.js 16 (App Router, server actions, route handlers) · React 19 · TypeScript strict · Tailwind CSS 4 · PostgreSQL via `pg` with hand-written SQL migrations · Zod · Vitest · `embedded-postgres` for a real local database (no Docker needed). Money is stored as integer kobo; times in UTC and shown in West Africa Time.
+`npm run judge` runs the typecheck, the lint and every test once, then prints each claim above with ✓ only if every test it names ran and passed. A renamed or deleted test fails its claim instead of passing it silently. The output of a real run is in [JUDGE.md](JUDGE.md).
 
-## Setup
+## How an order moves
 
-```bash
-npm install                 # approves the two postinstall scripts listed in package.json "allowScripts"
-cp .env.example .env        # then fill in the values below
-npm run db:start            # real local PostgreSQL in .data/pg (leave running)
-npm run db:migrate
-npm run db:seed             # fictional demo tenant; refuses pilot mode
-npm run dev                 # http://localhost:3000
+```
+Student    picks dishes from one kitchen and a pickup time with room
+  ↓  createHold: one transaction locks the portion budgets and the pickup slot in a fixed order
+Held       capacity counted for 10 minutes, nothing charged
+  ↓  startCheckout: a Novac checkout under a unique reference, created outside any database transaction
+Novac      the student pays on Novac's hosted page (test cards in test mode)
+  ↓  verifyAttempt: Cadenro asks Novac; reference, nonce, amount, currency and merchant must all match
+Paid       the hold becomes an allocation exactly once, with one ledger entry
+  ↓  planner: paid demand → batches per station, and the exact shortfall when it cannot all be ready in time
+Kitchen    preparing → ready; the student gets a stored notification and a signed pickup code
+  ↓  redeemPickupCode: that kitchen's pickup staff, one transaction, once
+Collected  both accounts show the handover; the ledger row reconciles
+  ↓
+Review     the student may rate the order once
 ```
 
-Environment variable names (values never go in the repo):
+An order keeps four states apart, each in its own column with a database check: **payment** (unpaid, pending, verified), **allocation** (held, allocated, released, exception), **fulfilment** (preparing, ready, collected, no-show) and **refund**. Being paid and being cooked are never the same fact.
+
+## What happens when a payment goes wrong
+
+| Situation | What Cadenro does | Test |
+|---|---|---|
+| The browser comes back from checkout, but Novac still says pending | The order stays unpaid; the poller keeps asking Novac | `novac.test.ts` |
+| A "successful" webhook arrives | It only triggers Cadenro's own check with Novac. Novac's webhooks are unsigned, so they are never evidence | `novac.test.ts` |
+| The amount paid is not the amount owed | Recorded as unmatched money with a case for support; the order stays unpaid | T12 |
+| The money went to another merchant account | Quarantined, no ledger credit | T12b |
+| Paid after the hold expired, and the window still has room | The place is taken back, exactly once | T14a |
+| Paid after the hold expired, and the window is now full | A paid-unallocated case for support. The place is never sold twice and the payment is never lost | T14b |
+| Two successful payments for one order | Both recorded, one allocation, one excess-payment case | T17 |
+| Novac's response to "create checkout" is lost | The attempt is marked uncertain; the retry asks Novac about the same reference first. No second charge | T13 |
+| Novac is down | New checkout pauses with a reason; existing orders and pending attempts are untouched | T33 |
+| A payment is reversed after verification | A case is opened and nothing changes silently | `novac.test.ts` |
+
+## Can I break it?
+
+Try it on the [live app](https://cadenro.vercel.app) with the test accounts listed on the sign-in page. [JUDGE.md](JUDGE.md) has the steps.
+
+- **Collect the same order twice.** The second scan is refused as already collected (T20).
+- **Scan an order at the wrong kitchen.** It is refused as an invalid code (T19).
+- **Guess pickup codes.** Codes are signed and expire, and guessing is rate limited (T21).
+- **Race a friend for the last portion.** One of you gets it; the other is told it is gone, and nothing is charged (T03, T04).
+- **Close the payment tab, or come back without paying.** The order never turns paid on the browser's word.
+
+## Try it locally
+
+Node 22 or later. No Docker: a real PostgreSQL runs from `embedded-postgres`.
+
+```bash
+npm install
+npm run judge            # every claim above: typecheck, lint, all tests; offline, no credential
+cp .env.example .env     # names only; see the table below
+npm run db:start         # a local PostgreSQL in .data/pg (leave it running)
+npm run db:migrate && npm run db:seed
+npm run dev              # http://localhost:3000
+```
+
+With no Novac keys, use `PAYMENT_MODE=mock`. Checkout then opens Cadenro's own payment simulator, which is clearly marked and moves no money. It is not evidence of the Novac integration.
+
+| Command | What it runs |
+|---|---|
+| `npm run judge` | Typecheck, lint and every test, then each claim with ✓ or ✕ |
+| `npm test` | Unit tests: planner, config, money and time, Novac adapter, order board, Smart Slots |
+| `npm run test:integration` | Integration tests on a disposable real PostgreSQL: concurrency, payments, Novac, fulfilment, catalog, reviews |
+| `npm run e2e:smoke` | The whole student → kitchen → pickup journey over HTTP against a running server (`APP_URL`); in Novac test mode it makes a real test payment |
+| `npm run novac:check` | One checkout and verification against Novac's test environment |
+| `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit` |
+| `npm run build` then `npm start` | Production build and server |
+| `npm run qa` | Lint, typecheck, all tests and the build |
+| `npm run demo:reset` | Rebuild the demo kitchens, keeping accounts and sign-ins; refuses real data and live payments |
+| `npm run jobs:run` | One pass of hold expiry, payment polling, notification dispatch and no-show flagging |
+
+Environment variable names (values never go in the repository):
 
 | Name | Purpose |
 |---|---|
-| `APP_URL`, `APP_ENV` | Public origin (used for same-origin checks) and `development` / `test` / `production` |
-| `DATA_MODE` | `demo` (fictional tenants, mock payments allowed) or `pilot` |
-| `PAYMENT_MODE` | `mock` (demo only, simulated) · `novac_sandbox` (Novac test environment) · `novac_live` (needs pilot data, live keys and `ENABLE_LIVE_CHECKOUT=true`) |
+| `APP_URL`, `APP_ENV` | Public origin (used by the same-origin check) and `development` / `test` / `production` |
+| `DATA_MODE` | `demo` (seeded kitchens) or `pilot` (real kitchens only) |
+| `PAYMENT_MODE` | `mock` (demo data only, simulated) · `novac_sandbox` (Novac test environment) · `novac_live` (needs pilot data, live keys and `ENABLE_LIVE_CHECKOUT=true`) |
 | `DATABASE_URL` | PostgreSQL connection string (`npm run db:start` prints a local one) |
-| `PICKUP_SIGNING_SECRET`, `JOB_AUTH_SECRET` | ≥ 32 random characters each, different from each other |
+| `PICKUP_SIGNING_SECRET`, `JOB_AUTH_SECRET` | At least 32 random characters each, different from each other |
 | `HOLD_TTL_SECONDS`, `PLATFORM_FEE_KOBO` | Hold lifetime (default 600) and disclosed fee (default 0) |
-| `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | Novac keys for the provider modes (server-side only; test keys in sandbox). Optional: `NOVAC_API_BASE_URL`, `NOVAC_WEBHOOK_ALLOWED_IPS` |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional "Continue with Google". Off unless both are set; register `<APP_URL>/api/v1/auth/google/callback` as the redirect URI |
-| `ENABLE_LIVE_CHECKOUT`, `ENABLE_AI`, `ENABLE_FORECAST`, `GEMINI_API_KEY` | Live-payment opt-in and P1 features; all off |
+| `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | Novac keys, server-side only. Optional: `NOVAC_API_BASE_URL`, `NOVAC_WEBHOOK_ALLOWED_IPS` |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional "Continue with Google"; off unless both are set |
+| `ENABLE_LIVE_CHECKOUT`, `ENABLE_AI`, `ENABLE_FORECAST`, `GEMINI_API_KEY` | Live-payment opt-in and features not yet built; all off |
 
-Invalid combinations fail at boot (for example mock payments outside demo mode).
+Unsafe combinations stop the app at boot, for example simulated payments with pilot data, or a test key in live mode.
 
-## Commands
+## Documentation
 
-| Command | What it does |
+| Document | What it answers |
 |---|---|
-| `npm run lint` / `npm run typecheck` | ESLint (Next + React hooks rules) / `tsc --noEmit` |
-| `npm test` | Unit tests (planner, config, money/time) |
-| `npm run test:integration` | Integration tests on a disposable real PostgreSQL (concurrency, payments, fulfilment, catalog) |
-| `npm run test:all` | Both |
-| `npm run build` / `npm start` | Production build / serve |
-| `npm run e2e:smoke` | Cross-role HTTP journey against a running server (`APP_URL`), 81 checks |
-| `npm run qa` | lint + typecheck + all tests + build |
-| `npm run demo:reset` | Rebuild the sample tenant, keeping accounts and sign-ins (refuses pilot mode and live payments) |
-| `npm run jobs:run` | One pass of hold expiry, payment polling, outbox dispatch and no-show flagging |
-
-## Demo
-
-See `docs/demo.md` for the two-browser walkthrough, fictional accounts (demo database only) and failure fixtures (wrong amount, wrong merchant, provider outage).
-
-## Deploying the demo
-
-The site runs at **https://cadenro.vercel.app** (sample kitchens, Novac test payments with test cards; every page carries the mode badges, and the fictional sign-in accounts are listed on the sign-in page and in `docs/demo.md`). `docs/deploy-vercel.md` records how it was deployed: import the repository into Vercel, attach a Postgres database, push. The build command applies migrations and seeds the sample tenant (and rebuilds it when `SEED_VERSION` in `src/modules/demo/seed.ts` changes); a daily cron plus an in-request job runner keep holds, payments and notifications moving without a resident process.
-
-## Design
-
-Warm "campus kitchen" palette (tomato red, saffron, cream, espresso), Fraunces display headings, and original SVG dish illustrations in `src/components/food-art.tsx`. No photographs are used until a vendor grants image rights.
-
-Logo and brand assets: `public/brand/` and `docs/brand.md`. The landing page is a short product tour: hero with live figures, a "Supported by" row, today's menu from the published kitchens, three steps, a live kitchen preview, three kitchens taking pre-orders (the rest under "See all"), an FAQ, a closing call to action over a food photo, and a footer with a sign-up box and "Payments by Novac" (test mode). The engineering detail (what counts as paid, why nothing is oversold, the planner playground, evidence and sources) lives on **How it works** and **For kitchens**. Checked in headless Chrome at 1440, 1024, 768 and 390 px (`docs/test-report.md`).
-
-## Evidence and honesty
-
-- `docs/IMPLEMENTATION_STATUS.md`: ledger of what is DONE (with evidence), BLOCKED, DEFERRED.
-- `docs/test-report.md`: commands actually run and their results.
-- `docs/known-limitations.md`: what this build does not do.
-- `docs/pilot-evidence.md`: no pilot has run; the measurement plan is there.
-- `docs/NOVAC_INTEGRATION.md`: the Novac contract as implemented, webhook setup, sandbox evidence and rollback.
-- `docs/DECISIONS.md`: dated decisions and deviations from the PRD/TRD.
+| [JUDGE.md](JUDGE.md) | The three-minute walkthrough on the live app, and a real `npm run judge` run |
+| [docs/demo.md](docs/demo.md) | The two-browser demo script, every test account, and the seeded scenario |
+| [docs/NOVAC_INTEGRATION.md](docs/NOVAC_INTEGRATION.md) | The Novac calls Cadenro makes and why, the modes, the redacted sandbox evidence, and rollback |
+| [docs/novac-contract.md](docs/novac-contract.md) | The provider contract as documented, and what Cadenro does not rely on |
+| [docs/test-report.md](docs/test-report.md) | Every command that was run, with its result, including each hosted smoke run |
+| [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) | What is done (with evidence), blocked or deferred |
+| [docs/DECISIONS.md](docs/DECISIONS.md) | Dated decisions, and where the build departs from the PRD and TRD |
+| [docs/known-limitations.md](docs/known-limitations.md) | What this build does not do or has not proven |
+| [docs/pilot-evidence.md](docs/pilot-evidence.md) | No pilot has run; the measurement plan |
+| [docs/deploy-vercel.md](docs/deploy-vercel.md) | How the live app is deployed and rebuilt |
+| [docs/brand.md](docs/brand.md), [docs/photo-requests.md](docs/photo-requests.md) | The brand, and every photo in use with its status |
+| [docs/PRD.md](docs/PRD.md), [docs/TRD.md](docs/TRD.md), [docs/RESEARCH.md](docs/RESEARCH.md) | The product and technical specifications and the research behind them |
 
 ## Repository layout
 
 ```
-db/migrations/        SQL schema (constraints enforce the money and capacity invariants)
-src/lib/              config, db, auth/session, api helpers, money/time, cart store
-src/modules/          catalog, reservations, payments (provider adapter, mock, checkout, verify, webhook),
-                      orders, fulfilment (tokens, scanner), planning (deterministic planner), notifications,
-                      jobs (outbox), analytics, support, demo seed
-src/app/              (marketing) public site · auth · app (student) · vendor · admin · mock-checkout · api/v1
-src/components/       UI primitives and feature components
-scripts/              local DB, migrate, seed, demo reset, jobs, e2e smoke
-tests/                unit and integration suites
-docs/                 specifications and evidence documents
+db/migrations/   SQL schema; constraints enforce the money and capacity rules in the database itself
+src/modules/     catalog, reservations, payments (Novac adapter, simulator, checkout, verify, webhook),
+                 orders, fulfilment (pickup codes, scanner), planning (deterministic planner),
+                 notifications, jobs (outbox), reviews, analytics, support, demo seed
+src/app/         public site · auth · app (student) · vendor (kitchen) · admin · api/v1
+src/components/  interface components
+scripts/         local database, migrations, seed, demo reset, jobs, smoke journey, judge
+tests/           unit and integration suites
+docs/            specifications and evidence
 ```
+
+## Known limitations
+
+- **Novac test mode only.** No real money has moved, and live mode is locked behind pilot data, live keys and an explicit opt-in. The webhook URL still has to be entered in the Novac dashboard by the account owner; until then, the return page and the poller verify payments.
+- **The kitchens are a demo for the presentation.** Riverside Rice Corner and Sunrise Amala Spot are invented. The other eight use the names of Ile-Ife restaurants the team chose for the presentation, with invented menus and prices. None of them has agreed to anything or joined Cadenro; onboarding them would come first.
+- **Reviews on the live app come from seeded orders** that went through the real flow: paid, cooked, and collected with the pickup code. They exist only on the two invented kitchens; the eight restaurant-named kitchens have none.
+- **No pilot has run**, so no outcome is claimed: no waste reduction, no time saved, no user count.
+- **Not built yet:** the display screens, multi-day and group ordering, customisation, favourites, loyalty, forecasting and the AI copilot. Notifications are in-app only. Refunds are recorded by support with evidence, not executed through an API. There are no automated payouts.
+- **Photos:** where each one came from is not yet confirmed (`docs/photo-requests.md`).
+
+The full list is in [docs/known-limitations.md](docs/known-limitations.md).
+
+## Built with
+
+Next.js 16 (App Router), React 19, TypeScript in strict mode, Tailwind CSS 4, PostgreSQL through `pg` with hand-written SQL migrations, Zod, Vitest, `embedded-postgres` and lucide-react. Money is stored as whole kobo; times are stored in UTC and shown in West Africa Time.

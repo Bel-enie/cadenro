@@ -7,17 +7,18 @@ import { platformAccountRef } from "@/modules/payments";
 import { mockProvider, settleMockTransaction } from "@/modules/payments/mock-provider";
 import { verifyAttempt } from "@/modules/payments/verify";
 import { createHold } from "@/modules/reservations";
-import { markPreparing, markReady } from "@/modules/fulfilment";
+import { getCollectionToken, markPreparing, markReady, redeemPickupCode } from "@/modules/fulfilment";
+import { submitReview } from "@/modules/reviews";
 
 /**
- * Reproducible DEMO tenant. Every vendor, meal, person and order here is fictional; vendors carry is_demo = true and the UI marks them "Sample".
+ * Reproducible DEMO tenant. Every vendor, meal, person and order here is fictional; vendors carry is_demo = true. Pages carry no per-item label; the payment mode is stated at the bottom of every page.
  * Refuses to run unless DATA_MODE=demo with a non-live payment mode. Orders are created through the real
  * hold → checkout → verification path, pinned to the mock provider, so the data is internally consistent, not
  * hand-written, and no sample order ever reaches a real provider (sandbox included).
  */
 
 /** Bump when the fixture changes shape or content; a deployment with an older version loaded rebuilds the sample tenant. */
-export const SEED_VERSION = 3;
+export const SEED_VERSION = 4;
 
 /**
  * What a loaded sample tenant must match: the fixture version and, outside mock mode, the payment configuration its
@@ -93,7 +94,7 @@ type SampleKitchen = {
  */
 export const SAMPLE_KITCHENS: SampleKitchen[] = [
   {
-    slug: "orente-grills", name: "Orente Grills", owner: "Orente Grills sample owner", station: "Charcoal grill",
+    slug: "orente-grills", name: "Orente Grills", owner: "Orente Grills team", station: "Charcoal grill",
     description: "Grilled fish, peppered chicken and suya, cooked for your pickup time.",
     location: "OAU campus", pickup: "Show your pickup code at the counter.",
     open: "12:00", close: "16:00", units: 16, leadMinutes: 25,
@@ -104,7 +105,7 @@ export const SAMPLE_KITCHENS: SampleKitchen[] = [
     ],
   },
   {
-    slug: "quick-pasta", name: "Quick Pasta", owner: "Quick Pasta sample owner", station: "Pasta stove",
+    slug: "quick-pasta", name: "Quick Pasta", owner: "Quick Pasta team", station: "Pasta stove",
     description: "Spaghetti and chicken, and nothing else.",
     location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
     open: "11:30", close: "15:00", units: 20, leadMinutes: 15,
@@ -114,7 +115,7 @@ export const SAMPLE_KITCHENS: SampleKitchen[] = [
     ],
   },
   {
-    slug: "kingsfoodies", name: "Kingsfoodies", owner: "Kingsfoodies sample owner", station: "Rice pots",
+    slug: "kingsfoodies", name: "Kingsfoodies", owner: "Kingsfoodies team", station: "Rice pots",
     description: "Ofada, white rice and stew, and dodo, served from big pots at lunch.",
     location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
     open: "11:30", close: "14:30", units: 24, leadMinutes: 15,
@@ -125,7 +126,7 @@ export const SAMPLE_KITCHENS: SampleKitchen[] = [
     ],
   },
   {
-    slug: "quickbite", name: "Quickbite", owner: "Quickbite sample owner", station: "Fryer",
+    slug: "quickbite", name: "Quickbite", owner: "Quickbite team", station: "Fryer",
     description: "Small chops packs for one, and party trays ordered ahead.",
     location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
     open: "12:00", close: "17:00", units: 12, leadMinutes: 30,
@@ -135,7 +136,7 @@ export const SAMPLE_KITCHENS: SampleKitchen[] = [
     ],
   },
   {
-    slug: "country-kitchen", name: "Country Kitchen", owner: "Country Kitchen sample owner", station: "Soup pots",
+    slug: "country-kitchen", name: "Country Kitchen", owner: "Country Kitchen team", station: "Soup pots",
     description: "Swallow and soups, plus ewa agoyin.",
     location: "Idi Omo, Ile-Ife", pickup: "Show your pickup code at the counter.",
     open: "11:30", close: "15:00", units: 20, leadMinutes: 15,
@@ -146,7 +147,7 @@ export const SAMPLE_KITCHENS: SampleKitchen[] = [
     ],
   },
   {
-    slug: "foodhut", name: "Foodhut", owner: "Foodhut sample owner", station: "Shawarma grill",
+    slug: "foodhut", name: "Foodhut", owner: "Foodhut team", station: "Shawarma grill",
     description: "Chicken and beef shawarma rolled to order, with chilled Chapman.",
     location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
     open: "13:00", close: "18:00", units: 15, leadMinutes: 20,
@@ -157,7 +158,7 @@ export const SAMPLE_KITCHENS: SampleKitchen[] = [
     ],
   },
   {
-    slug: "captain-cook", name: "Captain Cook", owner: "Captain Cook sample owner", station: "Kitchen",
+    slug: "captain-cook", name: "Captain Cook", owner: "Captain Cook team", station: "Kitchen",
     description: "Chicken and chips, peppered turkey and fried yam.",
     location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
     open: "12:00", close: "17:00", units: 18, leadMinutes: 20,
@@ -168,7 +169,7 @@ export const SAMPLE_KITCHENS: SampleKitchen[] = [
     ],
   },
   {
-    slug: "cushy-cuisine", name: "Cushy Cuisine", owner: "Cushy Cuisine sample owner", station: "Kitchen",
+    slug: "cushy-cuisine", name: "Cushy Cuisine", owner: "Cushy Cuisine team", station: "Kitchen",
     description: "Asun rice, native rice and chilled zobo.",
     location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
     open: "11:30", close: "15:00", units: 18, leadMinutes: 15,
@@ -318,8 +319,44 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
   // One unpaid live hold so "holds vs paid" is visible on the vendor dashboard.
   await createHold(extras[1]!, { vendorId: v1, slotId: slot1300, items: [{ menuItemId: itemIds1[0]!, quantity: 1, menuVersion: 1 }] }, `seed-hold-${Date.now()}`);
 
+  // Sample reviews, only on the two invented kitchens (never under a real restaurant's name). Each comes from a
+  // sample order that went through the real flow (paid, cooked, ready, collected with its pickup code) first.
+  const collectAndReview = async (
+    studentId: string,
+    vendorId: string,
+    staffId: string,
+    slotId: string,
+    items: Array<{ menuItemId: string; quantity: number }>,
+    review: { rating: number; comment: string },
+  ) => {
+    const hold = await createHold(studentId, { vendorId, slotId, items: items.map((i) => ({ ...i, menuVersion: 1 })) }, `seed-r-${paidOrders}-${Date.now()}`);
+    const checkout = await startCheckout(studentId, hold.orderId, `seed-rco-${paidOrders}-${Date.now()}`, { provider: mockProvider });
+    await settleMockTransaction(checkout.merchantReference, { outcome: "success" });
+    const out = await verifyAttempt(checkout.merchantReference, { type: "SYSTEM", id: null }, "seed");
+    if (out.commit !== "VERIFIED_ALLOCATED") throw new Error(`seed payment did not allocate: ${out.commit}`);
+    paidOrders++;
+    const v0 = (await one<{ version: number }>("select version from orders where id = $1", [hold.orderId]))!;
+    const prepping = await markPreparing(staffId, vendorId, hold.orderId, v0.version);
+    await markReady(staffId, vendorId, hold.orderId, prepping.version);
+    const token = await getCollectionToken(studentId, hold.orderId);
+    await redeemPickupCode(staffId, vendorId, token.manualCode, `seed-redeem-${hold.orderId.replace(/-/g, "").slice(0, 16)}`);
+    await submitReview(studentId, hold.orderId, review);
+  };
+  const slotAt = async (vendorId: string, time: string) =>
+    (await one<{ id: string }>("select s.id from pickup_slots s join service_days d on d.id = s.service_day_id where s.vendor_id = $1 and d.local_date = $2::date and s.start_at = $3", [vendorId, serviceDate, watToUtc(serviceDate, time)]))!.id;
+  const itemId = async (vendorId: string, name: string) =>
+    (await one<{ id: string }>("select id from menu_items where vendor_id = $1 and name = $2", [vendorId, name]))!.id;
+  const r1330 = await slotAt(v1, "13:30");
+  const r1345 = await slotAt(v1, "13:45");
+  await collectAndReview(ids.student, v1, ids.owner, r1330, [{ menuItemId: itemIds1[0]!, quantity: 1 }], { rating: 5, comment: "Jollof was hot and ready when I got to the counter. No queue at all." });
+  await collectAndReview(ids.student2, v1, ids.owner, r1330, [{ menuItemId: itemIds1[1]!, quantity: 1 }], { rating: 4, comment: "Good portion of fried rice. The pickup code worked the first time." });
+  await collectAndReview(ids.student, v1, ids.owner, r1345, [{ menuItemId: itemIds1[2]!, quantity: 1 }], { rating: 5, comment: "The fish was worth it, and it was ready right on time." });
+  const s1330 = await slotAt(v2, "13:30");
+  await collectAndReview(ids.student2, v2, owner2, s1330, [{ menuItemId: await itemId(v2, "Amala & ewedu"), quantity: 1 }], { rating: 4, comment: "Soft amala and fresh ewedu. I would order again." });
+  await collectAndReview(ids.student, v2, owner2, s1330, [{ menuItemId: await itemId(v2, "Amala, gbegiri & assorted"), quantity: 1 }, { menuItemId: await itemId(v2, "Zobo drink"), quantity: 1 }], { rating: 5, comment: "Zobo was properly chilled. Easy pickup at the side window." });
+
   await q("insert into app_meta (key, value) values ('demo_seed_version', $1) on conflict (key) do update set value = excluded.value, updated_at = now()", [sampleSeedKey()]);
-  log(`Seeded sample tenant v${SEED_VERSION} for ${serviceDate}: ${paidOrders} paid orders, 1 ready, 1 live hold.`);
+  log(`Seeded sample tenant v${SEED_VERSION} for ${serviceDate}: ${paidOrders} paid orders, 1 ready, 5 collected and reviewed, 1 live hold.`);
   return { vendorSlugs: ["riverside-rice-corner", "sunrise-amala-spot", ...SAMPLE_KITCHENS.map((k) => k.slug)], serviceDate, paidOrders, accounts: DEMO_ACCOUNTS };
 }
 

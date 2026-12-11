@@ -35,7 +35,7 @@ export default async function MockCheckoutPage({ params }: { params: Promise<{ r
       <main id="main" className="mx-auto max-w-xl px-4 pb-16">
         <Notice tone="warning" title="This is not a real payment page">
           <p>
-            Cadenro is running in sample mode with simulated payments. No money moves and no card details are requested. This page stands in for the payment provider so the end-to-end flow can be demonstrated; the real Novac integration is a separate, documented adapter (see docs/novac-contract.md).
+            Cadenro is running with simulated payments. No money moves and no card details are requested. This page stands in for the payment provider so the end-to-end flow can be demonstrated; the real Novac integration is a separate, documented adapter (see docs/novac-contract.md).
           </p>
         </Notice>
         <Card className="mt-4 p-6">

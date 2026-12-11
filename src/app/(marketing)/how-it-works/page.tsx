@@ -26,7 +26,7 @@ export default function HowItWorksPage() {
         </h2>
         <ol className="mt-4 space-y-3">
           {[
-            ["Browse", "Published kitchens show meals, naira prices, prep times and the pickup times that still have room. Sample kitchens are marked as such."],
+            ["Browse", "Published kitchens show meals, naira prices, prep times and the pickup times that still have room."],
             ["Reserve", "Choose one kitchen, add meals, pick a pickup time. Reserving holds both the portions and the pickup slot for 10 minutes. If two people race for the last portion, exactly one gets it."],
             ["Pay", "Checkout opens with the payment provider. The total is quoted by our server from current prices, with the platform fee (currently ₦0) shown as its own line."],
             ["Confirmation", "Returning from checkout only triggers a check. Our server asks the provider whether the exact reference, amount, currency and merchant match. Until then the order says \"Checking payment\"."],
@@ -133,7 +133,7 @@ export default function HowItWorksPage() {
           <Card className="p-5">
             <p className="font-semibold">Pilot measurement plan (no results yet)</p>
             <ul className="mt-2 space-y-1.5 text-sm text-muted">
-              <li>Completed, independently confirmed orders, excluding sample data.</li>
+              <li>Completed, independently confirmed orders, excluding test orders.</li>
               <li>Ready-on-time rate against the promised pickup time.</li>
               <li>Measured pickup wait from recorded arrival to handover.</li>
               <li>Prepared vs sold vs leftover portions per dish and day.</li>

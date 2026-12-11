@@ -5,16 +5,17 @@ Last updated 11 December 2026. Honest list of what this build does not do or has
 ## Integration and evidence
 
 - **Novac runs in test mode only.** Production uses Novac's test environment with test cards; no real money has moved and live mode is locked (`NOVAC_INTEGRATION.md`). Novac's webhooks are unsigned, so they only trigger Cadenro's own verification. The test verify endpoint does not check the key, so Cadenro requires its own nonce back before crediting. The webhook URL must still be entered in the Novac dashboard by the account owner (until then, return-page checks and the poller verify payments). The test keys were shared in chat during setup and should be regenerated.
-- **Hosted sample deployment, not a pilot.** `https://cadenro.vercel.app` runs the demo tenant (Neon Postgres, mock payments) on Vercel's free plan. It is not a pilot: it holds no real vendor, student or payment, cold starts apply, and the Hobby plan limits the cron to once a day.
+- **Hosted demo, not a pilot.** `https://cadenro.vercel.app` runs the seeded demo kitchens (Neon Postgres, Novac test mode) on Vercel's free plan. It is not a pilot: it holds no real vendor, student or payment, cold starts apply, and the Hobby plan limits the cron to once a day.
 - **No pilot, no outcome metrics** (`pilot-evidence.md`).
 - **Visual QA was done with headless Chrome, not on real devices.** Screenshots were taken at 1440, 1024, 768 and 390 px (phone width through a local iframe harness, because Chrome's headless window will not shrink below ~500 px on Windows) for the landing page, how-it-works, for-kitchens, menus, a storefront, sign-in, the student home and orders pages, the vendor overview, kitchen board and planner, and the admin health page. Defects found were fixed. Not yet inspected: 360 px, keyboard focus order, reduced-motion behaviour and real phones.
-- **The two kitchens on the hosted site are fictional sample listings** (Riverside Rice Corner, Sunrise Amala Spot), shown until a campus vendor publishes. The "Built for the campus ecosystem" strip names partner categories only; no university, developer community, payment provider or vendor has authorised its logo and none is shown.
+- **The ten kitchens on the hosted site are a demo for the presentation.** Riverside Rice Corner and Sunrise Amala Spot are invented. The other eight use the names of Ile-Ife restaurants the team chose, with invented menus and prices; none has agreed to anything or joined Cadenro. At the owner's request the site shows no per-card label; one line at the bottom of every page says the menus, prices and reviews are illustrative and that payments run in Novac test mode.
 
 ## Product scope (P0 only)
 
 - **Notifications are in-app only** (durable, with unread counts). No email, SMS, WhatsApp or push.
 - **Forecasting and the AI copilot are not enabled** (P1). The planner is deterministic and uses paid demand only.
-- **No menu images or uploads**; `image_path` exists in the schema but there is no upload flow. Dishes use original SVG illustrations; the owner intends to supply generated images, none are wired yet.
+- **No menu image uploads.** Some dishes show a photo from `public/images/food/`, matched by dish name; the rest use original illustrations. There is no upload flow, and the photos' sources are not yet confirmed (`photo-requests.md`).
+- **Reviews have no moderation or reporting yet.** Only students who collected an order can review it, once, and only their first name is shown; there is no way to hide or report a review. The live reviews come from seeded orders on the two invented kitchens.
 - **Refunds are recorded, not executed.** An admin records a refund that was performed with the provider, with its reference and an evidence reference. There is no refund API call.
 - **No automated payouts or wallet.** The ledger is for reconciliation against the provider statement.
 - **Inventory beyond portion budgets** (ingredients, stock) is not modelled.

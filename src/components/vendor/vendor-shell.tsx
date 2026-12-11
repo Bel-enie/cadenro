@@ -12,7 +12,7 @@ import { signOutAction } from "@/app/auth/actions";
 import { markVendorNotificationsReadAction } from "@/app/vendor/actions";
 import { CurrentPathInput } from "@/components/current-path-input";
 import { Wordmark } from "@/components/marketing/site-nav";
-import { ModeBadges } from "@/components/mode-badges";
+import { ModeFootnote } from "@/components/mode-badges";
 import { BottomNav, type NavItem } from "@/components/nav/nav-tabs";
 import { PopoverMenu } from "@/components/nav/popover-menu";
 import { WorkspaceSwitch } from "@/components/nav/workspace-switch";
@@ -394,7 +394,6 @@ export async function VendorShell({
               <OrderSearch className="w-full max-w-md" />
             </Suspense>
             <div className="ml-auto flex items-center gap-2.5">
-              <ModeBadges className="hidden xl:flex" />
               <WorkspaceSwitch ctx={ctx} current="vendor" />
               {bell}
               <AccountMenu ctx={ctx} role={membership.role} />
@@ -417,7 +416,6 @@ export async function VendorShell({
                 </span>
                 <Badge tone="info">{membership.role.toLowerCase()}</Badge>
               </p>
-              <ModeBadges />
             </div>
             {ctx.memberships.length > 1 && (
               <div className="px-4 pb-2">
@@ -434,7 +432,10 @@ export async function VendorShell({
           id="main"
           className="flex-1 px-4 pb-28 pt-5 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8 print:p-0"
         >
-          <div className="mx-auto max-w-[1360px]">{children}</div>
+          <div className="mx-auto max-w-[1360px]">
+            {children}
+            <ModeFootnote className="mt-16 text-center text-xs text-muted print:hidden" />
+          </div>
         </main>
       </div>
       <BottomNav

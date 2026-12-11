@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { resetDemoAction, runJobsAction } from "@/app/admin/actions";
 import { Flash } from "@/components/flash";
-import { Button, Card, DemoLabel, inputClass, Notice, PageHeader } from "@/components/ui";
+import { Button, Card, inputClass, Notice, PageHeader } from "@/components/ui";
 import { config, googleConfigProblem } from "@/lib/config";
 import { googleRedirectUri } from "@/lib/google-oauth";
 import { isSampleEnvironment } from "@/modules/demo/seed";
@@ -28,7 +28,7 @@ export default async function SystemPage({ searchParams }: { searchParams: Promi
             <dt className="text-muted">Payment mode</dt>
             <dd>{c.PAYMENT_MODE}</dd>
             <dt className="text-muted">Payments</dt>
-            <dd>{c.PAYMENT_MODE === "mock" ? "simulated provider (sample mode, no money)" : c.PAYMENT_MODE === "novac_sandbox" ? "Novac test environment (test cards, no real money)" : "Novac live"}</dd>
+            <dd>{c.PAYMENT_MODE === "mock" ? "simulated provider (no money)" : c.PAYMENT_MODE === "novac_sandbox" ? "Novac test environment (test cards, no real money)" : "Novac live"}</dd>
             {c.PAYMENT_MODE !== "mock" && (
               <>
                 <dt className="text-muted">Novac keys</dt>
@@ -66,11 +66,11 @@ export default async function SystemPage({ searchParams }: { searchParams: Promi
         </Card>
         <Card className="p-5 lg:col-span-2">
           <h2 className="flex items-center gap-2 font-semibold">
-            Demo data reset <DemoLabel />
+            Demo data reset
           </h2>
           {demo ? (
             <>
-              <p className="mt-1 text-sm text-muted">Truncates every table and re-seeds the fictional vendors, accounts, service days and the 24-portion planner fixture. Only available with DATA_MODE=demo and a non-live payment mode; the seed refuses pilot environments, and sample orders are always settled through the mock provider, never a real one.</p>
+              <p className="mt-1 text-sm text-muted">Truncates every table and re-seeds the fictional vendors, accounts, service days and the 24-portion planner fixture. Only available with DATA_MODE=demo and a non-live payment mode; the seed refuses pilot environments, and seeded orders are always settled through the mock provider, never a real one.</p>
               {isAdmin ? (
                 <form action={resetDemoAction} className="mt-3 flex flex-wrap items-center gap-2">
                   <input name="confirm" placeholder="Type RESET" aria-label="Type RESET to confirm" required className={`${inputClass} h-10 w-40 font-mono`} />

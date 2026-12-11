@@ -49,10 +49,18 @@ Needed before the segment can go live, so that it never advertises food nobody s
 | File | Shown on | Status |
 |---|---|---|
 | `public/images/food/jollof-rice-chicken.webp` | Landing closing band; "Jollof" dish tiles | Owner asked for it; who took it not stated |
-| `public/images/food/moi-moi.webp` | Landing, student and kitchen home heroes; "Moi moi" dish tiles | Owner asked for it; who took it not stated |
+| `public/images/food/moi-moi.webp` | Student home hero; "Moi moi" dish tiles | Owner asked for it; who took it not stated |
 | `public/images/food/fried-rice-chicken.webp` | "Fried rice & chicken" tiles (shows chicken and prawns, so only a fried rice that has them) | Owner asked for it; who took it not stated |
 | `public/images/food/grilled-fish-plantain.webp` | "Grilled fish" tiles | Owner asked for it; who took it not stated |
 | `public/images/food/small-chops-tray.webp` | "Small chops party tray" tile | Owner sent it for the small chops segment; looks AI-generated |
+| `public/images/hero/jollof-moi-moi-zobo.webp`, `pounded-yam-egusi.webp`, `seafood-jollof.webp`, `jollof-chicken-plantain.webp` | Landing hero background, crossfading every 6 s (the first is also the loading and reduced-motion image) | Owner supplied on 2026-12-11; they look AI-generated; who made them not stated. The brief that came with them mentioned three videos; none were supplied |
+| `public/images/food/pounded-yam-egusi.webp`, `zobo.webp` | "Pounded yam & egusi" and "Zobo" tiles | Cropped from the owner's hero banners above |
+| `public/images/food/coleslaw.webp` | "Coleslaw" tiles | Owner supplied on 2026-12-11; looks like a food-blog photo; source not stated |
+| `public/images/food/ewa-agoyin.webp` | "Ewa agoyin" tiles | Owner supplied on 2026-12-11. The original shows another business's banner ("Corporate ewa ..."); it is cropped to the front trays so no other business's name appears. Source not stated |
+
+## Dishes still without a photo (asked of the owner on 2026-12-11)
+
+Captain Cook: chicken & chips; peppered turkey & fried yam. Country Kitchen: eba & efo riro. Cushy Cuisine: asun rice; native rice. Foodhut: beef shawarma; chicken shawarma; Chapman. Kingsfoodies: dodo; ofada rice & ayamase; white rice & stew. Orente Grills: beef suya; peppered chicken & chips. Quick Pasta: spaghetti & chicken (one photo covers both sizes). Quickbite: small chops pack. Sunrise Amala Spot: amala & ewedu; amala, gbegiri & assorted. Until then these dishes keep their drawn illustration.
 
 Both should be replaced by a kitchen's own photos, or have their source and permission recorded here, before a wider launch.
 

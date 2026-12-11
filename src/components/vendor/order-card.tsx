@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { CircleCheckBig, Clock3, Hourglass } from "lucide-react";
 import { DishArt } from "@/components/food-art";
-import { cn, DemoLabel, Money, StateBadge } from "@/components/ui";
+import { cn, Money, StateBadge } from "@/components/ui";
 import { VendorOrderActions } from "@/components/vendor/order-actions";
 import type { VendorRole } from "@/lib/auth";
 import { formatTimeWAT, formatWindowWAT } from "@/lib/time";
@@ -107,7 +107,6 @@ export function OrderCard({
               >
                 #{o.publicReference}
               </Link>
-              {o.dataMode === "demo" && <DemoLabel />}
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
               <Chip icon={Clock3}>

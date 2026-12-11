@@ -24,7 +24,6 @@ import {
   buttonClass,
   Card,
   cn,
-  DemoLabel,
   Money,
   Notice,
   TimeWAT,
@@ -36,6 +35,8 @@ import { serviceDateFor, vendorPage } from "@/lib/vendor-page";
 import { vendorOverview } from "@/modules/analytics";
 import { getVendorAdmin } from "@/modules/catalog";
 import { getPlan } from "@/modules/planning";
+import { vendorReviews } from "@/modules/reviews";
+import { RatingLine, Stars } from "@/components/reviews/stars";
 
 export const metadata: Metadata = { title: "Kitchen overview" };
 
@@ -56,9 +57,10 @@ export default async function VendorOverviewPage({
   const sp = await searchParams;
   const { m } = await vendorPage("/vendor");
   const { date, fellBack } = await serviceDateFor(m.vendorId, sp.date);
-  const [vendor, overview] = await Promise.all([
+  const [vendor, overview, reviews] = await Promise.all([
     getVendorAdmin(m.vendorId),
     vendorOverview(m.vendorId, date, config().DATA_MODE),
+    vendorReviews(m.vendorId, 3),
   ]);
   const day = vendor?.days.find((d) => d.localDate === date);
   const planView = day
@@ -159,17 +161,16 @@ export default async function VendorOverviewPage({
               {isToday ? `Today at ${m.vendorName}` : m.vendorName}
             </h1>
             <p className="mt-2 flex flex-wrap items-center gap-2 text-sm">
-              {vendor?.isDemo && <DemoLabel>Sample kitchen</DemoLabel>}
               <Badge tone={vendor?.published ? "success" : "neutral"}>
                 {vendor?.published ? "Taking orders" : "Not published"}
               </Badge>
             </p>
             <p className="mt-4 flex flex-wrap items-baseline gap-x-2 text-cocoa/85">
               <span className="font-display text-4xl font-semibold leading-none text-ink tabular">
-                {overview.paidOpen.portions}
+                {overview.paidToCookPortions}
               </span>
               <span>
-                paid plate{overview.paidOpen.portions === 1 ? "" : "s"} to cook
+                paid plate{overview.paidToCookPortions === 1 ? "" : "s"} to cook
               </span>
               {nextPickup && (
                 <span>
@@ -264,8 +265,8 @@ export default async function VendorOverviewPage({
         <Kpi
           className="md:col-span-2"
           label="Paid, to cook"
-          value={String(overview.paidOpen.portions)}
-          hint="Portions from verified payments"
+          value={String(overview.paidToCookPortions)}
+          hint="Paid portions not cooked yet"
           icon={ClipboardList}
           tone={KPI_TONES.primary}
         />
@@ -455,11 +456,15 @@ export default async function VendorOverviewPage({
             </div>
           ) : (
             <p className="mt-3 text-sm text-muted">
-              {plan
-                ? cooking.length
+              {!plan
+                ? "No service day on this date."
+                : cooking.length
                   ? "Everything planned is already cooking."
-                  : "No batches to start: no paid orders are waiting."
-                : "No service day on this date."}
+                  : overview.ready > 0
+                    ? `Nothing left to cook. ${overview.ready} paid order${overview.ready === 1 ? " is" : "s are"} ready at the counter.`
+                    : overview.paidOpen.orders > 0
+                      ? "Nothing left to cook for this date."
+                      : "No paid orders for this date yet."}
             </p>
           )}
           {cooking.length > 0 && (
@@ -474,7 +479,9 @@ export default async function VendorOverviewPage({
           <p className="text-xs text-muted">Paid orders by pickup time.</p>
           {overview.nextDeadlines.length === 0 ? (
             <p className="mt-3 text-sm text-muted">
-              No paid orders waiting for this date.
+              {overview.ready > 0
+                ? "Everything paid is cooked; see the counter for pickups."
+                : "No paid orders waiting for this date."}
             </p>
           ) : (
             <ArrivalWatcher>
@@ -601,6 +608,52 @@ export default async function VendorOverviewPage({
           </dl>
         </section>
       </div>
+
+      {/* What students said after collecting */}
+      <section
+        aria-labelledby="reviews-h"
+        className="rounded-card border border-border bg-surface p-5 shadow-card"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 id="reviews-h" className="font-semibold">
+              Reviews
+            </h2>
+            {reviews.summary && (
+              <RatingLine
+                average={reviews.summary.average}
+                count={reviews.summary.count}
+              />
+            )}
+          </div>
+          {vendor && (
+            <Link
+              href={`/vendors/${vendor.slug}#reviews-h`}
+              className="inline-flex items-center gap-1 text-sm text-primary underline-offset-4 hover:underline"
+            >
+              As students see them <ArrowRight aria-hidden className="size-3.5" />
+            </Link>
+          )}
+        </div>
+        {reviews.reviews.length === 0 ? (
+          <p className="mt-3 text-sm text-muted">
+            No reviews yet. Students can rate an order once they have collected
+            it.
+          </p>
+        ) : (
+          <ul className="mt-3 grid gap-3 md:grid-cols-3">
+            {reviews.reviews.map((r) => (
+              <li key={r.id} className="rounded-control bg-surface-2/60 p-3 text-sm">
+                <Stars value={r.rating} />
+                {r.comment && <p className="mt-1.5">&ldquo;{r.comment}&rdquo;</p>}
+                <p className="mt-1.5 text-xs text-muted">
+                  {r.firstName} · {formatDateWAT(r.createdAt)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

@@ -10,7 +10,7 @@ import {
 } from "lucide-react";
 import { signOutAction } from "@/app/auth/actions";
 import { Wordmark } from "@/components/marketing/site-nav";
-import { ModeBadges } from "@/components/mode-badges";
+import { ModeFootnote } from "@/components/mode-badges";
 import { CartBadge } from "@/components/cart/cart-badge";
 import { CartLink } from "@/components/cart/cart-link";
 import { BottomNav, NavTabs, type NavItem } from "@/components/nav/nav-tabs";
@@ -86,7 +86,6 @@ export async function AppShell({
             </nav>
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2">
-            <ModeBadges className="hidden lg:flex" />
             <WorkspaceSwitch ctx={ctx} current="student" />
             <span className="hidden md:inline-flex">
               <CartLink compact />
@@ -109,15 +108,13 @@ export async function AppShell({
             </form>
           </div>
         </div>
-        <div className="border-t border-border/70 px-4 py-1.5 lg:hidden">
-          <ModeBadges className="mx-auto max-w-6xl" />
-        </div>
       </header>
       <main
         id="main"
         className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 md:pb-10"
       >
         {children}
+        <ModeFootnote className="mt-16 text-center text-xs text-muted" />
       </main>
       <BottomNav items={phone} label="Student" />
     </div>

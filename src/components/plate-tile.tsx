@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Timer } from "lucide-react";
 import { AddToCartButton } from "@/components/cart/add-to-cart";
 import { DishArt } from "@/components/food-art";
-import { DemoLabel, Money, cn } from "@/components/ui";
+import { Money, cn } from "@/components/ui";
 import { cleanName, type Dish } from "@/modules/catalog/dishes";
 
 /**
@@ -23,11 +23,6 @@ export function PlateTile({
   const soldOut = leftToday !== null && leftToday <= 0;
   return (
     <article className="group relative flex h-full flex-col items-center rounded-[22px] border border-border/70 bg-surface-2/55 px-3 pb-4 pt-5 text-center transition-[background-color,border-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:bg-surface hover:shadow-showcase motion-reduce:hover:translate-y-0 sm:px-4 sm:pt-6">
-      {vendor.isDemo && (
-        <span className="absolute right-2.5 top-2.5 z-10">
-          <DemoLabel />
-        </span>
-      )}
       <span className="block size-28 rounded-full shadow-[0_18px_28px_-18px_rgb(43_26_16/0.55)] transition-transform duration-500 ease-out group-hover:rotate-[8deg] motion-reduce:group-hover:rotate-0 sm:size-36">
         <DishArt
           name={item.name}

@@ -28,8 +28,8 @@ export default function TermsPage() {
       <h2 className="mt-8 text-xl font-semibold">Vendors</h2>
       <p className="mt-2 text-sm text-muted">Vendors are responsible for food safety, accuracy of menus and allergen notes, honouring paid orders, and their own payment account with the provider. Payouts and fees are agreed in a separate written pilot agreement.</p>
 
-      <h2 className="mt-8 text-xl font-semibold">Sample mode</h2>
-      <p className="mt-2 text-sm text-muted">When the &ldquo;Sample mode&rdquo; badge is shown, nothing on the site is a real offer, order or payment.</p>
+      <h2 className="mt-8 text-xl font-semibold">Test mode</h2>
+      <p className="mt-2 text-sm text-muted">While the line at the bottom of each page says payments run in test mode, nothing on the site is a real offer, order or payment.</p>
 
       <h2 className="mt-8 text-xl font-semibold">No warranties of outcomes</h2>
       <p className="mt-2 text-sm text-muted">{BRAND.name} does not claim reduced waste, shorter queues or higher profit for any vendor until measured in a consented pilot and published with its method.</p>

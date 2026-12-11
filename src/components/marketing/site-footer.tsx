@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight, ArrowUp } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { modeCopy } from "@/lib/mode-copy";
+import { ModeFootnote } from "@/components/mode-badges";
 import { Wordmark } from "./site-nav";
 
 const columns = [
@@ -107,11 +108,12 @@ export function SiteFooter() {
                     className="h-3 w-auto"
                   />
                 </span>
-                {paymentMode === "novac_sandbox" && (
-                  <span className="text-white/55">test mode</span>
-                )}
               </p>
             )}
+            <p className="mt-3 max-w-xs text-xs text-white/55">
+              Built with Next.js, React, TypeScript, Tailwind CSS and
+              PostgreSQL. Hosted on Vercel.
+            </p>
           </div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:contents">
             {columns.map((c) => (
@@ -140,6 +142,7 @@ export function SiteFooter() {
             <span className="mt-1 block text-xs text-white/50">
               Prices in Nigerian naira · Times in West Africa Time
             </span>
+            <ModeFootnote className="mt-1 text-xs text-white/50" />
           </p>
           <a
             href="#top"

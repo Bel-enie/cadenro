@@ -13,7 +13,6 @@ import {
   Badge,
   Card,
   DateWAT,
-  DemoLabel,
   Money,
   Notice,
   WindowWAT,
@@ -59,7 +58,6 @@ export function Storefront({ v }: { v: VendorPublicDto }) {
               </div>
             </div>
             <div className="flex gap-2">
-              {v.isDemo && <DemoLabel>Sample kitchen</DemoLabel>}
               {v.salesPaused && <Badge tone="warning">Sales paused</Badge>}
             </div>
           </div>
