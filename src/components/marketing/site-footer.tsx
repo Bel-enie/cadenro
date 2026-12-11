@@ -1,6 +1,8 @@
+import Image from "next/image";
 import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { ArrowRight, ArrowUp } from "lucide-react";
 import { BRAND } from "@/lib/brand";
+import { modeCopy } from "@/lib/mode-copy";
 import { Wordmark } from "./site-nav";
 
 const columns = [
@@ -11,6 +13,14 @@ const columns = [
       { href: "/how-it-works", label: "How it works" },
       { href: "/for-vendors", label: "For kitchens" },
       { href: "/for-vendors#planner", label: "Production planner" },
+    ],
+  },
+  {
+    title: "Payments",
+    links: [
+      { href: "/how-it-works#payments", label: "How payments work" },
+      { href: "/how-it-works#capacity", label: "Why nothing is oversold" },
+      { href: "/how-it-works#trust", label: "Trust and safety" },
     ],
   },
   {
@@ -30,45 +40,113 @@ const columns = [
   },
 ];
 
+/**
+ * Dark footer: a sign-up box (the email goes to account creation, prefilled; there is no mailing list), the brand
+ * with the payment provider, four link groups, and a bottom line with "Back to top". Novac is named only as the
+ * checkout Cadenro uses, with its test mode stated while it runs in test mode.
+ */
 export function SiteFooter() {
+  const { paymentMode } = modeCopy();
+  const novac = paymentMode !== "mock";
   return (
-    <footer className="border-t border-border bg-surface">
-      <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.4fr_repeat(3,1fr)]">
-        <div>
-          <Wordmark />
-          <p className="mt-3 max-w-xs text-sm text-muted">
-            {BRAND.tagline} Campus food, ordered ahead and collected on time.
-            Built by {BRAND.team} for the GDG OAU Builders Jam 2026.
-          </p>
+    <footer className="bg-cocoa text-white/70">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="grid gap-6 py-12 md:grid-cols-2 md:items-end md:gap-10">
+          <div>
+            <h2 className="text-2xl font-semibold text-white sm:text-3xl">
+              Skip the lunch queue
+            </h2>
+            <p className="mt-2 max-w-md">
+              Create a free account with your email, reserve a plate and pick it
+              up when it is ready.
+            </p>
+          </div>
+          <form
+            action="/auth/sign-up"
+            method="get"
+            className="flex flex-col gap-3 sm:flex-row"
+          >
+            <label htmlFor="footer-email" className="sr-only">
+              Email address
+            </label>
+            <input
+              id="footer-email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              maxLength={254}
+              placeholder="Enter your email"
+              className="h-12 w-full min-w-0 rounded-control border border-white/15 bg-white/5 px-4 text-white placeholder:text-white/45 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+            />
+            <button
+              type="submit"
+              className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-control bg-accent px-6 font-semibold text-ink transition-colors hover:bg-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Get started <ArrowRight className="size-4" aria-hidden />
+            </button>
+          </form>
         </div>
-        {columns.map((c) => (
-          <nav key={c.title} aria-label={c.title}>
-            <p className="text-sm font-semibold text-ink">{c.title}</p>
-            <ul className="mt-3 space-y-2 text-sm text-muted">
-              {c.links.map((l) => (
-                <li key={l.href}>
-                  <Link
-                    href={l.href}
-                    className="group inline-flex items-center gap-1 transition-[padding,color] duration-300 ease-out hover:pl-2 hover:text-ink motion-reduce:hover:pl-0"
-                  >
-                    <ChevronRight
-                      aria-hidden
-                      className="size-3.5 text-primary/70 transition-colors group-hover:text-primary"
-                    />
-                    {l.label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </nav>
-        ))}
-      </div>
-      <div className="border-t border-border">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-4 py-4 text-xs text-muted sm:flex-row sm:items-center sm:justify-between sm:px-6">
+
+        <div className="grid gap-10 border-t border-white/10 py-12 md:grid-cols-[1.4fr_repeat(4,1fr)]">
+          <div>
+            <Wordmark light />
+            <p className="mt-4 max-w-xs">
+              {BRAND.tagline} Campus food, ordered ahead and collected on time.
+              Built by {BRAND.team} for the GDG OAU Builders Jam 2026.
+            </p>
+            {novac && (
+              <p className="mt-5 flex flex-wrap items-center gap-2 text-sm">
+                Payments by
+                <span className="inline-flex items-center rounded-full bg-white px-3 py-1.5">
+                  <Image
+                    src="/logos/novac.svg"
+                    alt="Novac"
+                    width={67}
+                    height={12}
+                    className="h-3 w-auto"
+                  />
+                </span>
+                {paymentMode === "novac_sandbox" && (
+                  <span className="text-white/55">test mode</span>
+                )}
+              </p>
+            )}
+          </div>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:contents">
+            {columns.map((c) => (
+              <nav key={c.title} aria-label={c.title}>
+                <p className="font-semibold text-white">{c.title}</p>
+                <ul className="mt-4 space-y-3 text-sm">
+                  {c.links.map((l) => (
+                    <li key={l.href}>
+                      <Link
+                        href={l.href}
+                        className="inline-block transition-[padding,color] duration-300 ease-out hover:pl-1.5 hover:text-white motion-reduce:hover:pl-0"
+                      >
+                        {l.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex flex-col items-center gap-4 border-t border-white/10 py-8 text-center text-sm sm:flex-row sm:justify-between sm:text-left">
           <p>
-            © 2026 {BRAND.name} · Built by {BRAND.team}
+            © 2026 {BRAND.name}. Built by {BRAND.team}.
+            <span className="mt-1 block text-xs text-white/50">
+              Prices in Nigerian naira · Times in West Africa Time
+            </span>
           </p>
-          <p>Prices in Nigerian naira · Times in West Africa Time</p>
+          <a
+            href="#top"
+            className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 hover:text-white"
+          >
+            Back to top <ArrowUp className="size-4" aria-hidden />
+          </a>
         </div>
       </div>
     </footer>

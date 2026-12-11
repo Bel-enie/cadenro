@@ -2,10 +2,18 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, buttonClass } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
+import { config } from "@/lib/config";
 
 export const metadata: Metadata = { title: "How it works" };
 
 export default function HowItWorksPage() {
+  const mode = config().PAYMENT_MODE;
+  const paymentStatus =
+    mode === "novac_sandbox"
+      ? "Checkout runs on Novac's test environment with test cards, so no real money is charged. Every payment is confirmed with Novac on the server before an order counts as paid. Live payments stay switched off until the merchant account and permissions are confirmed."
+      : mode === "novac_live"
+        ? "Payments are real and processed by Novac. Every payment is confirmed with Novac on the server before an order counts as paid."
+        : "Payments run through Cadenro's built-in simulator, so no money moves. The same checkout runs on Novac when Novac payments are switched on.";
   return (
     <div className="mx-auto max-w-4xl px-4 py-12 sm:px-6">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">How it works</p>
@@ -56,7 +64,7 @@ export default function HowItWorksPage() {
           </Card>
           <Card className="p-5">
             <p className="font-semibold">Current payment status</p>
-            <p className="mt-1 text-sm text-muted">Payments currently run through a simulated provider, which is why the site shows &ldquo;Sample mode&rdquo; and no money moves. The integration boundary is ready for the official Novac contract; until that contract and sandbox credentials are verified, live and sandbox modes are refused at startup.</p>
+            <p className="mt-1 text-sm text-muted">{paymentStatus}</p>
           </Card>
         </div>
       </section>

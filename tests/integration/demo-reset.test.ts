@@ -8,7 +8,7 @@ import { makeUser, resetDb } from "./fixtures";
 
 const { q, one, closePool } = await import("@/lib/db");
 const { authenticate, createSession } = await import("@/lib/auth");
-const { DEMO_ACCOUNTS, resetDemo, seedDemo } = await import("@/modules/demo/seed");
+const { DEMO_ACCOUNTS, SAMPLE_KITCHENS, resetDemo, seedDemo } = await import("@/modules/demo/seed");
 
 const count = async (sql: string, params: unknown[] = []) => Number((await one<{ n: string }>(`select count(*)::text as n from (${sql}) x`, params))!.n);
 
@@ -39,7 +39,7 @@ describe("sample reset", () => {
     expect(await count("select role from platform_roles where role = 'ADMIN'")).toBe(1);
     // Sample data was rebuilt, not accumulated: the same seed produces the same number of orders again.
     expect(await count("select id from orders")).toBe(ordersBefore);
-    expect(await count("select id from vendors")).toBe(2);
+    expect(await count("select id from vendors")).toBe(2 + SAMPLE_KITCHENS.length);
   });
 
   it("refuses while any kitchen is not marked as sample data, and erases nothing", async () => {
@@ -47,6 +47,6 @@ describe("sample reset", () => {
     const orders = await count("select id from orders");
     await expect(resetDemo()).rejects.toThrow(/not marked as sample/);
     expect(await count("select id from orders")).toBe(orders);
-    expect(await count("select id from vendors")).toBe(2);
+    expect(await count("select id from vendors")).toBe(2 + SAMPLE_KITCHENS.length);
   });
 });

@@ -17,7 +17,7 @@ import { markPreparing, markReady } from "@/modules/fulfilment";
  */
 
 /** Bump when the fixture changes shape or content; a deployment with an older version loaded rebuilds the sample tenant. */
-export const SEED_VERSION = 2;
+export const SEED_VERSION = 3;
 
 /**
  * What a loaded sample tenant must match: the fixture version and, outside mock mode, the payment configuration its
@@ -70,6 +70,116 @@ export function fixtureServiceDate(now = new Date()): string {
   return localDateWAT(tomorrow);
 }
 
+type SampleKitchen = {
+  slug: string;
+  name: string;
+  description: string;
+  location: string;
+  pickup: string;
+  owner: string;
+  station: string;
+  open: string;
+  close: string;
+  units: number;
+  leadMinutes: number;
+  items: Array<{ name: string; category: string; price: number; prep: number; cap: number; desc: string }>;
+};
+
+/**
+ * Kitchens under the names of eight Ile-Ife restaurants the owner chose for the hackathon presentation. None of them
+ * has joined Cadenro or supplied a menu: every item and price is an invented sample in the style the owner described
+ * (Quick Pasta: spaghetti and chicken only), and the cards carry the Sample label like every sample kitchen.
+ * Each gets a sample owner account, owner3 to owner10.
+ */
+export const SAMPLE_KITCHENS: SampleKitchen[] = [
+  {
+    slug: "orente-grills", name: "Orente Grills", owner: "Orente Grills sample owner", station: "Charcoal grill",
+    description: "Grilled fish, peppered chicken and suya, cooked for your pickup time.",
+    location: "OAU campus", pickup: "Show your pickup code at the counter.",
+    open: "12:00", close: "16:00", units: 16, leadMinutes: 25,
+    items: [
+      { name: "Grilled fish & plantain", category: "Grill", price: 250000, prep: 25, cap: 6, desc: "Whole fish grilled in pepper sauce, with plantain." },
+      { name: "Peppered chicken & chips", category: "Grill", price: 200000, prep: 20, cap: 10, desc: "Grilled chicken in pepper sauce with chips." },
+      { name: "Beef suya", category: "Grill", price: 100000, prep: 10, cap: 15, desc: "Spiced beef skewers with onions and yaji." },
+    ],
+  },
+  {
+    slug: "quick-pasta", name: "Quick Pasta", owner: "Quick Pasta sample owner", station: "Pasta stove",
+    description: "Spaghetti and chicken, and nothing else.",
+    location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
+    open: "11:30", close: "15:00", units: 20, leadMinutes: 15,
+    items: [
+      { name: "Spaghetti & chicken", category: "Pasta", price: 150000, prep: 12, cap: 15, desc: "Stir-fried spaghetti with a piece of fried chicken." },
+      { name: "Spaghetti & chicken, large", category: "Pasta", price: 200000, prep: 12, cap: 10, desc: "A bigger plate of spaghetti with two pieces of chicken." },
+    ],
+  },
+  {
+    slug: "kingsfoodies", name: "Kingsfoodies", owner: "Kingsfoodies sample owner", station: "Rice pots",
+    description: "Ofada, white rice and stew, and dodo, served from big pots at lunch.",
+    location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
+    open: "11:30", close: "14:30", units: 24, leadMinutes: 15,
+    items: [
+      { name: "Ofada rice & ayamase", category: "Rice", price: 180000, prep: 10, cap: 15, desc: "Local ofada rice with green pepper stew." },
+      { name: "White rice & stew", category: "Rice", price: 130000, prep: 8, cap: 20, desc: "White rice with tomato stew and one piece of beef." },
+      { name: "Dodo", category: "Sides", price: 50000, prep: 8, cap: 20, desc: "Fried ripe plantain." },
+    ],
+  },
+  {
+    slug: "quickbite", name: "Quickbite", owner: "Quickbite sample owner", station: "Fryer",
+    description: "Small chops packs for one, and party trays ordered ahead.",
+    location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
+    open: "12:00", close: "17:00", units: 12, leadMinutes: 30,
+    items: [
+      { name: "Small chops pack", category: "Small chops", price: 150000, prep: 15, cap: 12, desc: "Puff-puff, samosa, spring rolls and a chicken wing." },
+      { name: "Small chops party tray", category: "Small chops", price: 2500000, prep: 45, cap: 2, desc: "Jollof and fried rice, grilled chicken, plantain, puff-puff, samosa, spring rolls, meat pies and suya." },
+    ],
+  },
+  {
+    slug: "country-kitchen", name: "Country Kitchen", owner: "Country Kitchen sample owner", station: "Soup pots",
+    description: "Swallow and soups, plus ewa agoyin.",
+    location: "Idi Omo, Ile-Ife", pickup: "Show your pickup code at the counter.",
+    open: "11:30", close: "15:00", units: 20, leadMinutes: 15,
+    items: [
+      { name: "Pounded yam & egusi", category: "Swallow", price: 180000, prep: 10, cap: 15, desc: "Pounded yam with egusi soup and one piece of meat." },
+      { name: "Eba & efo riro", category: "Swallow", price: 130000, prep: 8, cap: 15, desc: "Eba with efo riro and one piece of meat." },
+      { name: "Ewa agoyin & bread", category: "Sides", price: 90000, prep: 8, cap: 20, desc: "Mashed beans with agoyin pepper sauce and a loaf of bread." },
+    ],
+  },
+  {
+    slug: "foodhut", name: "Foodhut", owner: "Foodhut sample owner", station: "Shawarma grill",
+    description: "Chicken and beef shawarma rolled to order, with chilled Chapman.",
+    location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
+    open: "13:00", close: "18:00", units: 15, leadMinutes: 20,
+    items: [
+      { name: "Chicken shawarma", category: "Shawarma", price: 200000, prep: 8, cap: 12, desc: "Chicken, cabbage and cream in a toasted wrap." },
+      { name: "Beef shawarma", category: "Shawarma", price: 180000, prep: 8, cap: 12, desc: "Beef, cabbage and cream in a toasted wrap." },
+      { name: "Chapman", category: "Drinks", price: 70000, prep: 3, cap: 20, desc: "Chilled Chapman with cucumber." },
+    ],
+  },
+  {
+    slug: "captain-cook", name: "Captain Cook", owner: "Captain Cook sample owner", station: "Kitchen",
+    description: "Chicken and chips, peppered turkey and fried yam.",
+    location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
+    open: "12:00", close: "17:00", units: 18, leadMinutes: 20,
+    items: [
+      { name: "Chicken & chips", category: "Grill", price: 220000, prep: 15, cap: 10, desc: "Fried chicken with chips." },
+      { name: "Peppered turkey & fried yam", category: "Grill", price: 250000, prep: 15, cap: 10, desc: "Peppered turkey with fried yam." },
+      { name: "Coleslaw", category: "Sides", price: 50000, prep: 5, cap: 20, desc: "Cabbage and carrot coleslaw." },
+    ],
+  },
+  {
+    slug: "cushy-cuisine", name: "Cushy Cuisine", owner: "Cushy Cuisine sample owner", station: "Kitchen",
+    description: "Asun rice, native rice and chilled zobo.",
+    location: "Ile-Ife", pickup: "Show your pickup code at the counter.",
+    open: "11:30", close: "15:00", units: 18, leadMinutes: 15,
+    items: [
+      { name: "Asun rice", category: "Rice", price: 200000, prep: 12, cap: 12, desc: "Rice cooked with spicy grilled goat meat." },
+      { name: "Native rice", category: "Rice", price: 160000, prep: 12, cap: 12, desc: "Palm-oil rice with dried fish and vegetables." },
+      { name: "Zobo drink", category: "Drinks", price: 40000, prep: 3, cap: 25, desc: "Chilled hibiscus drink." },
+    ],
+  },
+];
+
 export interface SeedSummary {
   vendorSlugs: string[];
   serviceDate: string;
@@ -109,8 +219,8 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
   const grill = (await one<{ id: string }>("insert into kitchen_stations (vendor_id, name) values ($1, 'Protein grill') returning id", [v1]))!.id;
   const items1 = [
     { name: "Jollof rice & chicken", category: "Rice", price: 180000, prep: 15, cap: 12, station: stove, desc: "Party-style jollof with a grilled chicken quarter." },
-    { name: "Fried rice & beef", category: "Rice", price: 170000, prep: 15, cap: 12, station: stove, desc: "Vegetable fried rice with peppered beef." },
-    { name: "Grilled fish & plantain", category: "Grill", price: 220000, prep: 20, cap: 8, station: grill, desc: "Grilled tilapia with fried plantain." },
+    { name: "Fried rice & chicken", category: "Rice", price: 170000, prep: 15, cap: 12, station: stove, desc: "Vegetable fried rice with chicken and prawns." },
+    { name: "Grilled fish & plantain", category: "Grill", price: 220000, prep: 20, cap: 8, station: grill, desc: "Whole fish grilled in pepper sauce, with plantain." },
     { name: "Moi moi", category: "Sides", price: 50000, prep: 10, cap: 20, station: stove, desc: "Steamed bean pudding." },
   ];
   const itemIds1: string[] = [];
@@ -140,17 +250,37 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
     await q("insert into menu_items (vendor_id, station_id, name, description, category, price_kobo, prep_minutes, batch_capacity) values ($1, $2, $3, $4, $5, $6, $7, $8)", [v2, pot, it.name, it.desc, it.category, it.price, it.prep, it.cap]);
   }
 
-  // Service days: fixture date and the following two days for both vendors.
+  // The presentation's kitchens (see SAMPLE_KITCHENS): menus and prices are invented samples.
+  const hours: Array<{ vendorId: string; open: string; close: string; units: number }> = [
+    { vendorId: v1, open: "11:30", close: "14:30", units: 30 },
+    { vendorId: v2, open: "11:30", close: "14:30", units: 20 },
+  ];
+  for (const [n, k] of SAMPLE_KITCHENS.entries()) {
+    const vid = (await one<{ id: string }>(
+      `insert into vendors (slug, name, description, location_text, pickup_instructions, is_demo, status, published, approved_at, approved_by, payment_account_ref, policy_text, min_lead_minutes)
+       values ($1, $2, $3, $4, $5, true, 'APPROVED', true, now(), $6, $7, 'Full refund review if cancelled before preparation.', $8) returning id`,
+      [k.slug, k.name, k.description, k.location, k.pickup, ids.admin, platformAccountRef() ?? `mock-merchant-${k.slug}`, k.leadMinutes],
+    ))!.id;
+    const ownerId = await upsertUser({ email: `owner${n + 3}@demo.cadenro.test`, password: "demo-vendor-2026", name: k.owner });
+    await q("insert into vendor_memberships (vendor_id, user_id, role) values ($1, $2, 'OWNER')", [vid, ownerId]);
+    const station = (await one<{ id: string }>("insert into kitchen_stations (vendor_id, name) values ($1, $2) returning id", [vid, k.station]))!.id;
+    for (const it of k.items) {
+      await q("insert into menu_items (vendor_id, station_id, name, description, category, price_kobo, prep_minutes, batch_capacity) values ($1, $2, $3, $4, $5, $6, $7, $8)", [vid, station, it.name, it.desc, it.category, it.price, it.prep, it.cap]);
+    }
+    hours.push({ vendorId: vid, open: k.open, close: k.close, units: k.units });
+  }
+
+  // Service days: fixture date and the following two days for every sample kitchen.
   const serviceDate = fixtureServiceDate();
   const dates = [0, 1, 2].map((d) => localDateWAT(new Date(watToUtc(serviceDate, "12:00").getTime() + d * 86_400_000)));
   const dayIds: Record<string, string> = {};
-  for (const vendorId of [v1, v2]) {
+  for (const { vendorId, open: opens, close, units } of hours) {
     for (const date of dates) {
       const dayId = (await one<{ id: string }>("insert into service_days (vendor_id, local_date, service_event) values ($1, $2::date, $3) returning id", [vendorId, date, date <= "2026-12-12" && date >= "2026-12-10" ? "Convocation week" : null]))!.id;
       if (vendorId === v1) dayIds[date] = dayId;
-      const open = watToUtc(date, "11:30");
-      for (let t = open.getTime(); t < watToUtc(date, "14:30").getTime(); t += 15 * 60_000) {
-        await q("insert into pickup_slots (vendor_id, service_day_id, start_at, end_at, total_units) values ($1, $2, $3, $4, $5)", [vendorId, dayId, new Date(t), new Date(t + 15 * 60_000), vendorId === v1 ? 30 : 20]);
+      const open = watToUtc(date, opens);
+      for (let t = open.getTime(); t < watToUtc(date, close).getTime(); t += 15 * 60_000) {
+        await q("insert into pickup_slots (vendor_id, service_day_id, start_at, end_at, total_units) values ($1, $2, $3, $4, $5)", [vendorId, dayId, new Date(t), new Date(t + 15 * 60_000), units]);
       }
       const items = await q<{ id: string; batch_capacity: number }>("select id, batch_capacity from menu_items where vendor_id = $1", [vendorId]);
       for (const it of items) await q("insert into portion_budgets (vendor_id, service_day_id, menu_item_id, total_portions) values ($1, $2, $3, $4)", [vendorId, dayId, it.id, it.batch_capacity * 4]);
@@ -190,7 +320,7 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
 
   await q("insert into app_meta (key, value) values ('demo_seed_version', $1) on conflict (key) do update set value = excluded.value, updated_at = now()", [sampleSeedKey()]);
   log(`Seeded sample tenant v${SEED_VERSION} for ${serviceDate}: ${paidOrders} paid orders, 1 ready, 1 live hold.`);
-  return { vendorSlugs: ["riverside-rice-corner", "sunrise-amala-spot"], serviceDate, paidOrders, accounts: DEMO_ACCOUNTS };
+  return { vendorSlugs: ["riverside-rice-corner", "sunrise-amala-spot", ...SAMPLE_KITCHENS.map((k) => k.slug)], serviceDate, paidOrders, accounts: DEMO_ACCOUNTS };
 }
 
 /**

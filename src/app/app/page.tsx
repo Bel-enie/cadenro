@@ -27,7 +27,7 @@ import { requireContext } from "@/lib/session";
 import { requestTime } from "@/lib/time";
 import { maybeRunJobs } from "@/modules/jobs";
 import { listPublishedVendors } from "@/modules/catalog";
-import { todaysDishes } from "@/modules/catalog/dishes";
+import { featuredFirst, todaysDishes } from "@/modules/catalog/dishes";
 import { listStudentOrders, studentSummary } from "@/modules/orders";
 import { sortActiveOrders } from "@/modules/orders/upcoming";
 
@@ -41,7 +41,7 @@ export default async function StudentHome() {
     studentSummary(ctx.user.id),
     listPublishedVendors().catch(() => []),
   ]);
-  const dishes = await todaysDishes(vendors, 4);
+  const dishes = await todaysDishes(featuredFirst(vendors), 4);
   const tiles = categoryTiles(vendors, "", (c) =>
     c ? `/app/marketplace?c=${encodeURIComponent(c)}` : "/app/marketplace",
   );

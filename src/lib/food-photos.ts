@@ -17,6 +17,25 @@ const PHOTOS: Array<FoodPhoto & { match: RegExp }> = [
     alt: "Jollof rice with chicken and fried plantain",
     caption: "Jollof rice & chicken",
   },
+  {
+    // The photo shows chicken and prawns, so it only goes on a fried rice that has them.
+    match: /\bfried rice\b.*\b(chicken|prawns?)\b/i,
+    src: "/images/food/fried-rice-chicken.webp",
+    alt: "Fried rice with chicken and prawns",
+    caption: "Fried rice & chicken",
+  },
+  {
+    match: /\bgrilled fish\b/i,
+    src: "/images/food/grilled-fish-plantain.webp",
+    alt: "Whole grilled fish in pepper sauce with plantain",
+    caption: "Grilled fish & plantain",
+  },
+  {
+    match: /\bparty tray\b/i,
+    src: "/images/food/small-chops-tray.webp",
+    alt: "Party tray of rice, grilled chicken, plantain and small chops",
+    caption: "Small chops party tray",
+  },
 ];
 
 export function foodPhotoFor(name: string): FoodPhoto | null {

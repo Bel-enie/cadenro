@@ -12,7 +12,7 @@ export const metadata: Metadata = { title: "Create account" };
 export default async function SignUpPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; google?: string }>;
+  searchParams: Promise<{ next?: string; google?: string; email?: string }>;
 }) {
   const sp = await searchParams;
   const ctx = await currentContext();
@@ -22,6 +22,13 @@ export default async function SignUpPage({
     enabled: googleSignInEnabled(),
     href: `/api/v1/auth/google/start?intent=sign-up${next ? `&next=${encodeURIComponent(next)}` : ""}`,
   };
+  // Only a plausible address is carried into the form; anything else is ignored rather than echoed back.
+  const prefillEmail =
+    typeof sp.email === "string" &&
+    sp.email.length <= 254 &&
+    /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(sp.email)
+      ? sp.email
+      : undefined;
   const notice = isGoogleFailure(sp.google)
     ? GOOGLE_FAILURE_MESSAGES[sp.google]
     : undefined;
@@ -56,7 +63,12 @@ export default async function SignUpPage({
         </>
       }
     >
-      <SignUpForm next={next || "/app"} google={google} notice={notice} />
+      <SignUpForm
+        next={next || "/app"}
+        google={google}
+        notice={notice}
+        prefillEmail={prefillEmail}
+      />
     </AuthFrame>
   );
 }

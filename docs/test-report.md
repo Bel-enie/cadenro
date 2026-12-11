@@ -103,6 +103,15 @@ Re-run later on 11 December, after the brand film loop and the "Supported by" ma
   - **After the push (`bf7e426`):**
     - Hosted smoke **77/77 passed**, with Novac test reference `CDN-V7GW-FM5V-PAY1`.
     - Production serves the jollof photo (200, `image/webp`) and "See all kitchens", and no longer contains "Powered by".
+- Ten sample kitchens, new footer, header trimmed, Novac named in the payment copy:
+  - Typecheck and lint clean; unit suite 13 files, 104 tests, all passing.
+  - Integration `demo-reset.test.ts` passes (2/2) against real PostgreSQL after updating it to count all sample kitchens. The full integration run before that update had failed only those two assertions ("expected 8 to be 2"), since the seed now has more kitchens.
+  - `npm run demo:reset` on the local database: "Seeded sample tenant v3 … 9 paid orders, 1 ready, 1 live hold".
+  - Local production build compiled. Inspected at 1440 px:
+    - **Landing.** Header shows two links and one "Sample · Test payments" chip. Ten kitchens taking pre-orders; three on the page with "See all 10 kitchens". Dishes with photos lead the menu grid. The cooking plan reads "24 × Jollof rice & chicken, in 2 batches". The FAQ has "How do I pay?".
+    - **Footer.** Also inspected at 390 px: sign-up box, "Payments by Novac · test mode", four link groups, "Back to top".
+    - **Sign-up.** `/auth/sign-up?email=…` prefills the email field.
+  - The live-figure "Dishes on today's menus" now counts every dish of every open kitchen, not just the three featured ones. That change passed typecheck and lint but was not rebuilt locally before the push.
 
 **Not run:**
 

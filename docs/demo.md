@@ -29,7 +29,19 @@ The same list is shown on the sign-in page under "Try it with a sample account" 
 
 ## Seeded scenario
 
-Vendor **Riverside Rice Corner** (sample), 15-minute pickup windows 11:30–14:30 WAT, two stations. For the next feasible service day: 24 paid portions of "Jollof rice & chicken" across seven orders in the 12:15 window (the TRD 24-portion planner fixture), one mixed order at 13:00, one order already marked ready, one unpaid live hold. A second sample kitchen, **Sunrise Amala Spot**, exists so the marketplace shows more than one card.
+Vendor **Riverside Rice Corner** (sample), 15-minute pickup windows 11:30–14:30 WAT, two stations. For the next feasible service day: 24 paid portions of "Jollof rice & chicken" across seven orders in the 12:15 window (the TRD 24-portion planner fixture), one mixed order at 13:00, one order already marked ready, one unpaid live hold. Nine more sample kitchens fill the marketplace, each with its own owner account (password `demo-vendor-2026`) and no orders. Sunrise Amala Spot is invented. The other eight carry the names of Ile-Ife restaurants the owner chose for the hackathon presentation. None of those eight has joined Cadenro, and their menus and prices are invented samples:
+
+| Kitchen | Owner account | Sample menu | Pickup windows (WAT) |
+|---|---|---|---|
+| Sunrise Amala Spot | `owner2@demo.cadenro.test` | Amala, ewedu, gbegiri, zobo | 11:30–14:30 |
+| Orente Grills | `owner3@demo.cadenro.test` | Grilled fish, peppered chicken, suya | 12:00–16:00 |
+| Quick Pasta | `owner4@demo.cadenro.test` | Spaghetti and chicken only | 11:30–15:00 |
+| Kingsfoodies | `owner5@demo.cadenro.test` | Ofada, white rice and stew, dodo | 11:30–14:30 |
+| Quickbite | `owner6@demo.cadenro.test` | Small chops pack, party tray | 12:00–17:00 |
+| Country Kitchen | `owner7@demo.cadenro.test` | Pounded yam, eba, ewa agoyin | 11:30–15:00 |
+| Foodhut | `owner8@demo.cadenro.test` | Shawarma, Chapman | 13:00–18:00 |
+| Captain Cook | `owner9@demo.cadenro.test` | Chicken and chips, turkey and fried yam | 12:00–17:00 |
+| Cushy Cuisine | `owner10@demo.cadenro.test` | Asun rice, native rice, zobo | 11:30–15:00 |
 
 ## Walkthrough (two browsers or one normal + one private window)
 

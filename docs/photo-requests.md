@@ -18,7 +18,7 @@ Photos carrying another site's watermark, such as a food blog's, cannot be used 
 
 - **What:** each dish exactly as the kitchen serves it, in its usual plate or pack. Matching the menu names, the current list is:
   - jollof rice & chicken;
-  - fried rice & beef;
+  - fried rice & chicken;
   - grilled fish & plantain;
   - moi moi;
   - amala & ewedu;
@@ -50,6 +50,9 @@ Needed before the segment can go live, so that it never advertises food nobody s
 |---|---|---|
 | `public/images/food/jollof-rice-chicken.webp` | Landing closing band; "Jollof" dish tiles | Owner asked for it; who took it not stated |
 | `public/images/food/moi-moi.webp` | Landing, student and kitchen home heroes; "Moi moi" dish tiles | Owner asked for it; who took it not stated |
+| `public/images/food/fried-rice-chicken.webp` | "Fried rice & chicken" tiles (shows chicken and prawns, so only a fried rice that has them) | Owner asked for it; who took it not stated |
+| `public/images/food/grilled-fish-plantain.webp` | "Grilled fish" tiles | Owner asked for it; who took it not stated |
+| `public/images/food/small-chops-tray.webp` | "Small chops party tray" tile | Owner sent it for the small chops segment; looks AI-generated |
 
 Both should be replaced by a kitchen's own photos, or have their source and permission recorded here, before a wider launch.
 

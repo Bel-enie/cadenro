@@ -3,6 +3,7 @@ import {
   type MenuItemDto,
   type VendorCardDto,
 } from "@/modules/catalog";
+import { foodPhotoFor } from "@/lib/food-photos";
 
 export type Dish = {
   item: MenuItemDto;
@@ -15,9 +16,23 @@ export type Dish = {
 export const cleanName = (s: string) => s.replace(/\s*\(demo\)$/i, "");
 
 /**
+ * Kitchens to feature first on the home pages: those taking orders now, then fuller menus, then by name.
+ * The marketplace keeps its plain A to Z order.
+ */
+export function featuredFirst(vendors: VendorCardDto[]): VendorCardDto[] {
+  const open = (v: VendorCardDto) => (v.nextWindow && !v.salesPaused ? 0 : 1);
+  return [...vendors].sort(
+    (a, b) =>
+      open(a) - open(b) ||
+      b.itemCount - a.itemCount ||
+      a.name.localeCompare(b.name),
+  );
+}
+
+/**
  * Published dishes from the first few kitchens, read from each kitchen's live menu and next service day.
- * Orderable dishes come first (open kitchen, portions left), then by price, so a browse grid leads with
- * what a student can actually buy.
+ * Orderable dishes come first (open kitchen, portions left), then dishes with a real photo, then by price,
+ * so a browse grid leads with what a student can actually buy.
  */
 export async function todaysDishes(
   vendors: VendorCardDto[],
@@ -39,9 +54,11 @@ export async function todaysDishes(
   });
   const orderable = (d: Dish) =>
     !d.vendor.salesPaused && (d.leftToday === null || d.leftToday > 0) ? 0 : 1;
+  const photo = (d: Dish) => (foodPhotoFor(d.item.name) ? 0 : 1);
   return dishes.sort(
     (a, b) =>
       orderable(a) - orderable(b) ||
+      photo(a) - photo(b) ||
       Number(a.item.priceKobo) - Number(b.item.priceKobo),
   );
 }

@@ -208,4 +208,26 @@ Dated record of choices, deviations from the PRD/TRD, and the evidence behind th
     - each restaurant's menu, prices, pickup point and hours are provided.
 
     Listing a real business with an invented menu would present a merchant partnership that does not exist (AGENTS.md §3).
+- **Eight more sample kitchens under real restaurant names, and three more photos (2026-12-11).**
+  - **The kitchens.** For the hackathon presentation, the owner chose eight Ile-Ife restaurants: Orente Grills, Quick Pasta, Kingsfoodies, Quickbite, Country Kitchen, Foodhut, Captain Cook and Cushy Cuisine. They are sample kitchens under those names.
+  - **Not partners.** The owner confirmed that none of them has agreed to be on Cadenro yet. Onboarding would come later, in person, if the project continues.
+  - **Menus are invented.** Every menu item and price is a sample in the style the owner described; Quick Pasta does spaghetti and chicken only.
+  - **Labels on the site.** The cards carry the Sample label and the header shows the sample mode, as for every sample kitchen. At the owner's request the site carries no other wording about the listings; the presentation explains them.
+  - **Earlier invented names dropped.** A first pass with invented names (Ember Grill House and others) was replaced the same day at the owner's request.
+  - **Seed version 3.** The next deploy rebuilds the sample tenant. As before, this runs only in demo mode, keeps every account and sign-in, and clears sample orders.
+  - **Home pages feature kitchens taking orders first, then fuller menus.** Riverside, the planner fixture kitchen, therefore stays in the kitchen preview. The marketplace keeps A to Z.
+  - **Dish grids put dishes with a real photo first,** after dishes that can be ordered now.
+  - **Riverside's "Fried rice & beef" is now "Fried rice & chicken"** (with prawns), so the owner's fried rice photo matches the dish it shows on. A photo of prawns on a beef dish would misstate what is in it.
+  - **The photos:**
+    - fried rice with chicken and prawns;
+    - grilled fish with plantain in foil;
+    - the small chops party tray, which looks AI-generated.
+
+    The same source caveat as the jollof and moi moi applies.
+  - **The "Live figures from the sample kitchens" note** under the live-figure band was removed at the owner's request. The "Sample kitchens" badge in the header and the Sample label on every kitchen and dish still mark the data as sample.
+- **Footer, header and Novac (2026-12-11).** The owner sent the Travidox mobile footer as the layout to follow. Its structure was used, with Cadenro's own colours, logo and words:
+  - **Email box.** Travidox has a newsletter. Cadenro has no mailing list, so a "Subscribe" button would be fake. The box opens account creation with the email already filled in (`/auth/sign-up?email=`). The address is only carried over if it looks like an email.
+  - **No social icons.** Cadenro has no social accounts yet.
+  - **Novac.** At the owner's request Novac is visible where payment is discussed: "Payments by Novac" with its logo in the footer, the second step on the landing page, a new "How do I pay?" FAQ, and the payment status on How it works. That status still said payments were simulated, which has been wrong since the switch to Novac test mode; it now follows the payment mode. Every mention says test mode while it is test mode. Novac is named as the checkout provider only, never as an investor, endorser or partner.
+  - **Header.** "Menus" is dropped because "Order food" goes to the same page. "Help" is dropped because it is in the footer; it stays in the phone menu. The two mode badges become one "Sample · Test payments" chip, with the full wording in its tooltip.
 

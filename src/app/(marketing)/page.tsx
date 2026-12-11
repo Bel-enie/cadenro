@@ -15,7 +15,7 @@ import { config } from "@/lib/config";
 import { localDateWAT } from "@/lib/time";
 import { vendorOverview } from "@/modules/analytics";
 import { listPublishedVendors } from "@/modules/catalog";
-import { cleanName, todaysDishes } from "@/modules/catalog/dishes";
+import { cleanName, featuredFirst, todaysDishes } from "@/modules/catalog/dishes";
 import { getPlan } from "@/modules/planning";
 import { one } from "@/lib/db";
 import { DishArt, HeroSpread } from "@/components/food-art";
@@ -33,7 +33,7 @@ import { Badge, DemoLabel, buttonClass, Money, TimeWAT } from "@/components/ui";
 export const dynamic = "force-dynamic";
 
 async function landingData() {
-  const vendors = await listPublishedVendors().catch(() => []);
+  const vendors = featuredFirst(await listPublishedVendors().catch(() => []));
   const dishes = await todaysDishes(vendors);
   const v = vendors[0];
   if (!v) return { vendors, dishes, preview: null };
@@ -80,7 +80,8 @@ function dayLabel(iso: string): string {
 
 const clean = cleanName;
 
-const STEPS = [
+/** Steps and FAQ name Novac only when checkout really runs on it (test or live), not with the built-in simulator. */
+const steps = (mock: boolean) => [
   {
     icon: Soup,
     title: "Choose a plate and a pickup time",
@@ -89,7 +90,9 @@ const STEPS = [
   {
     icon: CreditCard,
     title: "Pay once. We confirm it.",
-    body: "Checkout with the payment provider. Your order turns paid the moment we have confirmed the payment ourselves.",
+    body: mock
+      ? "Checkout opens the payment simulator while Cadenro runs in sample mode. Your order turns paid only after Cadenro has confirmed the payment itself."
+      : "Checkout runs on Novac. Your order turns paid only after Cadenro has confirmed the payment with Novac itself, never from the redirect alone.",
   },
   {
     icon: QrCode,
@@ -98,10 +101,16 @@ const STEPS = [
   },
 ];
 
-const FAQ: Array<[string, string]> = [
+const faq = (mock: boolean): Array<[string, string]> => [
   [
     "How does pickup work?",
     "When the kitchen marks your order ready you get an alert and a pickup code, as a QR and a short manual code. Staff scan it once at the counter. It works a single time and expires after your pickup window.",
+  ],
+  [
+    "How do I pay?",
+    mock
+      ? "In sample mode, checkout opens Cadenro's payment simulator and no money moves. With payments switched on, checkout runs on Novac, and an order counts as paid only after Cadenro has checked the payment with Novac."
+      : "Checkout runs on Novac, Cadenro's payment provider. While Cadenro is in test mode it uses Novac's test environment with test cards, so no real money is charged. Either way, an order counts as paid only after Cadenro has checked the payment with Novac.",
   ],
   [
     "Are there fees?",
@@ -124,6 +133,7 @@ const FAQ: Array<[string, string]> = [
 export default async function LandingPage() {
   const { vendors, dishes, preview } = await landingData();
   const sample = config().DATA_MODE === "demo";
+  const mock = config().PAYMENT_MODE === "mock";
   const openNow = vendors.filter((x) => x.nextWindow && !x.salesPaused);
   const spotlight = openNow[0] ?? vendors[0];
 
@@ -221,7 +231,8 @@ export default async function LandingPage() {
                 },
                 {
                   label: "Dishes on today's menus",
-                  value: dishes.length,
+                  // Every dish of every kitchen taking orders, not just the featured ones shown below.
+                  value: openNow.reduce((n, v) => n + v.itemCount, 0),
                   icon: Soup,
                   tone: "bg-accent-soft text-ink",
                   delay: "[--anim-delay:300ms]",
@@ -252,11 +263,6 @@ export default async function LandingPage() {
                 </div>
               ))}
             </div>
-            {sample && (
-              <p className="mt-3 flex items-center justify-center gap-2 text-xs text-muted">
-                <DemoLabel /> Live figures from the sample kitchens.
-              </p>
-            )}
           </div>
         </section>
       )}
@@ -339,7 +345,7 @@ export default async function LandingPage() {
                 Pick a plate. Pay once. Walk up and collect.
               </h2>
               <ol className="mt-8 space-y-6">
-                {STEPS.map((s, i) => (
+                {steps(mock).map((s, i) => (
                   <Reveal
                     as="li"
                     key={s.title}
@@ -500,7 +506,7 @@ export default async function LandingPage() {
             Questions
           </h2>
           <div className="mt-6 divide-y divide-border">
-            {FAQ.map(([q, a]) => (
+            {faq(mock).map(([q, a]) => (
               <details key={q} className="group py-4">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 font-medium [&::-webkit-details-marker]:hidden">
                   {q}
@@ -599,6 +605,37 @@ export default async function LandingPage() {
   );
 }
 
+type PreviewBatch = {
+  id: string;
+  itemId: string;
+  itemName: string;
+  quantity: number;
+  startAt: number;
+  endAt: number;
+  count: number;
+};
+
+/**
+ * Joins consecutive batches of the same dish into one row (two batches of 12 jollof read "24 × jollof, in 2 batches"),
+ * so the preview shows more of the plan instead of repeating a dish. Times run from the first start to the last end.
+ */
+function groupBatches(
+  batches: Array<Omit<PreviewBatch, "count">>,
+): PreviewBatch[] {
+  const rows: PreviewBatch[] = [];
+  for (const b of batches) {
+    const last = rows[rows.length - 1];
+    if (last && last.itemId === b.itemId) {
+      last.quantity += b.quantity;
+      last.endAt = b.endAt;
+      last.count += 1;
+    } else {
+      rows.push({ ...b, count: 1 });
+    }
+  }
+  return rows;
+}
+
 function KitchenPreview({
   preview,
 }: {
@@ -670,7 +707,7 @@ function KitchenPreview({
             </Badge>
           </div>
           <ul className="mt-3 space-y-2 text-sm">
-            {plan.batches.slice(0, 3).map((b) => (
+            {groupBatches(plan.batches).slice(0, 3).map((b) => (
               <li
                 key={b.id}
                 className="flex items-center justify-between gap-3 rounded-control bg-white/10 px-3 py-2"
@@ -681,7 +718,14 @@ function KitchenPreview({
                     size="sm"
                     className="size-8 rounded-lg"
                   />
-                  {b.quantity} × {clean(b.itemName)}
+                  <span>
+                    {b.quantity} × {clean(b.itemName)}
+                    {b.count > 1 && (
+                      <span className="block text-xs text-white/60">
+                        in {b.count} batches
+                      </span>
+                    )}
+                  </span>
                 </span>
                 <span className="tabular text-white/70">
                   <TimeWAT iso={new Date(b.startAt)} /> →{" "}

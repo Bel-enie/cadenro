@@ -405,10 +405,13 @@ export function SignUpForm({
   next,
   google,
   notice,
+  prefillEmail,
 }: {
   next: string;
   google: GoogleOption;
   notice?: string;
+  /** Email typed into the footer's sign-up box, carried over so it need not be typed twice. */
+  prefillEmail?: string;
 }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(
     signUpAction,
@@ -452,7 +455,7 @@ export function SignUpForm({
             autoComplete="email"
             placeholder="you@example.com"
             required
-            defaultValue={state.email ?? ""}
+            defaultValue={state.email ?? prefillEmail ?? ""}
             invalid={!!fe.email}
           />
         </Field>

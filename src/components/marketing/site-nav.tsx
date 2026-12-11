@@ -10,12 +10,12 @@ import { homeFor } from "@/lib/session";
 import { NavTabs } from "@/components/nav/nav-tabs";
 import { PopoverMenu } from "@/components/nav/popover-menu";
 
+// "Order food" already leads to the menus and Help sits in the footer, so the bar keeps only these two.
 const links = [
-  { href: "/marketplace", label: "Menus" },
   { href: "/how-it-works", label: "How it works" },
   { href: "/for-vendors", label: "For kitchens" },
-  { href: "/help", label: "Help" },
 ];
+const menuLinks = [...links, { href: "/help", label: "Help" }];
 
 export function Wordmark({
   className = "",
@@ -39,7 +39,10 @@ export function Wordmark({
 
 export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
   return (
-    <header className="site-header sticky top-0 z-40 border-b border-border/80 bg-canvas/85 backdrop-blur">
+    <header
+      id="top"
+      className="site-header sticky top-0 z-40 border-b border-border/80 bg-canvas/85 backdrop-blur"
+    >
       <nav
         aria-label="Primary"
         className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
@@ -52,7 +55,7 @@ export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
           className="hidden gap-7 lg:flex"
         />
         <div className="hidden items-center gap-2 lg:flex">
-          <ModeBadges className="mr-1" />
+          <ModeBadges merged className="mr-1" />
           <CartLink />
           {ctx ? (
             <Link
@@ -84,7 +87,7 @@ export function SiteNav({ ctx }: { ctx: SessionContext | null }) {
               <li className="px-3 pb-2 pt-1">
                 <ModeBadges />
               </li>
-              {links.map((l) => (
+              {menuLinks.map((l) => (
                 <li key={l.href}>
                   <Link
                     href={l.href}
