@@ -1,8 +1,43 @@
 # Test report
 
-**Project:** Cadenro · **Date:** 10 December 2026 · **Branch:** `main` (pushed to `github.com/Bel-enie/cadenro`; hosted demo at https://cadenro.vercel.app)
+**Project:** Cadenro · **Date:** 10 to 12 December 2026 · **Branch:** `main` (pushed to `github.com/Bel-enie/cadenro`; hosted demo at https://cadenro.vercel.app)
 
 Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
+
+## Run of 12 December 2026, evening (submission readiness, commit `e3fd269`)
+
+Events and catering, the non-destructive sample-data refresh, the concurrent-checkout fix and the regression suite. Browser and HTTP checks were run with scripts kept outside the repository (Chrome DevTools Protocol and `fetch`); every Novac payment below used Novac's documented success test card in test mode.
+
+Local (this machine, embedded PostgreSQL, `novac_sandbox`):
+
+| Command | Result |
+|---|---|
+| `npx vitest run --project unit` | 13 files, **106/106 passed** |
+| `npx vitest run --project integration` | 12 files, **78/78 passed** (349 s, with the machine at 100 % CPU from other programs). Includes `events.test.ts` 10/10, `demo-refresh.test.ts` 3/3 and the new T13b |
+| T13b with the fix removed | **Fails** (the second and third concurrent checkouts get no address); passes with the fix restored |
+| An earlier full run on the same code minus the checkout fix | 25 files, 183/183 passed. One later full run was stopped after 100 minutes: it had stalled in its first file while other programs held the CPU at 100 %; the per-project re-runs above passed |
+| `npx tsc --noEmit`, `npx eslint .` | exit 0 on the committed code |
+| `npm run build` | exit 0 locally before the `Server-Timing` change; Vercel built the final commit |
+| `npm run demo:refresh` twice on the local sample tenant | "refreshed (0 day(s) added, 0 fixture order(s))", then "up to date" |
+| Events journey in Chrome (`http://192.168.0.131:3000`) | 14/15 at first: the one failure was the script expecting a naira amount before any quotation existed. The first attempt had found a real defect: the enquiry page crashed on the LAN address because `crypto.randomUUID` only exists on secure origins; fixed in `src/lib/cart.ts` |
+| HTTP race checks, local Novac sandbox (before the fix) | Last-capacity race and idempotent holds passed, but four simultaneous checkouts left the one attempt `UNKNOWN` with no checkout address for anyone, and three tabs produced `PAY1 UNKNOWN` plus `PAY2`. After the fix: **8/8**: one attempt `CHECKOUT_PENDING`, every request answered 200 with the same address |
+| Concurrent verification after a real test payment, local | **8/8**: six verify calls at once all answered `VERIFIED`; one attempt, one timeline event, one ledger line (`CDN-SCJ4-JKHR-PAY1`) |
+
+Production (https://cadenro.vercel.app, deployment of `e3fd269`). The build log shows "Applied 1 migration(s)" (0006), "Sample tenant 5:novac_sandbox already loaded; leaving its orders as they are" and "Sample data top-up for 2026-12-13: refreshed": nothing was reset or deleted.
+
+| Check | Result |
+|---|---|
+| `npm run e2e:smoke` | **81/81 passed, 2 mock-only skipped**. `CDN-E2RM-W0YN-PAY1` paid and verified; `CDN-ZM33-GV59-PAY1` left unpaid stayed unpaid and was cancelled |
+| Events journey in Chrome (two fresh profiles) | **15/15**. Storefront "Request event catering", sign-in back to the form, enquiry `EVT-HXX1-X8S2` (30 × Jollof rice & chicken), kitchen capacity check "Fits: the kitchen can have it ready for 12:15 WAT", quotation sent, seen by the customer after 4.1 s without reloading, accepted (order `CDN-199M-RWVW`), paid on Novac's page (₦54,000), verified, "Booked and paid" / "Confirmed", and the order on the kitchen's orders for 14 December. No horizontal overflow at 390 px |
+| Meal journey in Chrome | **19/19** (`CDN-0C2R-77TC`): "Checking payment" on return, verified, prepared, ready, code, handover answered in 0.3 s, second scan refused in 0.3 s, Collected |
+| HTTP race checks (`quickbite`, tester accounts; every hold cancelled afterwards) | **8/8**: six simultaneous holds for 7 of a 12-unit window, exactly one 201 and five `CAPACITY_CONFLICT`; the same Idempotency-Key five times, one order; checkout four times at once with one key, and three tabs with different keys, one attempt each and the same address for every request. The window read 12/12 available afterwards |
+| Concurrent verification after a real test payment | **8/8** (`CDN-J7XP-DGH8-PAY1`): six verify calls at once all `VERIFIED` in about 1 s each; one attempt, one timeline event, one ledger line |
+| Novac's own records (server-side verify, personal fields redacted) | `CDN-199M-RWVW-PAY1` ₦54,000 fee ₦810, `CDN-0C2R-77TC-PAY1` ₦500 fee ₦7.50, `CDN-J7XP-DGH8-PAY1` ₦1,500 fee ₦22.50, `CDN-E2RM-W0YN-PAY1` ₦1,700 fee ₦25.50: each `successful`, `channel: card`, `transactionType: sale`, `domain: test`, card digits empty |
+| Page sweep (`sweep.mjs`, now 32 pages including `/app/events`, `/app/events/new` and `/vendor/events`) | **32/32 clean**: HTTP 200, no block element inside a paragraph, no console errors |
+| Regression (`regress.mjs`) | **20/20** |
+| Nav highlight (`navcheck.mjs`) with the new Events tab | Aligned on direct load and after navigation |
+| Webhook delivery | **None observed.** Vercel's request log for 15:23 to 15:31 UTC has no request to `/api/v1/webhooks/novac` after the test payments at 15:27, 15:29 and 15:31, although Novac retries three times at 5-second intervals. The webhook URL is not active in the Novac dashboard yet. Every payment was verified by Cadenro's own server-side check |
+| Pickup confirmation timing (browser resource timing and `Server-Timing`) | Warm instance: validate 360 ms in total with 43 ms in the handler; redeem 328 ms in total with 67 ms in the handler. About 0.3 s is the round trip from Nigeria through Vercel's London edge |
 
 ## Run of 12 December 2026 (independent QA audit fixes, commit `70ce9ee`)
 

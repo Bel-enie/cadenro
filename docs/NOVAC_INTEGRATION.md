@@ -76,6 +76,7 @@ Not used, and why: refunds (`POST /api/v1/refund`) are recorded manually by supp
 - Novac's webhooks are **unsigned** per the documentation. The only documented authenticity measure is the source IP `18.233.137.110`, which Novac says may change with notice.
 - Cadenro therefore treats every webhook as an untrusted hint: it records the payload, answers `200` (as Novac requires), and calls verify itself. A forged webhook cannot mark an order paid. Requests from outside the allowlist are additionally rate-limited.
 - If the webhook URL is not configured, nothing breaks. The order page verifies on return, and the poller retries pending attempts.
+- **Status on 12 December 2026: not delivering.** Vercel's request log shows no request to `/api/v1/webhooks/novac` after the test payments at 15:27, 15:29 and 15:31 UTC (`CDN-199M-RWVW-PAY1`, `CDN-0C2R-77TC-PAY1`, `CDN-J7XP-DGH8-PAY1`), although Novac retries three times at 5-second intervals. The URL has to be entered in the Novac dashboard by the account owner; once it is, the next test payment should show a `POST /api/v1/webhooks/novac` answered 200 in the Vercel logs, and the attempt's audit trail should show the webhook-triggered check.
 
 ## Merchant binding (the nonce)
 
@@ -103,11 +104,16 @@ Cadenro stores integer kobo. Novac's REST API takes and returns decimal naira. C
   | `CDN-WS6Q-J7QE-PAY1` | production smoke after the fix, deliberately left unpaid | successful | *(empty)* | 0 | empty |
   | `CDN-3SKW-JQKA-PAY1` | production smoke after the fix, paid with the success test card | successful | card | 25.5 | empty |
   | `CDN-A6MW-PTAM-PAY1` | production browser run after the fix, success test card on the hosted page | successful | card | 7.5 | empty |
+  | `CDN-199M-RWVW-PAY1` | production, event booking (₦54,000) paid on the hosted page | successful | card | 810 | empty |
+  | `CDN-0C2R-77TC-PAY1` | production browser journey, 12 December evening | successful | card | 7.5 | empty |
+  | `CDN-J7XP-DGH8-PAY1` | production, six simultaneous verify calls after paying | successful | card | 22.5 | empty |
+  | `CDN-E2RM-W0YN-PAY1` | production smoke run, 12 December evening | successful | card | 25.5 | empty |
 
 - **What Cadenro got wrong, and the fix.** Until 12 December, Cadenro credited any `successful` answer with the right amount, currency, environment and nonce. So an unpaid checkout that Novac's test environment had marked successful counted as paid. That was the QA audit's critical finding. Novac documents `channel` as "the payment channel used for the transaction (e.g. card, bank_transfer)". A `successful` answer with no channel is now treated as **pending**, recorded with provider status `successful_without_channel`, and never pays the order. The background poll also waits five minutes before its first check of a new checkout, so Cadenro's own check cannot settle a checkout while the student is still on Novac's page.
 - **Earlier evidence was affected.** Until 12 December the hosted smoke run did not enter a card in Novac test mode. Its references, including `CDN-HW7H-65AP-PAY1`, which was cited for T34 on 11 December, verified only because Novac's test environment marks a checked checkout successful. They are not evidence of a payment. The smoke run now pays with Novac's documented success test card through the documented card-payment endpoint (`POST /api/v1/card-payment`, test public keys only). It also leaves a second checkout unpaid, checks that it stays unpaid, and cancels it.
 - **Novac's failure test card is accepted.** It produced a real card charge (`channel: card`) that verified successful, although Novac's testing guide says it "forces a transaction failure". This is a discrepancy in Novac's test environment and should be raised with Novac. A declined payment therefore cannot be produced there; Cadenro's handling of `failed` and `abandoned` is proven against Novac's documented responses with a stubbed HTTP layer.
-- A repeated reference is rejected (`"Transaction record exist"`); the documented message is "Duplicate transaction reference."
+- A repeated reference is rejected (`"Transaction record exist"`); the documented message is "Duplicate transaction reference." Cadenro used to hit this itself when checkout was started for one order in two tabs at the same instant: the second request treated the first's in-flight attempt as a lost response, re-sent the same reference, and the attempt ended `UNKNOWN` with no checkout address for either tab (money was never at risk). Since commit `e3fd269` the second request waits for the first create to finish and reuses its address (T13b; HTTP race against the sandbox: one attempt, every request answered with the same address).
+- **Timing from the development machine:** a checkout request through Cadenro took about 1.7 to 2.3 s, and a verify request about 2.7 to 3.3 s when six were sent at once; on production the same six verifies took about 1 s each.
 - `checkoutMetadata` comes back as a re-serialised JSON string; the nonce survives intact.
 - The hosted checkout URL is under `checkout.novacpayment.com`. Cadenro only redirects to `*.novacpayment.com` URLs.
 
@@ -129,6 +135,13 @@ Runs against `https://cadenro.vercel.app` on 12 December 2026, after the channel
   - **`CDN-WS6Q-J7QE-PAY1`** was left unpaid. Novac's test environment answered `successful` with no channel; Cadenro kept the order at PENDING/HELD (provider status `successful_without_channel`), and cancelling it returned 200.
 - **Browser runs on Novac's hosted page:** **`CDN-A6MW-PTAM-PAY1`**, **`CDN-2PKH-69WN-PAY1`** and **`CDN-4S4Z-ZXKA-PAY1`** were paid with the success test card on `checkout.novacpayment.com`, which shows Novac's test-environment banner. Novac reports each as `channel: card`, fee ₦7.50, `sale`, and Cadenro verified each one. In the run for `CDN-4S4Z-ZXKA` the order read "Checking payment" on return, then turned paid. The kitchen prepared it and marked it ready, the code was redeemed once, and a second scan was refused.
 - **Cancelled before paying:** `CDN-8ZXC-SJW3` was reserved and cancelled in the browser. The order shows as cancelled with nothing charged, the server state is UNPAID, and Novac has no record of the reference. A second order cancelled the same way over the API shows "Order cancelled" and "Order total" on its checkout page, where before cancelling it showed "Total to pay".
+
+Runs against `https://cadenro.vercel.app` on 12 December 2026, evening (commit `e3fd269`):
+
+- **Hosted smoke run: 81 of 81** (2 simulator-only checks skipped). `CDN-E2RM-W0YN-PAY1` paid and verified; `CDN-ZM33-GV59-PAY1` left unpaid stayed unpaid and was cancelled.
+- **Event booking paid through Novac:** `CDN-199M-RWVW-PAY1`, ₦54,000 for 30 portions, accepted from a quotation, paid on the hosted page, verified, then confirmed on the enquiry and on the kitchen's orders and plan.
+- **Concurrency against the sandbox:** four checkouts at once with one key and three with different keys each produced one attempt and the same address; six verify calls at once after paying `CDN-J7XP-DGH8-PAY1` produced one verified attempt and one ledger line.
+- **Webhook:** none delivered (see "Webhooks").
 
 Hosted smoke references from before 12 December (for example `CDN-HW7H-65AP-PAY1`) are not payment evidence; see "Earlier evidence was affected" above.
 

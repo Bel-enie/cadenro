@@ -1,6 +1,6 @@
 # Implementation status
 
-**Project:** Cadenro (spec name "Demanova") · **Team:** Offscript · **Updated:** 11 December 2026
+**Project:** Cadenro (spec name "Demanova") · **Team:** Offscript · **Updated:** 12 December 2026
 
 Ledger states: `DONE` (with evidence), `IN_PROGRESS`, `BLOCKED` (exact blocker), `NOT_STARTED`, `DEFERRED`. Percentages are deliberately not used.
 
@@ -45,6 +45,10 @@ Ledger states: `DONE` (with evidence), `IN_PROGRESS`, `BLOCKED` (exact blocker),
 | `npm run judge`: README claims checked against the tests that prove them | DONE | `scripts/judge.ts` | Run recorded in `JUDGE.md` |
 | Background jobs: hold expiry, payment polling with backoff, outbox dispatch, no-show flagging | DONE | `src/modules/jobs`, `/api/v1/jobs/run`, dev ticker | T08, T30, T38 |
 | Landing page: hero with live figures, ecosystem strip, live menu, three steps, kitchen preview, FAQ; evidence (cited), oversell safeguards and planner playground on the detail pages | DONE | `src/app/(marketing)/page.tsx`, `how-it-works/page.tsx`, `for-vendors/page.tsx` | Smoke GET; no metrics claimed; sources linked; screenshots at four widths |
+| Events and catering: enquiry, conversation, versioned quotations checked by the planner, acceptance with a 30-minute hold, payment through the ordinary verified checkout, then planner, kitchen board and pickup code | DONE | `db/migrations/0006_events.sql`, `src/modules/events`, `/app/events*`, `/vendor/events*`, `/api/v1/events*`, `/api/v1/vendor/:id/events*`, storefront link, landing section, "Event booking" tags | `tests/integration/events.test.ts` 10/10 on real PostgreSQL; production browser run 15/15 with a Novac test payment (`CDN-199M-RWVW-PAY1`, `test-report.md`). Deposits, delivery and multi-kitchen events are out of scope |
+| Sample data stays fresh without deleting orders (pickup days and planner fixture added for the coming days) | DONE | `src/modules/demo/refresh.ts`, cron route, `scripts/prepare-deploy.ts`, `npm run demo:refresh` | `tests/integration/demo-refresh.test.ts` 3/3; the production deploy of `e3fd269` reported "leaving its orders as they are" and topped up |
+| Checkout pressed in several tabs at once: one attempt, one address | DONE | `src/modules/payments/checkout.ts` (`settleInFlight`) | T13b (fails without the change); HTTP race against Novac's sandbox locally and in production |
+| Novac webhook delivery | BLOCKED (account owner) | `/api/v1/webhooks/novac` | No webhook reached production after three test payments on 12 December; the URL must be entered in the Novac dashboard. Payments verify without it |
 | Real Novac sandbox checkout + verification (T34) | DONE (test mode) | `src/modules/payments/novac-provider.ts`, `/api/v1/webhooks/novac` | Hosted sandbox smoke 81/81 (2 mock-only skipped) on 12 December 2026 after commit `70ce9ee`: card-paid `CDN-3SKW-JQKA-PAY1` verified, unpaid `CDN-WS6Q-J7QE-PAY1` stayed unpaid. Earlier smoke references (such as `CDN-HW7H-65AP-PAY1`) were not paid and are not evidence. Webhook URL still to be entered in the Novac dashboard by the account owner |
 | Sign-in and sign-up pages (reference layout), Google sign-in | DONE (code); Google BLOCKED on an OAuth client | `/auth/*`, `src/lib/google-oauth.ts`, `/api/v1/auth/google/{start,callback}`, migration 0004 | `google-oauth.test.ts` (19 unit), `google-accounts.test.ts` (6 on real PostgreSQL, incl. concurrent first sign-in and no takeover of password accounts). The round trip with Google has not run: no `GOOGLE_CLIENT_ID`/`SECRET` exists yet, so the button shows disabled with its reason |
 | Brand: original logo, icon set, manifest, link previews | DONE | `public/brand/`, `src/app/icon.svg`, `manifest.ts`, `docs/brand.md` | Rendered and inspected at 16 px to 512 px |
@@ -84,7 +88,7 @@ Menu images, email/SMS/push notifications, password reset, multi-campus time zon
 
 ## Prioritised next actions
 
-1. Account owner: enter `https://cadenro.vercel.app/api/v1/webhooks/novac` as the Novac webhook URL; regenerate the Novac test keys (they were shared in chat) and update the Vercel variables; create a Google OAuth client and set `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, then run one real Google sign-in on the production domain.
+1. Account owner: enter `https://cadenro.vercel.app/api/v1/webhooks/novac` as the Novac webhook URL (none was delivered on 12 December), then make one test payment and check the Vercel logs for `POST /api/v1/webhooks/novac`; regenerate the Novac test keys (they were shared in chat) and update the Vercel variables; create a Google OAuth client and set `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, then run one real Google sign-in on the production domain.
 2. Watch the first scheduled cron run (05:00 UTC daily) under the Vercel project's Crons and Logs tabs; rehearse the two-browser demo on the hosted copy and check it on a real phone.
 3. Add integration tests for refund recording (T22 second half) and dashboard-vs-ledger totals (T31).
 4. Browser QA on real phones and at 360 px, with keyboard navigation and reduced motion; wire the owner's generated dish and hero images into `menu_items.image_path` once supplied.
