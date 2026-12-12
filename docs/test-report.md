@@ -17,6 +17,7 @@ Local (this machine, embedded PostgreSQL, `novac_sandbox`):
 | T13b with the fix removed | **Fails** (the second and third concurrent checkouts get no address); passes with the fix restored |
 | An earlier full run on the same code minus the checkout fix | 25 files, 183/183 passed. One later full run was stopped after 100 minutes: it had stalled in its first file while other programs held the CPU at 100 %; the per-project re-runs above passed |
 | `npx tsc --noEmit`, `npx eslint .` | exit 0 on the committed code |
+| `npm run judge` (after the production checks) | **All 19 gates passed**: typecheck (29 s), lint, **184/184 tests** on real PostgreSQL (376 s), and all 16 claims, including the new Events, sample-refresh and several-tabs checkout claims. The lint time it printed (16,320 s) includes hours when this computer was asleep, so it measures nothing |
 | `npm run build` | exit 0 locally before the `Server-Timing` change; Vercel built the final commit |
 | `npm run demo:refresh` twice on the local sample tenant | "refreshed (0 day(s) added, 0 fixture order(s))", then "up to date" |
 | Events journey in Chrome (`http://192.168.0.131:3000`) | 14/15 at first: the one failure was the script expecting a naira amount before any quotation existed. The first attempt had found a real defect: the enquiry page crashed on the LAN address because `crypto.randomUUID` only exists on secure origins; fixed in `src/lib/cart.ts` |
@@ -38,6 +39,7 @@ Production (https://cadenro.vercel.app, deployment of `e3fd269`). The build log 
 | Nav highlight (`navcheck.mjs`) with the new Events tab | Aligned on direct load and after navigation |
 | Webhook delivery | **None observed.** Vercel's request log for 15:23 to 15:31 UTC has no request to `/api/v1/webhooks/novac` after the test payments at 15:27, 15:29 and 15:31, although Novac retries three times at 5-second intervals. The webhook URL is not active in the Novac dashboard yet. Every payment was verified by Cadenro's own server-side check |
 | Pickup confirmation timing (browser resource timing and `Server-Timing`) | Warm instance: validate 360 ms in total with 43 ms in the handler; redeem 328 ms in total with 67 ms in the handler. About 0.3 s is the round trip from Nigeria through Vercel's London edge |
+| Cold start (`curl` from this machine after several idle hours, 20:13 UTC) | First request **2.84 s** in total, of which **795 ms** in the handler (`Server-Timing` marked it the first request on a new instance: process start plus the first database connection) and 0.58 s to connect. The next two requests: 1.04 s and 0.96 s in total, 11 ms in the handler. Functions run in Vercel's Washington region (`iad1`) behind the London edge (`lhr1`). The 3 s and 5.5 s "Confirming…" waits seen on 11 December fit a cold instance plus a slow mobile connection; the handler itself is not the slow part |
 
 ## Run of 12 December 2026 (independent QA audit fixes, commit `70ce9ee`)
 
