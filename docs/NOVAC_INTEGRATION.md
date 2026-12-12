@@ -88,8 +88,8 @@ Cadenro stores integer kobo. Novac's REST API takes and returns decimal naira. C
 ## Observed sandbox behaviour (11–12 December 2026)
 
 - **A status check on an unpaid test checkout marks it "successful".** Novac's verify endpoint then reports `successful` with an **empty `channel`**, `transactionFee` 0, `expectedSettlementAmount` equal to the amount, no `transactionType`, and empty card fields. Once that has happened, the hosted page and the card-payment endpoint refuse a card ("Transaction Completed"). Fractional-naira amounts fail; sample prices are whole naira.
-- **A checkout that was really paid looks different.** `channel` is `card`, Novac charges a fee (₦27 on ₦1,800), `transactionType` is `sale`, and the card's first six and last four digits are filled.
-- Provider responses fetched on 12 December 2026 (personal and card values not recorded):
+- **A checkout that was really paid looks different.** `channel` is `card`, Novac charges a fee (₦27 on ₦1,800), and `transactionType` is `sale`. The card's first six and last four digits are filled on some paid checkouts and empty on others, so Cadenro does not rely on them.
+- Provider responses fetched on 12 December 2026 with Cadenro's server-side verify call (personal and card values not recorded):
 
   | Reference | What happened | `status` | `channel` | fee | card digits |
   |---|---|---|---|---|---|
@@ -99,8 +99,13 @@ Cadenro stores integer kobo. Novac's REST API takes and returns decimal naira. C
   | `CDN-3649-X32K-PAY1` | smoke run, never paid | successful | *(empty)* | 0 | empty |
   | `CDN-JS26-2TF1-PAY1` | paid with the success test card | successful | card | 27 | filled |
   | `CDN-WVF6-WKR2-PAY1` | paid with the **failure** test card | successful | card | 7.5 | filled |
+  | `CDN-HW7H-65AP-PAY1` | smoke run of 11 December, never paid (see below) | successful | *(empty)* | 0 | empty |
+  | `CDN-WS6Q-J7QE-PAY1` | production smoke after the fix, deliberately left unpaid | successful | *(empty)* | 0 | empty |
+  | `CDN-3SKW-JQKA-PAY1` | production smoke after the fix, paid with the success test card | successful | card | 25.5 | empty |
+  | `CDN-A6MW-PTAM-PAY1` | production browser run after the fix, success test card on the hosted page | successful | card | 7.5 | empty |
 
 - **What Cadenro got wrong, and the fix.** Until 12 December, Cadenro credited any `successful` answer with the right amount, currency, environment and nonce. So an unpaid checkout that Novac's test environment had marked successful counted as paid. That was the QA audit's critical finding. Novac documents `channel` as "the payment channel used for the transaction (e.g. card, bank_transfer)". A `successful` answer with no channel is now treated as **pending**, recorded with provider status `successful_without_channel`, and never pays the order. The background poll also waits five minutes before its first check of a new checkout, so Cadenro's own check cannot settle a checkout while the student is still on Novac's page.
+- **Earlier evidence was affected.** Until 12 December the hosted smoke run did not enter a card in Novac test mode. Its references, including `CDN-HW7H-65AP-PAY1`, which was cited for T34 on 11 December, verified only because Novac's test environment marks a checked checkout successful. They are not evidence of a payment. The smoke run now pays with Novac's documented success test card through the documented card-payment endpoint (`POST /api/v1/card-payment`, test public keys only). It also leaves a second checkout unpaid, checks that it stays unpaid, and cancels it.
 - **Novac's failure test card is accepted.** It produced a real card charge (`channel: card`) that verified successful, although Novac's testing guide says it "forces a transaction failure". This is a discrepancy in Novac's test environment and should be raised with Novac. A declined payment therefore cannot be produced there; Cadenro's handling of `failed` and `abandoned` is proven against Novac's documented responses with a stubbed HTTP layer.
 - A repeated reference is rejected (`"Transaction record exist"`); the documented message is "Duplicate transaction reference."
 - `checkoutMetadata` comes back as a re-serialised JSON string; the nonce survives intact.
@@ -117,16 +122,19 @@ Cadenro stores integer kobo. Novac's REST API takes and returns decimal naira. C
 
 ## Evidence (redacted)
 
-The hosted sandbox smoke run against `https://cadenro.vercel.app` passed 77 of 77 checks. Three mock-only checks were skipped, each with its reason printed.
+Runs against `https://cadenro.vercel.app` on 12 December 2026, after the channel fix (commit `70ce9ee`):
 
-- Novac test reference **`CDN-HW7H-65AP-PAY1`**. Checkout was created at `https://checkout.novacpayment.com/pay/…`. Cadenro verified the payment and converted the hold to an allocation; re-verification was idempotent.
-- The planner's paid demand rose from 28 to 29 portions, exactly the order's size.
-- The kitchen marked the order preparing and then ready; the code was redeemed once and a duplicate scan was rejected (409).
-- The ledger CSV row carries the reference and `novac_sandbox`.
+- **Hosted smoke run: 81 of 81 checks passed.** Two checks that need the simulated provider (wrong amounts) were skipped, each with its reason printed.
+  - **`CDN-3SKW-JQKA-PAY1`** was paid with Novac's documented success test card. Novac reports `channel: card`, fee ₦25.50, `transactionType: sale`. Cadenro verified it and converted the hold once; re-verification was idempotent. The planner's paid demand rose by exactly the order's size. The kitchen marked it preparing and then ready. The code was redeemed once (201), a second scan was refused (409 `ALREADY_COLLECTED`), and another student got 404. The ledger CSV row carries the reference and `novac_sandbox`.
+  - **`CDN-WS6Q-J7QE-PAY1`** was left unpaid. Novac's test environment answered `successful` with no channel; Cadenro kept the order at PENDING/HELD (provider status `successful_without_channel`), and cancelling it returned 200.
+- **Browser runs on Novac's hosted page:** **`CDN-A6MW-PTAM-PAY1`**, **`CDN-2PKH-69WN-PAY1`** and **`CDN-4S4Z-ZXKA-PAY1`** were paid with the success test card on `checkout.novacpayment.com`, which shows Novac's test-environment banner. Novac reports each as `channel: card`, fee ₦7.50, `sale`, and Cadenro verified each one. In the run for `CDN-4S4Z-ZXKA` the order read "Checking payment" on return, then turned paid. The kitchen prepared it and marked it ready, the code was redeemed once, and a second scan was refused.
+- **Cancelled before paying:** `CDN-8ZXC-SJW3` was reserved and cancelled in the browser. The order shows as cancelled with nothing charged, the server state is UNPAID, and Novac has no record of the reference. A second order cancelled the same way over the API shows "Order cancelled" and "Order total" on its checkout page, where before cancelling it showed "Total to pay".
+
+Hosted smoke references from before 12 December (for example `CDN-HW7H-65AP-PAY1`) are not payment evidence; see "Earlier evidence was affected" above.
 
 No keys, card numbers or customer data appear in the evidence.
 
-## Audit against the documentation (11 December 2026)
+## Audit against the documentation (11 December 2026, updated 12 December)
 
 Checked against Novac's documentation at developer.novacpayment.com (initiate, verify, webhooks, testing, split payment).
 
@@ -137,19 +145,19 @@ How each row was verified:
 
 | Requirement | How it was verified | Result and evidence |
 |---|---|---|
-| Hosted checkout opens and accepts a test card | Real sandbox, browser run | **Pass.** `CDN-JS26-2TF1`: Novac's hosted page, success card, "Payment Completed", redirect back to the order page |
-| Paid only after server-side verify | Real sandbox + stubbed | **Pass.** The order read "Checking payment" after the redirect and changed only after verify. `novac.test.ts`: "stays unpaid while Novac says pending" and "a forged 'successful' webhook cannot pay an order" |
+| Hosted checkout opens and accepts a test card | Real sandbox, browser run | **Pass.** `CDN-JS26-2TF1` (11 December) and `CDN-A6MW-PTAM` on production after the fix (12 December): Novac's hosted page, success card, "Payment Completed", `channel: card` |
+| Paid only after server-side verify | Real sandbox + stubbed | **Failed until 12 December; passes after the fix.** The QA audit's `CDN-8RKS-3WK9-PAY1` turned paid with no card entered, because Novac's test environment answers `successful` (with no channel) for a checked, unpaid checkout. Now a `successful` answer must name a payment channel. On production, unpaid `CDN-WS6Q-J7QE` stayed PENDING/HELD and card-paid `CDN-3SKW-JQKA` verified. `novac.test.ts`: "a 'successful' answer naming no payment channel … leaves the order unpaid", "stays unpaid while Novac says pending" and "a forged 'successful' webhook cannot pay an order" |
 | Amount and currency checked | Stubbed | **Pass.** `novac.test.ts`: amount mismatch is recorded as unmatched money with a case, and the order stays unpaid. `payments.test.ts` T12. Fractional amounts are refused before any call (`novac:check`) |
 | Test vs live domain checked | Stubbed | **Pass.** `novac.test.ts`: "quarantines a live-domain success seen by a sandbox deployment" |
 | Merchant binding | Stubbed + real sandbox | **Pass.** The nonce survives Novac's round trip (`novac:check`). A success without it is quarantined (`novac.test.ts`) |
 | Webhook source validation | Stubbed | **Pass in tests.** Only Novac's documented IP is trusted, and a webhook only triggers a verify; redelivery is recognised (`novac.test.ts`). **Not verified live:** the webhook URL is not yet set in the Novac dashboard |
 | Idempotency | Stubbed + real sandbox | **Pass.** Concurrent verification gives exactly one ledger entry and one allocation (T10/T11). A lost create response resumes without a second charge (T13). Novac refused a duplicate reference (`novac:check`). The browser retry made no duplicate order |
 | Failed payment | Stubbed only | **Pass in tests; not verifiable in the sandbox.** `novac.test.ts`: "keeps watching a failed Novac payment". In the real sandbox the failure card verified `successful` (above) |
-| Abandoned payment | Stubbed only | **Not verifiable in the sandbox.** Abandoned checkouts settle `successful` on their own. Unpaid holds expire and release exactly once (T08) |
+| Abandoned payment | Real sandbox + stubbed | **Pass.** Novac's test environment answers `successful` with no channel for an abandoned checkout once it is checked. Cadenro keeps it unpaid (`CDN-WS6Q-J7QE`), and the poll waits five minutes before its first check of a new checkout. Unpaid holds expire and release exactly once (T08). Novac's documented `abandoned` status is covered with stubbed responses only |
 | Cancelled before paying | Real sandbox, browser run | **Pass.** `CDN-5XTD-141A`: "You were not charged"; the slot went back to 27 places |
 | Expired reservation, late payment | Stubbed | **Pass.** T14a re-acquires the window if there is room; T14b opens a paid-unallocated case if full; T15 covers expiry racing verify |
 | Reversal after success | Stubbed | **Pass.** `novac.test.ts`: a reversal opens a case and changes nothing silently |
-| Reconciliation | Real sandbox | **Pass.** The background poller re-verifies pending attempts. The ledger CSV row carries the Novac reference and `novac_sandbox` (hosted smoke `CDN-3649-X32K-PAY1`) |
+| Reconciliation | Real sandbox + stubbed | **Pass.** The background poller re-verifies pending attempts, starting five minutes after a checkout is created (`novac.test.ts`: "the background poll leaves a checkout alone for its first minutes"). The ledger CSV row carries the Novac reference and `novac_sandbox` (production smoke `CDN-3SKW-JQKA-PAY1`, paid by card) |
 | Planner updates on payment | Real sandbox | **Pass.** The hosted smoke run checks that paid demand in the plan rises by exactly the order's size after verify |
 | Collection once only | Real sandbox, browser run | **Pass.** The handover was confirmed, and the same code was then refused with "Already collected" |
 | Real money disabled | Code + configuration | **Pass.** `PAYMENT_MODE=novac_sandbox`. Live mode also needs live keys, pilot data, `ENABLE_LIVE_CHECKOUT=true` and merchant authorisation, none of which are set |

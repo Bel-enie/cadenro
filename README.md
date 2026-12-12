@@ -26,7 +26,7 @@ Built by **Team Offscript** for the GDG OAU Builders Jam 2026. The specification
 | A wrong configuration refuses to start | T37 in `tests/unit/config.test.ts`: no simulated payments with real data; no live money without pilot data, live keys and an explicit opt-in; no test key in live mode or the reverse |
 | Kitchen notifications arrive once, even when a handler crashes | T30 in `fulfilment.test.ts`: the outbox retries without duplicating |
 | The audit log is append-only | `schema.test.ts`: PostgreSQL refuses any update or delete |
-| Novac test payments work end to end on the live app | Every deploy reruns `npm run e2e:smoke` against https://cadenro.vercel.app: a fresh Novac test payment is verified, cooked, collected once and written to the ledger. Each run's reference is in `docs/test-report.md`; the evidence and the integration contract are in `docs/NOVAC_INTEGRATION.md` |
+| Novac test payments work end to end on the live app | After each deploy, `npm run e2e:smoke` is run against https://cadenro.vercel.app: a fresh payment with Novac's documented test card is verified, cooked, collected once and written to the ledger, and a second checkout left unpaid must stay unpaid. (Before 12 December the run entered no card, so its references are not payment evidence.) Each run's reference is in `docs/test-report.md`; the evidence and the integration contract are in `docs/NOVAC_INTEGRATION.md` |
 
 `npm run judge` runs the typecheck, the lint and every test once, then prints each claim above with ✓ only if every test it names ran and passed. A renamed or deleted test fails its claim instead of passing it silently. The output of a real run is in [JUDGE.md](JUDGE.md).
 

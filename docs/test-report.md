@@ -4,6 +4,40 @@
 
 Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
 
+## Run of 12 December 2026 (independent QA audit fixes, commit `70ce9ee`)
+
+**Correction to earlier entries.** Until 12 December, the hosted smoke run entered no card in Novac test mode. Its references (every "real Novac test reference" from 11 December below, starting with `CDN-HW7H-65AP-PAY1`) verified only because Novac's test environment marks a checked, unpaid checkout `successful` with no payment channel. They show that the checkout was created and that Cadenro's flow ran, not that a payment was made. Payment evidence starts with the references in this section.
+
+Local (this machine, embedded PostgreSQL):
+
+| Command | Result |
+|---|---|
+| `npx vitest run --project unit tests/unit/novac-provider.test.ts` | 15/15 passed, including "treats 'successful' with no payment channel as not paid" |
+| `npm run test` (unit) | 106/106 passed |
+| `npx vitest run --project integration tests/integration/novac.test.ts tests/integration/payments.test.ts` | 24/24 passed, including "a 'successful' answer naming no payment channel … leaves the order unpaid" and "the background poll leaves a checkout alone for its first minutes" |
+| `npm run lint`, `npm run build` | exit 0 |
+| `npm run e2e:smoke` against `http://localhost:3000` in `novac_sandbox` | 81/81 passed, 2 mock-only skipped. Card-paid `CDN-GGCM-262E-PAY1` verified; unpaid `CDN-0D5Y-JDW6-PAY1` stayed PENDING/HELD (`successful_without_channel`) and was cancelled |
+| `npm run judge` | Typecheck ✓, lint ✓. Tests 169/170: "lists and clears kitchen notifications without touching the same person's student updates" failed while the machine also ran browser sweeps (the test stage took 5,551 s). The judge's temporary report was deleted, so the exact error was not kept |
+| `npx vitest run --project integration tests/integration/vendor-notifications.test.ts` | 1/1 passed (12.8 s) |
+| `npx vitest run` (unit and integration, re-run on a quiet machine) | **23 files, 170/170 passed** (46.7 s) |
+| `npm run judge` (re-run on a quiet machine) | **All 17 gates passed**: typecheck (7 s), lint (19 s), 170/170 tests on real PostgreSQL (44 s), and all 14 claims. The earlier run took 69 s, 232 s and 5,551 s for the same steps |
+
+Production (https://cadenro.vercel.app, deployment of `70ce9ee`; the build log shows the sample tenant rebuilt as version 5):
+
+| Check | Result |
+|---|---|
+| `npm run e2e:smoke` against production | **81/81 passed, 2 mock-only skipped** (wrong-amount checks need the simulated provider). `CDN-3SKW-JQKA-PAY1` paid with Novac's success test card; Novac reports `channel: card`, fee ₦25.50, `sale`. Verified, allocated, planner paid demand up by the order's size, prepared, ready, redeemed once (201), second scan 409 `ALREADY_COLLECTED`, another student 404, ledger CSV row with `novac_sandbox`. `CDN-WS6Q-J7QE-PAY1` left unpaid: Novac answers `successful` with no channel; Cadenro kept PENDING/HELD and the cancel returned 200 |
+| QA issue 1: unpaid checkout turning paid | Fixed. See the smoke row above and `docs/NOVAC_INTEGRATION.md`, "Observed sandbox behaviour", for the raw responses of `CDN-8RKS-3WK9-PAY1` and nine other references |
+| QA issue 2: React #418 and nested paragraphs (`sweep.mjs`: server HTML scanned for block elements inside an open `<p>`, then each page loaded in Chrome with console errors recorded, 11 public, 8 student and 9 kitchen pages) | Before: 9 public pages failed (footer paragraph nesting, "Minified React error #418"). After: **28/28 pages clean**, 0 nested blocks and 0 console errors |
+| QA issue 3: cancelled checkout wording | Reserved and cancelled as `student2`: before cancelling the page shows "Pay for your order", "Total to pay" and the test-card notice; after cancelling it shows "Order cancelled" and "Order total" only (order `55ce9e25-…`) |
+| QA issue 4: jollof price in the homepage film | The film shows "₦1,800 · ready in 15 min", the same as Riverside Rice Corner's menu; ₦2,500 no longer appears |
+| Nav highlight (`navcheck.mjs`) | Highlight and active link at the same position on direct load (`/app`, `/app/marketplace`) and after clicking "Find food" |
+| `regress.mjs` (search, filter, sign-in routing, invalid pickup codes, 390 px overflow) | **20/20 passed**: 10 kitchens listed; "amala" keeps Sunrise and drops Riverside; a nonsense search shows the empty state; "Grill" narrows 10 to 3; student routed to `/app`, owner to `/vendor`; three forged codes rejected 422 `TOKEN_INVALID`; no horizontal overflow on 10 pages at 390 px |
+| Browser journey, cancel (`journey.mjs … cancel`, fresh profile) | **8/8 passed.** Dish added signed out, cart kept across sign-in, slot offered, `CDN-8ZXC-SJW3` reserved and cancelled, server UNPAID, and Novac has no record of the reference |
+| Browser journey, paid, run 1 (`CDN-A6MW-PTAM`) | The step "Redirected to Novac's hosted checkout (test environment)" failed: the script read the page 3.5 s after the redirect, before Novac's test-environment banner rendered (the screenshot taken a moment later shows it). The script now waits for the banner. The card payment completed, then the run was stopped by hand. The order is VERIFIED and ALLOCATED; Novac reports `channel: card`, fee ₦7.50, `sale` |
+| Browser journey, paid, run 2 (`CDN-2PKH-69WN`) | **17/19.** Everything through the pickup preview passed, including "Checking payment" on return and verification by the server. "Handover recorded once" and "Second use of the same code is refused" failed: the pickup screen still showed "Confirming…" 3 s and 5.5 s after the click, so the second code could not be entered. The server did record the handover (201 in Vercel's request log) and the student's order shows Collected. Vercel's logs on this plan do not record durations, so the cause of the slow answer is not established; a cold-starting function is likely |
+| Browser journey, paid, run 3 (`CDN-4S4Z-ZXKA`; the script now waits up to 30 s for each answer and reports the time) | **19/19 passed.** Novac's hosted page with its test banner; "Checking payment" on return; verified; kitchen board, preparing, ready; student sees the pickup code; handover answer shown after 0.1 s; second scan refused ("Already collected") after 0.2 s; student's order shows Collected. Novac reports `channel: card`, fee ₦7.50, `sale` for runs 2 and 3 |
+
 ## Run of 11 December 2026 (Novac test mode, reliability fixes, brand and motion, Google sign-in)
 
 | Command | Result |
