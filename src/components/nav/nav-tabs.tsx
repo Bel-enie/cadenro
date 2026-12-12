@@ -66,8 +66,12 @@ export function NavTabs({
       }
       const first = !placed.current;
       if (first) mark.style.transition = "none";
-      const x = a.offsetLeft;
-      const y = a.offsetTop;
+      // Measured against the list, not offsetLeft/offsetTop: each link sits in its own positioned <li>, so its
+      // offsets are relative to that item (always 0) and the indicator would stay on the first link.
+      const l = list.getBoundingClientRect();
+      const r = a.getBoundingClientRect();
+      const x = r.left - l.left - list.clientLeft;
+      const y = r.top - l.top - list.clientTop;
       if (variant === "underline") {
         mark.style.width = `${a.offsetWidth}px`;
         mark.style.height = "2px";

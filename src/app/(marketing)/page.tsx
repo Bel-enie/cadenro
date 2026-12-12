@@ -138,6 +138,13 @@ const faq = (mock: boolean): Array<[string, string]> => [
 
 export default async function LandingPage() {
   const { vendors, dishes, preview } = await landingData();
+  // The film's phone shows a real published jollof (name, price, prep time) so it matches the marketplace.
+  const jollof =
+    dishes.find((d) => /^jollof rice & chicken$/i.test(cleanName(d.item.name))) ??
+    dishes.find((d) => /jollof/i.test(d.item.name) && cleanName(d.item.name).length <= 24);
+  const filmDish = jollof
+    ? { name: cleanName(jollof.item.name), priceKobo: jollof.item.priceKobo, prepMinutes: jollof.item.prepMinutes }
+    : undefined;
   const mock = config().PAYMENT_MODE === "mock";
   const openNow = vendors.filter((x) => x.nextWindow && !x.salesPaused);
   const spotlight = openNow[0] ?? vendors[0];
@@ -344,7 +351,7 @@ export default async function LandingPage() {
               </p>
             </div>
             <Reveal effect="zoom-in" delay={200}>
-              <BrandFilm />
+              <BrandFilm dish={filmDish} />
             </Reveal>
           </div>
         </Reveal>

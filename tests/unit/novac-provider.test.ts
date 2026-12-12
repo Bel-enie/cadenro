@@ -59,6 +59,7 @@ function verifyBody(over: Record<string, unknown> = {}) {
       chargedAmount: 1800,
       currency: "NGN",
       domain: "test",
+      channel: "card",
       checkoutMetadata: JSON.stringify({ cadenro: { order: "CDN-AB12-CD34", nonce: novac.checkoutNonce(REF) } }),
       ...over,
     },
@@ -145,6 +146,14 @@ describe("verification (GET /api/v1/checkout/{ref}/verify, secret key)", () => {
     expect(await provider.verifyPayment({ merchantReference: REF })).toMatchObject({ status: "success", merchantAccountRef: "unconfirmed:checkout-metadata" });
     respond(200, verifyBody({ checkoutMetadata: undefined }));
     expect(await provider.verifyPayment({ merchantReference: REF })).toMatchObject({ status: "success", merchantAccountRef: "unconfirmed:checkout-metadata" });
+  });
+  it("treats 'successful' with no payment channel as not paid (Novac's test environment settling an unpaid checkout)", async () => {
+    for (const channel of ["", "  ", null, undefined]) {
+      respond(200, verifyBody({ channel, transactionFee: 0, card: { first6Digits: "", last4Digits: "" } }));
+      expect(await provider.verifyPayment({ merchantReference: REF })).toMatchObject({ status: "pending", providerStatus: "successful_without_channel" });
+    }
+    respond(200, verifyBody({ channel: "bank_transfer" }));
+    expect(await provider.verifyPayment({ merchantReference: REF })).toMatchObject({ status: "success" });
   });
   it("reports success from the wrong environment as an unconfirmed account", async () => {
     respond(200, verifyBody({ domain: "live" }));

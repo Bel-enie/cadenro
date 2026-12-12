@@ -18,7 +18,7 @@ import { submitReview } from "@/modules/reviews";
  */
 
 /** Bump when the fixture changes shape or content; a deployment with an older version loaded rebuilds the sample tenant. */
-export const SEED_VERSION = 4;
+export const SEED_VERSION = 5;
 
 /**
  * What a loaded sample tenant must match: the fixture version and, outside mock mode, the payment configuration its

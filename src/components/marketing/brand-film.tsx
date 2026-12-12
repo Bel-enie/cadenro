@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { formatNaira } from "@/lib/money";
 import { FilmViewport } from "./film-viewport";
 
 /**
@@ -71,7 +72,10 @@ function Float({ x0, y0, r0, x1, y1, r1, delay = "0s", children }: { x0: number;
 }
 
 /** Scene B: ordering on a phone. A pickup time is chosen, the order is reserved and the screen turns into the pickup code. */
-function SceneOrder() {
+/** The dish shown on the film's phone, taken from a published menu so its price matches the marketplace. */
+export type FilmDish = { name: string; priceKobo: string; prepMinutes: number };
+
+function SceneOrder({ dish }: { dish?: FilmDish }) {
   return (
     <g className="film-b">
       <rect width="1280" height="800" fill="url(#film-night)" />
@@ -128,10 +132,10 @@ function SceneOrder() {
           <path d="M664 262C676 246 700 248 704 266C706 276 690 280 676 278Z" fill="#a0522d" />
           <rect x="590" y="282" width="34" height="14" rx="7" fill="#f3b628" transform="rotate(-10 607 289)" />
           <text x="538" y="356" fontSize="17" fontWeight="700" fill="#2b1a10">
-            Jollof rice &amp; chicken
+            {dish?.name ?? "Jollof rice & chicken"}
           </text>
           <text x="538" y="378" fontSize="13" fill="#6e5a4b">
-            ₦2,500 · ready in 15 min
+            {dish ? `${formatNaira(dish.priceKobo)} · ready in ${dish.prepMinutes} min` : "Pick a pickup time"}
           </text>
           <text x="530" y="424" fontSize="14" fontWeight="700" fill="#2b1a10">
             Pickup time
@@ -215,7 +219,7 @@ function SceneOrder() {
   );
 }
 
-export function BrandFilm({ className = "" }: { className?: string }) {
+export function BrandFilm({ className = "", dish }: { className?: string; dish?: FilmDish }) {
   return (
     <FilmViewport className={`group/film relative ${className}`}>
       <div aria-hidden className="film-glow absolute -inset-1 rounded-[30px] opacity-50 blur-lg transition-opacity duration-1000 group-hover/film:opacity-80 group-hover/film:duration-200" />
@@ -426,7 +430,7 @@ export function BrandFilm({ className = "" }: { className?: string }) {
           </g>
           </g>
 
-          <SceneOrder />
+          <SceneOrder dish={dish} />
         </svg>
         {FILM_VIDEO && (
           <video

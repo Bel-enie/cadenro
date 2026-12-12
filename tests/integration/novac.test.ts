@@ -33,6 +33,8 @@ interface FakeTxn {
   status: string;
   domain: string;
   id: number;
+  /** Payment channel Novac reports; defaults to "card". Its test environment leaves it empty when nobody paid. */
+  channel?: string;
 }
 const novac = new Map<string, FakeTxn>();
 let nextId = 5000;
@@ -54,7 +56,7 @@ const fakeFetch = vi.fn(async (url: string, init: RequestInit) => {
   if (m) {
     const t = novac.get(decodeURIComponent(m[1]!));
     if (!t) return json(404, { status: false, message: "Invalid reference, transaction not found." });
-    return json(200, { status: true, data: { status: t.status, id: t.id, transactionReference: t.reference, amount: t.amount, chargedAmount: t.amount, currency: t.currency, domain: t.domain, checkoutMetadata: t.metaData } });
+    return json(200, { status: true, data: { status: t.status, id: t.id, transactionReference: t.reference, amount: t.amount, chargedAmount: t.amount, currency: t.currency, domain: t.domain, channel: t.channel ?? "card", checkoutMetadata: t.metaData } });
   }
   return json(404, {});
 });
@@ -116,6 +118,22 @@ describe("Novac checkout and independent verification", () => {
     expect(c.slots[0]).toMatchObject({ held_units: 0, allocated_units: 2 });
   });
 
+  it("a 'successful' answer naming no payment channel (Novac's test environment settling an unpaid checkout) leaves the order unpaid", async () => {
+    const f = await novacFixture();
+    const { hold, checkout } = await holdAndCheckout(f);
+    Object.assign(novac.get(checkout.merchantReference)!, { status: "successful", channel: "" });
+    const r = await verifyAttempt(checkout.merchantReference, SYSTEM, "callback");
+    expect(r.commit).toBeUndefined();
+    expect(r.attemptStatus).toBe("CHECKOUT_PENDING");
+    expect(r.providerStatus).toBe("successful_without_channel");
+    expect(await orderState(hold.orderId)).toMatchObject({ payment_state: "PENDING", allocation_state: "HELD" });
+    expect(await ledger(hold.orderId)).toHaveLength(0);
+    // The customer then really pays: the channel appears and the order is paid exactly once.
+    novac.get(checkout.merchantReference)!.channel = "card";
+    expect((await verifyAttempt(checkout.merchantReference, SYSTEM, "poll")).commit).toBe("VERIFIED_ALLOCATED");
+    expect(await orderState(hold.orderId)).toMatchObject({ payment_state: "VERIFIED", allocation_state: "ALLOCATED" });
+  });
+
   it("quarantines a 'successful' transaction under our reference that lacks our nonce (not our checkout)", async () => {
     const f = await novacFixture();
     const { hold, checkout } = await holdAndCheckout(f);
@@ -154,7 +172,7 @@ describe("Novac checkout and independent verification", () => {
     t.status = "abandoned";
     expect((await verifyAttempt(checkout.merchantReference, SYSTEM, "poll")).attemptStatus).toBe("FAILED");
     t.status = "successful";
-    await q("update payment_attempts set last_checked_at = null where merchant_reference = $1", [checkout.merchantReference]);
+    await q("update payment_attempts set last_checked_at = null, created_at = now() - interval '6 minutes' where merchant_reference = $1", [checkout.merchantReference]);
     await pollPendingAttempts();
     expect(await attempt(checkout.merchantReference)).toMatchObject({ status: "VERIFIED" });
     expect(await orderState(hold.orderId)).toMatchObject({ payment_state: "VERIFIED", allocation_state: "ALLOCATED" });
@@ -163,12 +181,23 @@ describe("Novac checkout and independent verification", () => {
   it("a poll whose time budget is spent starts no Novac call and leaves the attempt for the next run", async () => {
     const f = await novacFixture();
     const { checkout } = await holdAndCheckout(f);
-    await q("update payment_attempts set last_checked_at = null where merchant_reference = $1", [checkout.merchantReference]);
+    await q("update payment_attempts set last_checked_at = null, created_at = now() - interval '6 minutes' where merchant_reference = $1", [checkout.merchantReference]);
     fakeFetch.mockClear();
     expect(await pollPendingAttempts(25, 0)).toBe(0);
     expect(fakeFetch).not.toHaveBeenCalled();
     expect(await pollPendingAttempts()).toBeGreaterThan(0);
     expect(fakeFetch).toHaveBeenCalled();
+  });
+
+  it("the background poll leaves a checkout alone for its first minutes, so it cannot settle one the customer is still paying", async () => {
+    const f = await novacFixture();
+    const { checkout } = await holdAndCheckout(f);
+    fakeFetch.mockClear();
+    await pollPendingAttempts();
+    expect(fakeFetch.mock.calls.filter(([u]) => String(u).includes(checkout.merchantReference))).toHaveLength(0);
+    await q("update payment_attempts set created_at = now() - interval '6 minutes' where merchant_reference = $1", [checkout.merchantReference]);
+    await pollPendingAttempts();
+    expect(fakeFetch.mock.calls.filter(([u]) => String(u).includes(checkout.merchantReference))).toHaveLength(1);
   });
 
   it("a lost create response leaves the attempt uncertain; the retry asks Novac first and resumes without a second charge", async () => {

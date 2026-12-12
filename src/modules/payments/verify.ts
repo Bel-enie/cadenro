@@ -283,6 +283,9 @@ export async function verifyOrderPayments(orderId: string, actor: Actor, trigger
  * Checks run one after another and each provider call can take up to its timeout, so a caller that must finish
  * quickly passes `budgetMs`: no new check starts once the budget is spent, and the rest wait for the next run.
  */
+/** Minutes before the background poll first checks a new attempt (well inside the 10-minute hold). */
+export const FIRST_POLL_AFTER_MINUTES = 5;
+
 export async function pollPendingAttempts(limit = 25, budgetMs?: number): Promise<number> {
   const deadline = budgetMs === undefined ? Infinity : Date.now() + budgetMs;
   const rows = await q<{ merchant_reference: string; id: string; order_id: string; vendor_id: string; age_hours: number }>(
@@ -291,6 +294,10 @@ export async function pollPendingAttempts(limit = 25, budgetMs?: number): Promis
       where (a.status in ('CREATED', 'CHECKOUT_PENDING', 'UNKNOWN')
              -- Novac documents that a failed or abandoned payment can later become successful; keep watching for a day.
              or (a.status = 'FAILED' and a.provider = 'novac' and a.created_at > now() - interval '24 hours'))
+        -- A new checkout is left alone for its first ${FIRST_POLL_AFTER_MINUTES} minutes: the customer's return and the webhook check it
+        -- at once, and in Novac's test environment a status check on an unpaid checkout marks it completed (no payment
+        -- channel), after which the hosted page refuses the customer's card.
+        and (a.last_checked_at is not null or a.created_at < now() - make_interval(mins => ${FIRST_POLL_AFTER_MINUTES}))
         and (a.last_checked_at is null or a.last_checked_at < now() - make_interval(secs => 10 * power(2, least(a.check_count, 7))))
         and a.created_at > now() - interval '7 days'
       order by a.created_at limit $1`,

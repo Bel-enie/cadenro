@@ -137,13 +137,14 @@ export function SiteFooter() {
         </div>
 
         <div className="flex flex-col items-center gap-4 border-t border-white/10 py-8 text-center text-sm sm:flex-row sm:justify-between sm:text-left">
-          <p>
-            © 2026 {BRAND.name}. Built by {BRAND.team}.
-            <span className="mt-1 block text-xs text-white/50">
+          {/* A div, not a p: the footnote is its own paragraph, and a p inside a p is invalid HTML (the browser splits it and hydration fails). */}
+          <div>
+            <p>© 2026 {BRAND.name}. Built by {BRAND.team}.</p>
+            <p className="mt-1 text-xs text-white/50">
               Prices in Nigerian naira · Times in West Africa Time
-            </span>
+            </p>
             <ModeFootnote className="mt-1 text-xs text-white/50" />
-          </p>
+          </div>
           <a
             href="#top"
             className="inline-flex items-center gap-1.5 rounded-control px-2 py-1 hover:text-white"

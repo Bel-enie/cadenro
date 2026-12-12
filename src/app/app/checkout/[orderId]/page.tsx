@@ -114,7 +114,7 @@ export default async function CheckoutPage({
                 </td>
               </tr>
               <tr className="text-base font-semibold">
-                <td className="pt-2">Total to pay</td>
+                <td className="pt-2">{payable ? "Total to pay" : "Order total"}</td>
                 <td className="pt-2 text-right tabular">
                   <Money kobo={order.totalKobo} />
                 </td>

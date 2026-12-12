@@ -2,9 +2,10 @@
  * Cross-role end-to-end smoke test over HTTP against a running Cadenro server (TRD T35 + route checks T01).
  * Sample (demo) data only: uses the seeded sample accounts. The payment step follows the server's payment mode:
  * - mock: settles through the labelled simulated checkout, plus a wrong-amount fixture.
- * - novac_sandbox: a REAL checkout in Novac's test environment. Novac's test environment was observed to settle
- *   whole-naira checkouts as successful by itself, so the script only asks Cadenro to verify with Novac; mock-only
- *   fixtures are reported as SKIP, not as passes.
+ * - novac_sandbox: a REAL checkout in Novac's test environment, paid with the documented success test card through
+ *   Novac's documented custom-checkout endpoint (POST /api/v1/card-payment, public test key only), then verified by
+ *   Cadenro. A second checkout is left unpaid: Novac's test environment answers "successful" for it with no payment
+ *   channel, and Cadenro must keep it unpaid. Mock-only fixtures are reported as SKIP, not as passes.
  *
  *   npm run db:seed && npm run build && npm run start   (or npm run dev)
  *   APP_URL=http://localhost:3000 npx tsx --env-file-if-exists=.env scripts/e2e-smoke.ts
@@ -12,6 +13,23 @@
 import { randomUUID } from "node:crypto";
 
 const BASE = (process.env.APP_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
+/** Novac's documented success test card (developer.novacpayment.com, API basics → Testing). Test keys only. */
+const NOVAC_SUCCESS_TEST_CARD = { cardNumber: "5555555555554444", expiryMonth: "12", expiryYear: "30", cvv: "123", cardPin: "1234" };
+
+/** Pays a Novac TEST checkout the way the hosted page does, via Novac's documented card-payment endpoint. */
+async function payWithNovacTestCard(reference: string): Promise<{ ok: boolean; detail: string }> {
+  const key = process.env.NOVAC_PUBLIC_KEY ?? "";
+  if (!key.startsWith("nc_testpk_")) return { ok: false, detail: "NOVAC_PUBLIC_KEY is not a Novac test key; refusing to send a card" };
+  const base = (process.env.NOVAC_API_BASE_URL || "https://api.novacpayment.com").replace(/\/$/, "");
+  const res = await fetch(`${base}/api/v1/card-payment`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ ...NOVAC_SUCCESS_TEST_CARD, transactionReference: reference }),
+  });
+  const body = (await res.json().catch(() => null)) as { status?: boolean; data?: { authMessage?: string } } | null;
+  return { ok: res.status === 200 && body?.status === true, detail: `http ${res.status} ${body?.data?.authMessage ?? ""}` };
+}
 const ACCOUNTS = {
   student: { email: "student2@demo.cadenro.test", password: "demo-student-2026" },
   kitchen: { email: "kitchen@demo.cadenro.test", password: "demo-vendor-2026" },
@@ -152,7 +170,10 @@ async function main() {
   const ref = checkout.data.merchantReference;
   if (sandbox) console.log(`INFO  Novac test reference ${ref}`);
   if (sandbox) {
-    skip("verify before provider success keeps order unpaid", "Novac's test environment settles whole-naira checkouts on its own; covered by integration tests");
+    // No status check before paying: in Novac's test environment a status check on an unpaid checkout marks it
+    // completed with no payment channel, after which the card is refused. The unpaid case is checked separately below.
+    const card = await payWithNovacTestCard(ref);
+    check("paid with Novac's documented success test card", card.ok, card.detail);
   } else {
   // Browser callback alone must not verify (T12).
   const before = await student.api<{ paymentState: string }>(`/api/v1/orders/${orderId}`);
@@ -262,6 +283,22 @@ async function main() {
   const hold2 = await student.api<{ orderId: string }>("/api/v1/orders/hold", { method: "POST", idem: true, json: { vendorId: vendor.data.id, slotId: chosen!.slotId, items: [{ menuItemId: chosen!.itemId, quantity: 1, menuVersion: chosen!.version }] } });
   check("second hold for mismatch fixture", hold2.status === 201, `${hold2.status} ${hold2.error?.code ?? ""}`);
   if (sandbox) {
+    // The audit's critical finding (CDN-8RKS-3WK9-PAY1): Novac's test environment answers "successful", with no
+    // payment channel, for a checkout nobody paid. Cadenro must not count it as paid.
+    const unpaid = await student.api<{ merchantReference: string }>(`/api/v1/orders/${hold2.data.orderId}/checkout`, { method: "POST", idem: true });
+    check("second checkout created in Novac's test environment", unpaid.status === 200, `${unpaid.status}`);
+    console.log(`INFO  unpaid Novac test reference ${unpaid.data.merchantReference}`);
+    let unpaidState = "";
+    let providerStatus = "";
+    for (let i = 0; i < 3; i++) {
+      const v = await student.api<{ order: { paymentState: string; allocationState: string }; checks: Array<{ providerStatus: string | null }> }>(`/api/v1/orders/${hold2.data.orderId}/verify`, { method: "POST" });
+      unpaidState = `${v.data.order.paymentState}/${v.data.order.allocationState}`;
+      providerStatus = v.data.checks.map((c) => c.providerStatus ?? "").join(",");
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    check("a Novac checkout nobody paid is never marked paid", unpaidState === "PENDING/HELD", `${unpaidState} provider=${providerStatus}`);
+    const released = await student.api(`/api/v1/orders/${hold2.data.orderId}/cancel`, { method: "POST", json: { reason: "Smoke test: unpaid checkout" } });
+    check("the unpaid checkout's reservation is cancelled and released", released.status === 200, `${released.status} ${released.error?.code ?? ""}`);
     skip("wrong amount never verifies the order", "needs the simulated provider; covered against Novac's documented responses by tests/integration/novac.test.ts");
     skip("amount mismatch opened a case", "as above");
   } else {

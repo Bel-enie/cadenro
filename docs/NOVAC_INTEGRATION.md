@@ -85,14 +85,23 @@ The verify response does not name a merchant account, and in the test environmen
 
 Cadenro stores integer kobo. Novac's REST API takes and returns decimal naira. Conversion is exact (`koboToNaira`, `nairaToKobo`), and an amount that is not a whole number of kobo is refused rather than rounded.
 
-## Observed sandbox behaviour (11 December 2026)
+## Observed sandbox behaviour (11–12 December 2026)
 
-- Whole-naira test checkouts settle as `successful` on their own shortly after initiation. Fractional-naira amounts fail. Sample prices are whole naira.
-- The settling happens whether or not anyone pays. In a browser run on production (11 December):
-  - A checkout opened and then abandoned (`CDN-TNQ8-97J1`) verified `successful` about a minute later.
-  - A checkout whose hosted page was never opened (`CDN-BBCB-TYJR`) verified `successful` on its first check.
-  - A checkout paid with the **failure** test card from Novac's testing guide (`CDN-WVF6-WKR2`) showed "Payment Completed" and verified `successful`. The guide says that card "forces a transaction failure".
-  - Failed and abandoned payments therefore cannot be produced in Novac's test environment from here. Cadenro's handling of them is proven against Novac's documented responses with a stubbed HTTP layer only. The card discrepancy should be raised with Novac.
+- **A status check on an unpaid test checkout marks it "successful".** Novac's verify endpoint then reports `successful` with an **empty `channel`**, `transactionFee` 0, `expectedSettlementAmount` equal to the amount, no `transactionType`, and empty card fields. Once that has happened, the hosted page and the card-payment endpoint refuse a card ("Transaction Completed"). Fractional-naira amounts fail; sample prices are whole naira.
+- **A checkout that was really paid looks different.** `channel` is `card`, Novac charges a fee (₦27 on ₦1,800), `transactionType` is `sale`, and the card's first six and last four digits are filled.
+- Provider responses fetched on 12 December 2026 (personal and card values not recorded):
+
+  | Reference | What happened | `status` | `channel` | fee | card digits |
+  |---|---|---|---|---|---|
+  | `CDN-8RKS-3WK9-PAY1` | QA audit: no card details entered | successful | *(empty)* | 0 | empty |
+  | `CDN-BBCB-TYJR-PAY1` | hosted page never opened | successful | *(empty)* | 0 | empty |
+  | `CDN-TNQ8-97J1-PAY1` | page opened, abandoned | successful | *(empty)* | 0 | empty |
+  | `CDN-3649-X32K-PAY1` | smoke run, never paid | successful | *(empty)* | 0 | empty |
+  | `CDN-JS26-2TF1-PAY1` | paid with the success test card | successful | card | 27 | filled |
+  | `CDN-WVF6-WKR2-PAY1` | paid with the **failure** test card | successful | card | 7.5 | filled |
+
+- **What Cadenro got wrong, and the fix.** Until 12 December, Cadenro credited any `successful` answer with the right amount, currency, environment and nonce. So an unpaid checkout that Novac's test environment had marked successful counted as paid. That was the QA audit's critical finding. Novac documents `channel` as "the payment channel used for the transaction (e.g. card, bank_transfer)". A `successful` answer with no channel is now treated as **pending**, recorded with provider status `successful_without_channel`, and never pays the order. The background poll also waits five minutes before its first check of a new checkout, so Cadenro's own check cannot settle a checkout while the student is still on Novac's page.
+- **Novac's failure test card is accepted.** It produced a real card charge (`channel: card`) that verified successful, although Novac's testing guide says it "forces a transaction failure". This is a discrepancy in Novac's test environment and should be raised with Novac. A declined payment therefore cannot be produced there; Cadenro's handling of `failed` and `abandoned` is proven against Novac's documented responses with a stubbed HTTP layer.
 - A repeated reference is rejected (`"Transaction record exist"`); the documented message is "Duplicate transaction reference."
 - `checkoutMetadata` comes back as a re-serialised JSON string; the nonce survives intact.
 - The hosted checkout URL is under `checkout.novacpayment.com`. Cadenro only redirects to `*.novacpayment.com` URLs.

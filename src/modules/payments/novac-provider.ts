@@ -77,6 +77,7 @@ const verifyOk = z.object({
     amount: z.number(),
     currency: z.string(),
     domain: z.string().nullish(),
+    channel: z.string().nullish(),
     checkoutMetadata: z.string().nullish(),
   }),
 });
@@ -195,6 +196,11 @@ export function novacProvider(mode: NovacMode): PaymentProvider {
       if (!(VERIFY_STATUSES as readonly string[]).includes(raw)) return { status: "unknown", merchantReference, providerTransactionRef, providerStatus: raw.slice(0, 40) };
       if (raw === "pending" || raw === "verification_pending") return { status: "pending", merchantReference, providerTransactionRef, providerStatus: raw };
       if (raw !== "successful") return { status: "failed", merchantReference, providerTransactionRef, providerStatus: raw };
+      // A payment names the channel it was made through ("The payment channel used for the transaction (e.g. card,
+      // bank_transfer)"). Novac's test environment also reports checkouts nobody paid as "successful", with an empty
+      // channel, no card details and no fee (CDN-8RKS-3WK9-PAY1, 11 December 2026). "Successful" without a channel is
+      // therefore not proof of payment: it stays pending, is re-checked, and never pays the order.
+      if (!(d.channel ?? "").trim()) return { status: "pending", merchantReference, providerTransactionRef, providerStatus: "successful_without_channel" };
 
       const kobo = nairaToKobo(d.amount);
       if (kobo === null) return { status: "unknown", merchantReference, providerTransactionRef, providerStatus: "amount_unparseable" };
