@@ -54,6 +54,22 @@ Vendor **Riverside Rice Corner** (sample), 15-minute pickup windows 11:30–14:3
 7. **Pickup staff** (`pickup@…`) opens `/vendor/pickup`: scan the QR (or type the manual code), see the preview, **Confirm handover**. Scan again: **Already collected**. Both sides show *Collected*.
 8. **Ledger**: `/vendor/transactions` shows the verified payment and the CSV export; `/admin` shows health counters and `/admin/audit` the actions just taken.
 
+## Events and catering (about 3 minutes, same two browsers)
+
+1. **Student** opens Riverside Rice Corner and presses **Request event catering** (or *Events* in the student menu → *New enquiry*). Fill in an occasion, a date within the next two days that the kitchen has open, 30 guests, tick *Jollof rice & chicken* and add a note. **Send enquiry** opens the enquiry: the conversation, the request and *Waiting for a quotation*. Nothing is charged.
+2. **Vendor owner** opens **Events** in the kitchen workspace: *Waiting for you* counts the enquiry. Open it, reply in the thread, then build the quotation: collection day and window, dishes, quantities and prices, terms, validity. **Check kitchen capacity** runs the planner with this kitchen's paid orders and shows the batches it would add, or the exact reason it cannot be ready in time. **Send quotation**.
+3. **Student**: the quotation appears within about five seconds without reloading. *Request changes* sends it back with a note (the kitchen's revision replaces it; the old version can no longer be accepted). **Accept & pay with Novac** checks the kitchen's time again, holds it for 30 minutes and opens the ordinary checkout.
+4. Pay with Novac's success test card on Novac's page. Back on Cadenro, the order turns paid only after the server's own check; the enquiry then reads *Booked and paid* (kitchen: *Confirmed*) with a link to the booking and pickup code.
+5. **Kitchen**: the order carries an *Event booking* tag on the orders page and the kitchen board, and its portions are in that day's **Planner** batches. It is prepared, marked ready and collected with one pickup code like any order.
+
+## Keeping the demo fresh
+
+The sample data tops itself up. The daily job (05:00 UTC), every deploy and, at most every 10 minutes, ordinary traffic call the same refresh. It only adds missing things:
+- pickup days for the fixture date and the two days after it, for every sample kitchen, copied from that kitchen's latest day;
+- the 24-portion planner fixture on the fixture date, made through the real hold, payment (simulator) and verification path.
+
+It never deletes, edits or re-dates an order, payment or day, and it refuses to run outside demo mode. Run it by hand with `npm run demo:refresh`. Before 10:45 WAT the fixture date is today; after that it is tomorrow, so in the afternoon the planner fixture is on tomorrow's date (choose it in the planner's *Service day* list).
+
 ## Failure fixtures
 
 From the simulated provider page, under *Failure fixtures*:

@@ -3,7 +3,7 @@ import { CircleCheckBig, Clock3, Hourglass } from "lucide-react";
 import { DishArt } from "@/components/food-art";
 import { cn, Money, StateBadge } from "@/components/ui";
 import { VendorOrderActions } from "@/components/vendor/order-actions";
-import type { VendorRole } from "@/lib/auth";
+import { MANAGERS, type VendorRole } from "@/lib/auth";
 import { formatTimeWAT, formatWindowWAT } from "@/lib/time";
 import type { OrderDto } from "@/modules/orders";
 import { sinceLabel } from "@/modules/orders/board";
@@ -116,6 +116,19 @@ export function OrderCard({
                 )}
               </Chip>
               <StateBadge display={o.display} />
+              {o.kind === "EVENT" &&
+                (o.eventRequestId && MANAGERS.includes(role) ? (
+                  <Link
+                    href={`/vendor/events/${o.eventRequestId}`}
+                    className="inline-flex h-7 items-center rounded-full bg-accent-soft px-2.5 text-xs font-semibold text-[#7a5300] hover:underline"
+                  >
+                    Event booking
+                  </Link>
+                ) : (
+                  <Chip className="bg-accent-soft font-semibold text-[#7a5300]">
+                    Event booking
+                  </Chip>
+                ))}
             </div>
           </div>
           <div className="mt-auto flex items-center gap-3">

@@ -26,7 +26,7 @@ const orderState = (id: string) =>
   );
 
 beforeAll(resetDb);
-afterEach(() => setMockBehaviour({ outage: false, timeoutOnCreate: false }));
+afterEach(() => setMockBehaviour({ outage: false, timeoutOnCreate: false, createDelayMs: 0 }));
 afterAll(closePool);
 
 describe("checkout and independent verification", () => {
@@ -98,6 +98,18 @@ describe("checkout and independent verification", () => {
     expect(resumed.status).toBe("CHECKOUT_PENDING");
     expect(await q("select id from payment_attempts where order_id = $1", [hold.orderId])).toHaveLength(1);
     expect(await q("select merchant_reference from mock_provider_transactions where merchant_reference = $1", [resumed.merchantReference])).toHaveLength(1);
+  });
+
+  it("T13b: checkout pressed at once in several tabs waits for the first create: one attempt, one checkout address", async () => {
+    const f = await makeVendorFixture({ portions: 5, slotUnits: 5 });
+    const hold = await createHold(f.studentId, { vendorId: f.vendorId, slotId: f.slotId, items: [{ menuItemId: f.itemIds[0], quantity: 1, menuVersion: 1 }] }, key());
+    setMockBehaviour({ createDelayMs: 500 });
+    const k = key();
+    const results = await Promise.all([startCheckout(f.studentId, hold.orderId, k), startCheckout(f.studentId, hold.orderId, k), startCheckout(f.studentId, hold.orderId, key())]);
+    expect(results.every((r) => r.status === "CHECKOUT_PENDING" && r.checkoutUrl)).toBe(true);
+    expect(new Set(results.map((r) => r.checkoutUrl)).size).toBe(1);
+    const attempts = await q<{ status: string }>("select status from payment_attempts where order_id = $1", [hold.orderId]);
+    expect(attempts).toEqual([{ status: "CHECKOUT_PENDING" }]);
   });
 
   it("T14a: verified late payment with free capacity reacquires the window exactly once", async () => {

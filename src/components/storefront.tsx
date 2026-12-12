@@ -1,4 +1,4 @@
-import { Info, MapPin, Timer } from "lucide-react";
+import { Info, MapPin, PartyPopper, Timer } from "lucide-react";
 import { StandingChip } from "@/components/slot-standing-chip";
 import {
   recommendedSlot,
@@ -11,6 +11,7 @@ import { AddToCartButton } from "@/components/cart/add-to-cart";
 import { CategoryStrip, DishArt } from "@/components/food-art";
 import {
   Badge,
+  Button,
   Card,
   DateWAT,
   Money,
@@ -57,8 +58,16 @@ export function Storefront({ v }: { v: VendorPublicDto }) {
                 </p>
               </div>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               {v.salesPaused && <Badge tone="warning">Sales paused</Badge>}
+              <Button
+                href={`/app/events/new?vendor=${encodeURIComponent(v.slug)}`}
+                variant="secondary"
+                size="sm"
+              >
+                <PartyPopper className="size-4" aria-hidden /> Request event
+                catering
+              </Button>
             </div>
           </div>
           {v.description && (

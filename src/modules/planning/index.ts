@@ -1,5 +1,5 @@
 import { MANAGERS, requireVendorRole } from "@/lib/auth";
-import { one, q, withTx } from "@/lib/db";
+import { one, q, withTx, type Tx } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
 import { audit } from "@/modules/orders/common";
 import { plan, PLANNER_ALGORITHM_VERSION, type Plan, type PlannerSnapshot, type StartedBatch } from "./planner";
@@ -9,18 +9,29 @@ import { plan, PLANNER_ALGORITHM_VERSION, type Plan, type PlannerSnapshot, type 
  * Orders already PREPARING are modelled as started batches so the planner never moves work in progress.
  */
 
-export async function buildSnapshot(vendorId: string, serviceDayId: string, now = new Date()): Promise<PlannerSnapshot> {
-  const vendor = await one<{ packing_buffer_minutes: number }>("select packing_buffer_minutes from vendors where id = $1", [vendorId]);
+export interface SnapshotOptions {
+  /** Read inside this transaction (the event capacity check runs under the service-day lock). */
+  tx?: Tx;
+  /** Also count orders whose capacity is held but not yet paid (live holds only). Used for the event capacity check, never for the kitchen's plan. */
+  includeHeld?: boolean;
+}
+
+export async function buildSnapshot(vendorId: string, serviceDayId: string, now = new Date(), opts: SnapshotOptions = {}): Promise<PlannerSnapshot> {
+  const tx = opts.tx;
+  const vendor = await one<{ packing_buffer_minutes: number }>("select packing_buffer_minutes from vendors where id = $1", [vendorId], tx);
   if (!vendor) throw new DomainError("NOT_FOUND", "Vendor not found.");
 
   const [lines, preparing, items, stations, availability, bounds] = await Promise.all([
     q<{ id: string; order_id: string; public_reference: string; menu_item_id: string; quantity: number; promised_start: Date; created_at: Date }>(
       `select oi.id, oi.order_id, o.public_reference, oi.menu_item_id, oi.quantity, o.promised_start, o.created_at
          from order_items oi join orders o on o.id = oi.order_id
-        where o.vendor_id = $1 and o.service_day_id = $2 and o.payment_state = 'VERIFIED' and o.allocation_state = 'ALLOCATED'
-          and o.fulfillment_state in ('NOT_STARTED', 'PREPARING')
+        where o.vendor_id = $1 and o.service_day_id = $2 and o.fulfillment_state in ('NOT_STARTED', 'PREPARING')
+          and ((o.payment_state = 'VERIFIED' and o.allocation_state = 'ALLOCATED')
+               or ($3::boolean and o.allocation_state = 'HELD'
+                   and exists (select 1 from reservations r where r.order_id = o.id and r.state = 'HELD' and r.expires_at > now())))
         order by o.promised_start, o.created_at, oi.id`,
-      [vendorId, serviceDayId],
+      [vendorId, serviceDayId, opts.includeHeld ?? false],
+      tx,
     ),
     q<{ order_id: string; public_reference: string; preparing_at: Date; menu_item_id: string; prep_minutes: number; station_id: string | null; item_id: string; quantity: number }>(
       `select o.id as order_id, o.public_reference, o.preparing_at, oi.menu_item_id, oi.prep_minutes, m.station_id, oi.id as item_id, oi.quantity
@@ -28,14 +39,16 @@ export async function buildSnapshot(vendorId: string, serviceDayId: string, now 
         where o.vendor_id = $1 and o.service_day_id = $2 and o.fulfillment_state = 'PREPARING'
         order by o.preparing_at, o.id`,
       [vendorId, serviceDayId],
+      tx,
     ),
     q<{ id: string; name: string; prep_minutes: number; batch_capacity: number; station_id: string | null }>(
       "select id, name, prep_minutes, batch_capacity, station_id from menu_items where vendor_id = $1 and archived_at is null",
       [vendorId],
+      tx,
     ),
-    q<{ id: string; name: string }>("select id, name from kitchen_stations where vendor_id = $1 and active order by id", [vendorId]),
-    q<{ station_id: string; starts_at: Date; ends_at: Date; kind: string }>("select station_id, starts_at, ends_at, kind from station_availability where service_day_id = $1", [serviceDayId]),
-    one<{ first_start: Date | null; last_end: Date | null }>("select min(start_at) as first_start, max(end_at) as last_end from pickup_slots where service_day_id = $1", [serviceDayId]),
+    q<{ id: string; name: string }>("select id, name from kitchen_stations where vendor_id = $1 and active order by id", [vendorId], tx),
+    q<{ station_id: string; starts_at: Date; ends_at: Date; kind: string }>("select station_id, starts_at, ends_at, kind from station_availability where service_day_id = $1", [serviceDayId], tx),
+    one<{ first_start: Date | null; last_end: Date | null }>("select min(start_at) as first_start, max(end_at) as last_end from pickup_slots where service_day_id = $1", [serviceDayId], tx),
   ]);
 
   const stationModels = stations.map((s) => {

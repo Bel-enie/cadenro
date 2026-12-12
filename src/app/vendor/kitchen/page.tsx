@@ -146,7 +146,14 @@ export default async function KitchenBoardPage({
                         </li>
                       ))}
                     </ul>
-                    <p className="mt-1 text-xs text-muted">{o.customerLabel}</p>
+                    <p className="mt-1 text-xs text-muted">
+                      {o.customerLabel}
+                      {o.kind === "EVENT" && (
+                        <Badge tone="warning" className="ml-2">
+                          Event booking
+                        </Badge>
+                      )}
+                    </p>
                     <div className="mt-3">
                       <VendorOrderActions
                         order={o}

@@ -19,6 +19,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
     "demo:reset": "tsx --env-file-if-exists=.env scripts/demo-reset.ts",
+    "demo:refresh": "tsx --env-file-if-exists=.env scripts/demo-refresh.ts",
     "jobs:run": "tsx --env-file-if-exists=.env scripts/run-jobs.ts",
     "deploy:prepare": "tsx --env-file-if-exists=.env scripts/prepare-deploy.ts",
     "e2e:smoke": "tsx --env-file-if-exists=.env scripts/e2e-smoke.ts",

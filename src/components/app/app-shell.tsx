@@ -36,6 +36,7 @@ export async function AppShell({
     { href: "/app", label: "Home", exact: true },
     { href: "/app/marketplace", label: "Find food" },
     { href: "/app/orders", label: "Orders" },
+    { href: "/app/events", label: "Events" },
     { href: "/app/notifications", label: "Alerts", badge: unreadBadge },
   ];
   const phone: NavItem[] = [

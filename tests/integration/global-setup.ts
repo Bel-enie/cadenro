@@ -26,6 +26,9 @@ export default async function setup() {
     user: "cadenro",
     password: "cadenro-test",
     persistent: false,
+    // UTF-8 like the hosted database (Neon). On Windows, initdb otherwise picks the code-page locale (WIN1252),
+    // which cannot store characters such as the naira sign.
+    initdbFlags: ["--encoding=UTF8", "--locale=C"],
     onLog: () => undefined,
     onError: (e) => console.error("[postgres:test]", e),
   });

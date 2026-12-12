@@ -1,6 +1,7 @@
 import { one, q, withTx, type Tx } from "@/lib/db";
 import { DomainError } from "@/lib/errors";
 import { toKobo } from "@/lib/money";
+import { checkEventFit } from "@/modules/events/capacity";
 import { formatWindowWAT } from "@/lib/time";
 import {
   audit,
@@ -228,7 +229,21 @@ async function commitVerified(tx: Tx, attemptId: string, v: VerificationResult &
     const vendorLead = await one<{ min_lead_minutes: number }>("select min_lead_minutes from vendors where id = $1", [order.vendor_id], tx);
     const nowRow = await one<{ now: Date }>("select now() as now", [], tx);
     const slotStillValid = g.slot.active && g.slot.start_at.getTime() - nowRow!.now.getTime() >= (vendorLead?.min_lead_minutes ?? 0) * 60_000;
-    if (slotStillValid && (await tryAllocateDirect(tx, g))) {
+    // An event uses kitchen time, not window places: re-run the capacity check under the service-day lock held here.
+    const eventFits =
+      order.kind !== "EVENT" ||
+      (slotStillValid &&
+        (
+          await checkEventFit(tx, {
+            vendorId: order.vendor_id,
+            serviceDayId: order.service_day_id,
+            dueAt: g.slot.start_at,
+            lines: g.items.map((i) => ({ menuItemId: i.menu_item_id, quantity: i.quantity })),
+            excludeOrderId: order.id,
+            now: nowRow!.now,
+          })
+        ).fits);
+    if (slotStillValid && eventFits && (await tryAllocateDirect(tx, g))) {
       await q("insert into reservations (order_id, slot_id, state, expires_at, resolved_at) values ($1, $2, 'CONVERTED', now(), now())", [order.id, g.slot.id], tx);
       await q("update orders set allocation_state = 'ALLOCATED', updated_at = now() where id = $1", [order.id], tx);
       await recordStatusEvent(tx, { orderId: order.id, domain: "ALLOCATION", from: order.allocation_state, to: "ALLOCATED", actor: PROVIDER_ACTOR, reason: "late_payment_reacquired", correlationId });
@@ -242,7 +257,10 @@ async function commitVerified(tx: Tx, attemptId: string, v: VerificationResult &
         paymentAttemptId: attemptId,
         type: "PAID_UNALLOCATED",
         severity: "HIGH",
-        summary: `Order ${order.public_reference} was paid after its hold expired and the ${window} window is ${slotStillValid ? "full" : "no longer valid"}. Offer an alternative window (with the student's consent) or a refund.`,
+        summary:
+          order.kind === "EVENT" && slotStillValid
+            ? `Event order ${order.public_reference} was paid after its hold expired, and the kitchen can no longer fit it for ${window}. Offer another collection time (with the customer's consent) or a refund.`
+            : `Order ${order.public_reference} was paid after its hold expired and the ${window} window is ${slotStillValid ? "full" : "no longer valid"}. Offer an alternative window (with the student's consent) or a refund.`,
         dedupeKey: `case:paid-unallocated:${order.id}`,
       });
       await enqueueOutbox(tx, "order", order.id, "order.allocation_exception", { vendorId: order.vendor_id });

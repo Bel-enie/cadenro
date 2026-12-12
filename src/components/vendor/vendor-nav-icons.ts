@@ -5,6 +5,7 @@ import {
   ChefHat,
   ClipboardList,
   LayoutDashboard,
+  PartyPopper,
   QrCode,
   Settings,
   UtensilsCrossed,
@@ -23,6 +24,7 @@ export type VendorNavKey =
   | "planner"
   | "pickup-times"
   | "menu"
+  | "events"
   | "money"
   | "settings";
 
@@ -34,6 +36,7 @@ export const VENDOR_ICONS: Record<VendorNavKey, LucideIcon> = {
   planner: Workflow,
   "pickup-times": CalendarDays,
   menu: UtensilsCrossed,
+  events: PartyPopper,
   money: Banknote,
   settings: Settings,
 };

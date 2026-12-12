@@ -53,6 +53,25 @@ export interface StartCheckoutOptions {
   depth?: number;
 }
 
+/**
+ * How long a CREATED attempt with no provider answer yet counts as "being created by a concurrent request" (two tabs,
+ * a double submit). Longer than the provider's own timeout (Novac: 8 s), so the first request has either finished
+ * or recorded an outcome by then. An older one, or one marked uncertain, is a lost response and is resumed instead.
+ */
+const IN_FLIGHT_MS = 12_000;
+
+/** Waits for a concurrent create of the same attempt to finish; returns the attempt as it then stands. */
+async function settleInFlight(attemptId: string): Promise<AttemptRow | undefined> {
+  for (;;) {
+    const a = await one<AttemptRow & { age_ms: number }>(
+      "select *, (extract(epoch from now() - created_at) * 1000)::float8 as age_ms from payment_attempts where id = $1",
+      [attemptId],
+    );
+    if (!a || a.status !== "CREATED" || a.provider_status !== null || a.age_ms > IN_FLIGHT_MS) return a;
+    await new Promise((r) => setTimeout(r, 300));
+  }
+}
+
 type Prepared =
   | { kind: "reuse"; attempt: AttemptRow; holdExpiresAt: Date }
   | { kind: "uncertain"; attempt: AttemptRow; holdExpiresAt: Date }
@@ -123,6 +142,15 @@ export async function startCheckout(studentId: string, orderId: string, idempote
   if (prepared.kind === "reuse") return toDto(prepared.attempt, prepared.holdExpiresAt);
 
   if (prepared.kind === "uncertain") {
+    // Another request may be creating this very attempt right now: wait for it rather than second-guess it, so a
+    // double submit gets the same checkout address instead of a duplicate-reference error.
+    const settled = await settleInFlight(prepared.attempt.id);
+    if (settled && settled.status !== "CREATED") {
+      if ((settled.status === "CHECKOUT_PENDING" && settled.checkout_url) || settled.status === "VERIFIED") return toDto(settled, prepared.holdExpiresAt);
+      // The concurrent create failed or ended uncertain: start over once, which opens a fresh attempt if one is allowed.
+      if (depth > 0) throw new DomainError("PAYMENT_UNCERTAIN", "We could not start the payment. Please try again.", { retryable: true });
+      return startCheckout(studentId, orderId, idempotencyKey, { ...opts, depth: depth + 1 });
+    }
     // A previous create may or may not have reached the provider. Ask before doing anything else.
     const verified = await verifyAttempt(prepared.attempt.merchant_reference, { type: "STUDENT", id: studentId }, "checkout_resume");
     if (verified.attemptStatus === "VERIFIED") return toDto(verified.attempt, prepared.holdExpiresAt);

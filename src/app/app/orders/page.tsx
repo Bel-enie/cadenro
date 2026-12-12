@@ -13,7 +13,15 @@ export default async function OrdersPage({ searchParams }: { searchParams: Promi
   const orders = await listStudentOrders(ctx.user.id, s);
   return (
     <div>
-      <PageHeader title="Orders" lead="Every reservation and payment, with its current state and full history." />
+      <PageHeader
+        title="Orders"
+        lead="Every reservation and payment, with its current state and full history."
+        actions={
+          <Button href="/app/events" variant="secondary" size="sm">
+            Events & catering
+          </Button>
+        }
+      />
       <div className="mb-4 flex gap-2" role="tablist" aria-label="Order scope">
         {(["active", "past"] as const).map((k) => (
           <Link key={k} role="tab" aria-selected={s === k} href={`/app/orders?scope=${k}`} className={`rounded-full px-4 py-1.5 text-sm ${s === k ? "bg-primary text-white" : "border border-border bg-surface hover:bg-surface-2"}`}>

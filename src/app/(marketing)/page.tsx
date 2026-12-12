@@ -6,6 +6,8 @@ import {
   ArrowRight,
   ChefHat,
   CreditCard,
+  FileText,
+  MessagesSquare,
   QrCode,
   Soup,
   Timer,
@@ -129,6 +131,10 @@ const faq = (mock: boolean): Array<[string, string]> => [
   [
     "Can I cancel?",
     "Unpaid reservations cancel instantly. Paid orders can request cancellation before cooking starts, under the kitchen's stated policy.",
+  ],
+  [
+    "Can a kitchen cater my event?",
+    "Yes. Send the kitchen an enquiry with the date and the number of guests, talk it through in the conversation, and the kitchen sends a quotation it has checked against its cooking plan. Accept it and pay; the booking is confirmed only after Cadenro has verified the payment, and you collect with one pickup code.",
   ],
   [
     "How do kitchens join?",
@@ -468,6 +474,68 @@ export default async function LandingPage() {
                 No kitchens published yet.
               </p>
             )}
+          </div>
+        </Reveal>
+      </section>
+
+      {/* Events & catering */}
+      <section
+        id="events"
+        aria-labelledby="events-h"
+        className="scroll-mt-20 border-b border-border"
+      >
+        <Reveal effect="fade-up">
+          <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-14 sm:px-6 lg:grid-cols-[1fr_1.2fr]">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.14em] text-primary">
+                Events & catering
+              </p>
+              <h2
+                id="events-h"
+                className="mt-2 text-3xl font-semibold sm:text-4xl"
+              >
+                Feeding a crowd? Agree it in one conversation.
+              </h2>
+              <p className="mt-3 max-w-xl text-muted">
+                Departmental dinners, hackathon lunches, birthdays: ask a
+                kitchen, settle the menu and price in a quotation, pay once,
+                and collect everything with one pickup code.
+              </p>
+              <Link
+                href="/app/events/new"
+                className={buttonClass("primary", "md", "mt-6")}
+              >
+                Send an enquiry <ArrowRight className="size-4" aria-hidden />
+              </Link>
+            </div>
+            <ol className="grid gap-3 sm:grid-cols-3">
+              {[
+                {
+                  icon: MessagesSquare,
+                  title: "Enquire",
+                  body: "Date, guests and dishes. The kitchen replies in the same thread.",
+                },
+                {
+                  icon: FileText,
+                  title: "Quotation",
+                  body: "Checked against the kitchen's plan before it is sent. A revision replaces the old one.",
+                },
+                {
+                  icon: QrCode,
+                  title: "Pay & collect",
+                  body: "Confirmed once Novac's payment is verified. The kitchen cooks it with its other orders.",
+                },
+              ].map((s) => (
+                <li
+                  key={s.title}
+                  className="rounded-card border border-border bg-surface p-4"
+                >
+                  <s.icon className="size-5 text-primary" aria-hidden />
+                  <p className="mt-3 font-semibold">{s.title}</p>
+                  <p className="mt-1 text-sm text-muted">{s.body}</p>
+                </li>
+              ))}
+            </ol>
           </div>
         </Reveal>
       </section>

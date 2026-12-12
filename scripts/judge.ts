@@ -58,12 +58,12 @@ const CLAIMS: Claim[] = [
     min: 8,
   },
   {
-    claim: "A lost provider response never leads to a second charge",
+    claim: "A lost provider response or a checkout pressed in several tabs at once never leads to a second charge",
     tests: [
-      { file: "payments.test.ts", title: /^T13:/ },
+      { file: "payments.test.ts", title: /^T13:|^T13b:/ },
       { file: "novac.test.ts", title: /lost create response/ },
     ],
-    min: 2,
+    min: 3,
   },
   {
     claim: "A paid order is never dropped: late payments, expiry races, stale failures and outages keep it paid",
@@ -95,6 +95,16 @@ const CLAIMS: Claim[] = [
     claim: "The cooking plan is deterministic and states the exact shortfall instead of hiding it",
     tests: [{ file: "planner.test.ts", title: /./ }],
     min: 12,
+  },
+  {
+    claim: "An event booking counts only after its payment is verified, and only the latest quotation can be accepted",
+    tests: [{ file: "events.test.ts", title: /./ }],
+    min: 10,
+  },
+  {
+    claim: "Sample data refreshes for the coming days without deleting or changing any order",
+    tests: [{ file: "demo-refresh.test.ts", title: /./ }],
+    min: 3,
   },
   {
     claim: "Only a student who collected an order can review it, once",

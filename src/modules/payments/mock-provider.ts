@@ -21,9 +21,11 @@ export interface MockBehaviour {
   outage: boolean;
   /** Simulate a lost response on create: the transaction is created but the call throws ProviderUncertainError. */
   timeoutOnCreate: boolean;
+  /** Simulate a slow provider: create waits this long before the transaction exists (as a real network call does). */
+  createDelayMs: number;
 }
 
-const behaviour: MockBehaviour = { outage: false, timeoutOnCreate: false };
+const behaviour: MockBehaviour = { outage: false, timeoutOnCreate: false, createDelayMs: 0 };
 
 /** Test/dev hook. */
 export function setMockBehaviour(next: Partial<MockBehaviour>): void {
@@ -41,6 +43,7 @@ export const mockProvider: PaymentProvider = {
 
   async createCheckout(input: CheckoutRequest): Promise<CheckoutResult> {
     if (behaviour.outage) throw new ProviderUnavailableError();
+    if (behaviour.createDelayMs > 0) await new Promise((r) => setTimeout(r, behaviour.createDelayMs));
     const providerRef = `MOCK-${randomBytes(6).toString("hex").toUpperCase()}`;
     const row = await one<{ provider_ref: string }>(
       `insert into mock_provider_transactions (merchant_reference, provider_ref, merchant_account_ref, amount_kobo, currency, status)

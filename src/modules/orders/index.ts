@@ -49,6 +49,9 @@ export type Tone = "neutral" | "info" | "success" | "warning" | "danger";
 export interface OrderDto {
   id: string;
   publicReference: string;
+  /** EVENT: a catering booking accepted from a quotation (see modules/events); its event lives at eventRequestId. */
+  kind: "MEAL" | "EVENT";
+  eventRequestId: string | null;
   vendor: {
     id: string;
     name: string;
@@ -262,6 +265,8 @@ async function hydrate(
   return {
     id: order.id,
     publicReference: order.public_reference,
+    kind: order.kind,
+    eventRequestId: order.event_request_id,
     vendor: {
       id: order.vendor_id,
       name: vendor?.name ?? "",

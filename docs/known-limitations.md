@@ -1,18 +1,35 @@
 # Known limitations
 
-Last updated 11 December 2026. Honest list of what this build does not do or has not proven.
+Last updated 12 December 2026. Honest list of what this build does not do or has not proven.
 
 ## Integration and evidence
 
-- **Novac runs in test mode only.** Production uses Novac's test environment with test cards; no real money has moved and live mode is locked (`NOVAC_INTEGRATION.md`). Novac's webhooks are unsigned, so they only trigger Cadenro's own verification. The test verify endpoint does not check the key, so Cadenro requires its own nonce back before crediting. The webhook URL must still be entered in the Novac dashboard by the account owner (until then, return-page checks and the poller verify payments). Novac's test environment answers `successful` for an unpaid checkout once it has been checked, with no payment channel; Cadenro treats that as unpaid. Its documented failure test card is charged successfully, so a declined payment cannot be produced in test mode and failure handling is proven with stubbed responses only. The test keys were shared in chat during setup and should be regenerated.
+- **Novac runs in test mode only.** Production uses Novac's test environment with test cards; no real money has moved and live mode is locked (`NOVAC_INTEGRATION.md`). The sandbox's own limits are listed under "Novac sandbox limitations" below.
 - **Hosted demo, not a pilot.** `https://cadenro.vercel.app` runs the seeded demo kitchens (Neon Postgres, Novac test mode) on Vercel's free plan. It is not a pilot: it holds no real vendor, student or payment, cold starts apply, and the Hobby plan limits the cron to once a day.
 - **No pilot, no outcome metrics** (`pilot-evidence.md`).
 - **Visual QA was done with headless Chrome, not on real devices.** Screenshots were taken at 1440, 1024, 768 and 390 px (phone width through a local iframe harness, because Chrome's headless window will not shrink below ~500 px on Windows) for the landing page, how-it-works, for-kitchens, menus, a storefront, sign-in, the student home and orders pages, the vendor overview, kitchen board and planner, and the admin health page. Defects found were fixed. Not yet inspected: 360 px, keyboard focus order, reduced-motion behaviour and real phones.
 - **The ten kitchens on the hosted site are a demo for the presentation.** Riverside Rice Corner and Sunrise Amala Spot are invented. The other eight use the names of Ile-Ife restaurants the team chose, with invented menus and prices; none has agreed to anything or joined Cadenro. At the owner's request the site shows no per-card label; one line at the bottom of every page says the menus, prices and reviews are illustrative and that payments run in Novac test mode.
 
+## Novac sandbox limitations
+
+What Novac's test environment does, or does not let us prove, as observed between 11 and 12 December 2026 (details and references in `NOVAC_INTEGRATION.md`):
+
+- **A status check settles an unpaid test checkout.** Novac's verify endpoint then answers `successful` with an empty payment `channel` and no fee, and the hosted page refuses a card afterwards ("Transaction Completed"). Cadenro treats a `successful` answer without a channel as unpaid, and its background poll waits five minutes before first checking a new checkout so it cannot end a payment the student is still making.
+- **Declines cannot be produced.** Novac's documented failure test card is charged successfully (`channel: card`). Cadenro's handling of `failed`, `abandoned` and reversed payments is proven only against Novac's documented responses with a stubbed HTTP layer (`tests/integration/novac.test.ts`).
+- **The test verify endpoint does not check the key**, and its response names no merchant account. Cadenro sends a per-attempt nonce at initiation and credits a payment only when the same nonce comes back.
+- **Webhooks are unsigned.** The only documented authenticity signal is Novac's source address (`18.233.137.110`). Cadenro treats a webhook as a hint that triggers its own verification, so webhook delivery is a speed-up, not a dependency. Whether Novac is delivering webhooks to the production URL is recorded in `NOVAC_INTEGRATION.md`.
+- **Card digits are unreliable** (filled on some paid checkouts, empty on others), so nothing depends on them.
+- **Only whole-naira amounts work**; a fractional amount fails, so sample prices are whole naira.
+- **A reused reference is rejected** with "Transaction record exist" (the documentation says "Duplicate transaction reference."). Two checkouts started for one order at the same instant used to hit this; the second now waits for the first (T13b).
+- **Refunds are not executed through the API.** The documentation warns that the refund response does not confirm the customer was refunded for hosted-card payments, so refunds are recorded by support with evidence.
+- **Split payments and payouts are not enabled**; settlement goes to the one test merchant account.
+- **Latency.** On the development machine, a checkout request through Cadenro's local server took about 1.7 to 2.3 s and a verify request about 2.7 to 3.3 s (six sent at once), each including Cadenro's own work and Novac's answer. A paid order therefore turns paid a few seconds after the student returns from Novac.
+- **The test keys were shared in chat during setup** and should be regenerated by the account owner; Cadenro reads them only from environment variables.
+
 ## Product scope (P0 only)
 
 - **Notifications are in-app only** (durable, with unread counts). No email, SMS, WhatsApp or push.
+- **Events and catering are one kitchen, one collection, full payment.** An event is collected in one pickup window with one code; there are no deposits, instalments, delivery or multi-kitchen events. The conversation refreshes every 5 seconds while the page is open (no live push), and attachments are not supported. A kitchen quotes only for days it has open with pickup windows, up to 60 days ahead; customers can enquire up to 90 days ahead.
 - **Forecasting and the AI copilot are not enabled** (P1). The planner is deterministic and uses paid demand only.
 - **No menu image uploads.** Some dishes show a photo from `public/images/food/`, matched by dish name; the rest use original illustrations. There is no upload flow, and the photos' sources are not yet confirmed (`photo-requests.md`).
 - **Reviews have no moderation or reporting yet.** Only students who collected an order can review it, once, and only their first name is shown; there is no way to hide or report a review. The live reviews come from seeded orders on the two invented kitchens.
@@ -25,7 +42,7 @@ Last updated 11 December 2026. Honest list of what this build does not do or has
 
 - **Background jobs** (hold expiry sweep, payment polling, outbox dispatch, no-show flagging) have no resident worker. They run every 15 s under `next dev`, from hot read paths at most every 20 s per instance (`maybeRunJobs`), and from the Vercel cron once a day with `CRON_SECRET`; any other host must call `POST /api/v1/jobs/run` with the job secret from a scheduler. Correctness does not depend on any of these (expiry and redemption are decided inside transactions against the database clock), but displayed counters and vendor notifications can lag on an idle instance.
 - **Rate limits are per IP and per account** in a database table; behind shared campus NAT the per-IP login limit (30 per 10 min) may be felt by many users at once.
-- **A sample rebuild keeps accounts and sessions** but replaces all tenant data (orders, menus, ledger) on the hosted database.
+- **A sample rebuild keeps accounts and sessions** but replaces all tenant data (orders, menus, ledger) on the hosted database. It runs only when `SEED_VERSION` or the payment mode changes. Day-to-day freshness comes from the non-destructive top-up instead (`npm run demo:refresh`, also run by the daily job, deploys and traffic), which only adds pickup days and the planner fixture.
 - **Demo account passwords are displayed on the sign-in page in demo mode.** The seed refuses to run in pilot mode, so these accounts cannot exist there.
 - **Camera scanning needs `BarcodeDetector`** (Chrome/Edge/Android browsers). Elsewhere staff use the manual code, which is always available.
 - **Ledger CSV** is capped at 500 entries per export and the audit page shows the latest 200 rows.

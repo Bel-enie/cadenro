@@ -24,13 +24,30 @@ export function fail(err: unknown): NextResponse {
 
 type Handler<P> = (req: NextRequest, ctx: { params: Promise<P> }) => Promise<NextResponse>;
 
+/** False until this server instance has answered its first API request (a cold start). */
+let instanceWarm = false;
+
+/**
+ * Wraps a handler: maps errors to the envelope and adds a Server-Timing header (handler time, plus `cold` on an
+ * instance's first request) so slow answers can be split into network, cold start and server work. No data in it.
+ */
 export function route<P = Record<string, never>>(fn: Handler<P>): Handler<P> {
   return async (req, ctx) => {
+    const started = performance.now();
+    const cold = !instanceWarm;
+    instanceWarm = true;
+    let res: NextResponse;
     try {
-      return await fn(req, ctx);
+      res = await fn(req, ctx);
     } catch (err) {
-      return fail(err);
+      res = fail(err);
     }
+    try {
+      res.headers.set("Server-Timing", `app;dur=${(performance.now() - started).toFixed(1)}${cold ? ', cold;desc="first request on this instance"' : ""}`);
+    } catch {
+      // A response with immutable headers simply goes without the timing.
+    }
+    return res;
   };
 }
 

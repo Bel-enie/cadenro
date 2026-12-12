@@ -1,6 +1,7 @@
 import { after } from "next/server";
 import { one, q, withTx, type Tx } from "@/lib/db";
 import { flagNoShows } from "@/modules/fulfilment";
+import { noteEventOrderProgress } from "@/modules/events/messages";
 import { notifyVendorRoles } from "@/modules/notifications";
 import { pollPendingAttempts } from "@/modules/payments/verify";
 import { expireDueHolds } from "@/modules/reservations";
@@ -37,6 +38,7 @@ async function handle(tx: Tx, e: OutboxEvent): Promise<void> {
   }
   const vendorId = typeof e.payload.vendorId === "string" ? e.payload.vendorId : null;
   if (e.aggregate_type !== "order" || !vendorId) return;
+  await noteEventOrderProgress(tx, e.aggregate_id, e.event_type, e.payload);
   const order = await one<{ public_reference: string; promised_start: Date; promised_end: Date; total_kobo: string }>(
     "select public_reference, promised_start, promised_end, total_kobo from orders where id = $1",
     [e.aggregate_id],
@@ -140,11 +142,21 @@ const OPPORTUNISTIC_POLL_BUDGET_MS = 10_000;
 let lastOpportunisticRun = 0;
 let opportunisticRunning = false;
 
+/** The sample-data top-up is checked at most this often per instance (a cheap read when nothing is missing). */
+const SAMPLE_REFRESH_INTERVAL_MS = 10 * 60_000;
+let lastSampleRefresh = 0;
+
 async function runOpportunistic(): Promise<void> {
   if (opportunisticRunning) return;
   opportunisticRunning = true;
   try {
     await runJobsOnce({ pollBudgetMs: OPPORTUNISTIC_POLL_BUDGET_MS });
+    if (Date.now() - lastSampleRefresh > SAMPLE_REFRESH_INTERVAL_MS) {
+      lastSampleRefresh = Date.now();
+      const { refreshSampleData } = await import("@/modules/demo/refresh");
+      const r = await refreshSampleData();
+      if (r.ran) console.log(`[jobs:sample-refresh] ${r.fixtureDate}: ${r.daysAdded} day(s), ${r.fixtureOrders} fixture order(s)`);
+    }
   } catch (err) {
     console.error("[jobs:opportunistic]", err instanceof Error ? err.message : err);
   } finally {

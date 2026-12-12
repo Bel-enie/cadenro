@@ -101,6 +101,13 @@ const items: Array<{
     group: "Plan",
   },
   {
+    key: "events",
+    href: "/vendor/events",
+    label: "Events",
+    roles: MANAGERS,
+    group: "Plan",
+  },
+  {
     key: "money",
     href: "/vendor/transactions",
     label: "Money",

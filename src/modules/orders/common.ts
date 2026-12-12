@@ -44,6 +44,9 @@ export interface OrderRow {
   version: number;
   created_at: Date;
   updated_at: Date;
+  /** MEAL for a student's order; EVENT for an accepted catering quotation (db/migrations/0006_events.sql). */
+  kind: "MEAL" | "EVENT";
+  event_request_id: string | null;
 }
 
 export interface OrderItemRow {
@@ -244,8 +247,15 @@ export async function applyBudgetDelta(tx: Tx, budgetId: string, held: number, a
   return rows.length === 1;
 }
 
+/**
+ * An event order uses no pickup-window places or daily portions: its capacity is the kitchen's production time,
+ * checked by the planner under the service-day lock (src/modules/events/capacity.ts). Its counter moves are no-ops.
+ */
+const usesCounters = (g: OrderGraph) => g.order.kind !== "EVENT";
+
 /** Moves an order's quantities from held to allocated (payment conversion). Throws on inconsistency. */
 export async function convertHeldToAllocated(tx: Tx, g: OrderGraph): Promise<void> {
+  if (!usesCounters(g)) return;
   const units = g.items.reduce((n, i) => n + i.quantity, 0);
   if (!(await applySlotDelta(tx, g.slot.id, -units, units))) throw new Error(`counter inconsistency converting slot ${g.slot.id}`);
   for (const item of g.items) {
@@ -257,6 +267,7 @@ export async function convertHeldToAllocated(tx: Tx, g: OrderGraph): Promise<voi
 
 /** Releases an order's held quantities. Throws on inconsistency. */
 export async function releaseHeld(tx: Tx, g: OrderGraph): Promise<void> {
+  if (!usesCounters(g)) return;
   const units = g.items.reduce((n, i) => n + i.quantity, 0);
   if (!(await applySlotDelta(tx, g.slot.id, -units, 0))) throw new Error(`counter inconsistency releasing slot ${g.slot.id}`);
   for (const item of g.items) {
@@ -266,8 +277,12 @@ export async function releaseHeld(tx: Tx, g: OrderGraph): Promise<void> {
   }
 }
 
-/** Tries to allocate directly (late payment). Returns false without side effects if capacity is insufficient. */
+/**
+ * Tries to allocate directly (late payment). Returns false without side effects if capacity is insufficient.
+ * Event orders return true here; the caller must first re-run the event capacity check (verify.ts does).
+ */
 export async function tryAllocateDirect(tx: Tx, g: OrderGraph): Promise<boolean> {
+  if (!usesCounters(g)) return true;
   const units = g.items.reduce((n, i) => n + i.quantity, 0);
   if (g.slot.total_units - g.slot.held_units - g.slot.allocated_units < units) return false;
   for (const item of g.items) {

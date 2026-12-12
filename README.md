@@ -16,12 +16,14 @@ Built by **Team Offscript** for the GDG OAU Builders Jam 2026. The specification
 | The server sets every price. A changed menu is re-quoted, never charged silently | T07 ignores prices and totals sent by the client; T22 in `catalog.test.ts` re-quotes a cart holding an old menu version; `tests/unit/cart-reconcile.test.ts` never applies a changed price without the student accepting it |
 | An order turns paid only after Cadenro asks the provider itself | T09 and T10/T11 in `payments.test.ts`: one ledger entry and one allocation, even under concurrent verification. `novac.test.ts`: the order stays unpaid while Novac says pending, and a forged "successful" webhook cannot pay it. `tests/unit/milestones.test.ts`: the student's screen never shows "paid" before the server verified it |
 | Wrong money is never posted silently | T12 (wrong amount), T12b (another merchant's account) and T17 (two payments for one order) each open a case with no silent credit. `novac.test.ts`: a success without Cadenro's nonce, a live-mode success seen by a test deployment, a reversal after verification and an unknown reference are each quarantined or ignored |
-| A lost provider response never leads to a second charge | T13 in `payments.test.ts`; in `novac.test.ts` the retry asks Novac about the same reference before ever creating a new one |
+| A lost provider response, or checkout pressed in several tabs at once, never leads to a second charge | T13 in `payments.test.ts`; in `novac.test.ts` the retry asks Novac about the same reference before ever creating a new one. T13b: three simultaneous checkouts for one order (same key and different keys) wait for the first create and all get the same checkout address, with one payment attempt |
 | A paid order is never dropped | T14a (paid after the hold expired, room left: the place is taken back once), T14b (window now full: a paid-unallocated case, never sold twice), T15 (expiry racing verification), T16 (a stale failure after success changes nothing), T33 (provider outage: new checkout pauses, existing orders untouched) |
 | The kitchen can only cook paid orders, in order | T18 in `fulfilment.test.ts`; `schema.test.ts`: PostgreSQL refuses an order marked preparing without a verified payment and an allocation |
 | A pickup code works once, only at its kitchen | T19 (wrong kitchen refused), T20 (two simultaneous scans: one handover; a replay returns the same result), T21 (rotated, tampered and expired codes refused; guessing is rate limited), T38 (a no-show stays paid and cannot be collected) |
 | One kitchen's staff cannot touch another kitchen's menu, windows or orders | `catalog.test.ts` cross-tenant tests; T19 |
 | The cooking plan is deterministic and states the exact shortfall | `tests/unit/planner.test.ts`: T24 (24 portions due 12:15 → two 12-portion batches finishing by 12:10), T25 (at 11:50 only one batch fits: exactly 12 portions flagged short), the same snapshot always gives the same plan and hash, started work is never re-planned |
+| An event booking counts only after its payment is verified, and only the latest quotation can be accepted | `tests/integration/events.test.ts` (10): a revised quotation replaces the old one; accepting holds the kitchen's time through the planner (an event that cannot be cooked in time is refused, with the reason); two organisers racing for the same kitchen time, exactly one gets it; the booking confirms only through the ordinary verified checkout, then goes through the planner, kitchen board and single-use pickup code; a late payment is allocated only if the event still fits, otherwise it opens a case; nobody else can read or act on an enquiry |
+| Sample data refreshes for the coming days without deleting or changing any order | `tests/integration/demo-refresh.test.ts` (3): days later it adds the missing pickup days and the 24-portion planner fixture, every existing order is unchanged, a second run does nothing, and concurrent runs add the fixture once |
 | Only a student who collected an order can review it, once | `tests/integration/reviews.test.ts`: not before collection, not someone else's order, not twice; the public list shows first names only |
 | A wrong configuration refuses to start | T37 in `tests/unit/config.test.ts`: no simulated payments with real data; no live money without pilot data, live keys and an explicit opt-in; no test key in live mode or the reverse |
 | Kitchen notifications arrive once, even when a handler crashes | T30 in `fulfilment.test.ts`: the outbox retries without duplicating |
@@ -48,6 +50,8 @@ Collected  both accounts show the handover; the ledger row reconciles
 Review     the student may rate the order once
 ```
 
+**Events and catering** use the same path. A customer sends a kitchen an enquiry (date, guests, dishes), and they talk it through in a thread on the enquiry. The kitchen sends a versioned quotation; a revision replaces the older one, and only the latest can be accepted. Before a quotation is sent, and again when it is accepted, the planner checks that the kitchen can cook it in time alongside its paid orders. Accepting holds the kitchen's time for 30 minutes and opens the ordinary checkout; the booking counts only after Cadenro has verified the payment with Novac. From then on it is an order like any other: in the plan, on the kitchen board, collected with one pickup code. Full payment only; no deposits.
+
 An order keeps four states apart, each in its own column with a database check: **payment** (unpaid, pending, verified), **allocation** (held, allocated, released, exception), **fulfilment** (preparing, ready, collected, no-show) and **refund**. Being paid and being cooked are never the same fact.
 
 ## What happens when a payment goes wrong
@@ -62,6 +66,7 @@ An order keeps four states apart, each in its own column with a database check: 
 | Paid after the hold expired, and the window is now full | A paid-unallocated case for support. The place is never sold twice and the payment is never lost | T14b |
 | Two successful payments for one order | Both recorded, one allocation, one excess-payment case | T17 |
 | Novac's response to "create checkout" is lost | The attempt is marked uncertain; the retry asks Novac about the same reference first. No second charge | T13 |
+| Checkout pressed in two tabs at the same moment | The second request waits for the first to finish creating the checkout and gets the same address; one payment attempt | T13b |
 | Novac is down | New checkout pauses with a reason; existing orders and pending attempts are untouched | T33 |
 | A payment is reversed after verification | A case is opened and nothing changes silently | `novac.test.ts` |
 
@@ -94,13 +99,14 @@ With no Novac keys, use `PAYMENT_MODE=mock`. Checkout then opens Cadenro's own p
 |---|---|
 | `npm run judge` | Typecheck, lint and every test, then each claim with ✓ or ✕ |
 | `npm test` | Unit tests: planner, config, money and time, Novac adapter, order board, Smart Slots |
-| `npm run test:integration` | Integration tests on a disposable real PostgreSQL: concurrency, payments, Novac, fulfilment, catalog, reviews |
+| `npm run test:integration` | Integration tests on a disposable real PostgreSQL: concurrency, payments, Novac, fulfilment, catalog, reviews, events, sample-data refresh |
 | `npm run e2e:smoke` | The whole student → kitchen → pickup journey over HTTP against a running server (`APP_URL`); in Novac test mode it makes a real test payment |
 | `npm run novac:check` | One checkout and verification against Novac's test environment |
 | `npm run lint` / `npm run typecheck` | ESLint / `tsc --noEmit` |
 | `npm run build` then `npm start` | Production build and server |
 | `npm run qa` | Lint, typecheck, all tests and the build |
 | `npm run demo:reset` | Rebuild the demo kitchens, keeping accounts and sign-ins; refuses real data and live payments |
+| `npm run demo:refresh` | Add the coming days' pickup times and the planner fixture to the demo kitchens, without deleting or changing any order (also run by the daily job, each deploy and, at most every 10 minutes, by live traffic) |
 | `npm run jobs:run` | One pass of hold expiry, payment polling, notification dispatch and no-show flagging |
 
 Environment variable names (values never go in the repository):

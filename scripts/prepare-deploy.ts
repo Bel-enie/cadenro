@@ -4,7 +4,8 @@
  * deploy: an up-to-date tenant is left alone; a missing one is seeded; an older one is rebuilt, which is
  * the same reset the admin "demo reset" performs and only ever runs in demo mode. A rebuild clears sample
  * kitchens, orders and payments but keeps every account and sign-in, and it is skipped (with a warning, the
- * build still succeeds) if any kitchen is not marked as sample data.
+ * build still succeeds) if any kitchen is not marked as sample data. An up-to-date tenant is only topped up: missing
+ * pickup days and the planner fixture for the coming days are added, and no order is deleted or changed.
  */
 import { withPlatformDefaults } from "../src/lib/config";
 import { closePool, one } from "../src/lib/db";
@@ -15,6 +16,17 @@ const url = env.DATABASE_URL;
 if (!url) {
   console.error("DATABASE_URL (or POSTGRES_URL) is not set; cannot prepare the database. Connect a Postgres database to the project.");
   process.exit(1);
+}
+
+/** Non-destructive: adds the coming days' pickup times and planner fixture if they are missing (modules/demo/refresh). */
+async function topUp() {
+  const { refreshSampleData } = await import("../src/modules/demo/refresh");
+  try {
+    const r = await refreshSampleData(new Date(), console.log);
+    console.log(`Sample data top-up for ${r.fixtureDate}: ${r.reason}.`);
+  } catch (err) {
+    console.warn(`WARNING: sample data top-up failed (${err instanceof Error ? err.message : err}); the build continues and the daily job retries.`);
+  }
 }
 
 async function main(databaseUrl: string) {
@@ -34,7 +46,8 @@ async function main(databaseUrl: string) {
   }
   const loaded = await one<{ value: string }>("select value from app_meta where key = 'demo_seed_version'");
   if (loaded?.value === wanted) {
-    console.log(`Sample tenant ${wanted} already loaded; leaving it as is.`);
+    console.log(`Sample tenant ${wanted} already loaded; leaving its orders as they are.`);
+    await topUp();
     return;
   }
   const real = await nonSampleVendorCount();
