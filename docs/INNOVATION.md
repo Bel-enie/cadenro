@@ -40,7 +40,7 @@ The same verified commitment drives capacity (a pickup place and a portion are f
 
 ### Meals and catering, planned together
 
-An event booking is an order of kind EVENT. Before a kitchen sends a quotation, and again under a lock when the customer accepts it, Cadenro runs the same planner twice: once on the kitchen's existing commitments and once with the event added. The event fits only if none of its portions is at risk and no other order becomes later.
+An event booking is an order of kind EVENT. Before a kitchen sends a quotation, and again under a lock when the customer accepts it, Cadenro runs the same planner twice: once on the kitchen's existing commitments (paid orders and live holds) and once with the event added. The event fits only if none of its portions would be late and it puts none of the kitchen's other portions at risk of being late.
 
 Accepting holds the kitchen's time for 30 minutes and opens the ordinary checkout. The booking counts only after Cadenro has verified the payment with Novac. From then on its portions sit in the same plan as single meals: the planner packs them into batches by dish and schedules them on the same stations.
 

@@ -37,3 +37,17 @@ describe("public project routes", () => {
     expect(relative).toEqual([]);
   });
 });
+
+describe("the /project page's planner example", () => {
+  it("still says what the manifest says: 36 lunch portions plus a 30-portion event fit, all on time", async () => {
+    const { runScenario } = await import("@/lib/project/scenario");
+    const r = runScenario();
+    expect(r.mealPortions).toBe(36);
+    expect(r.withoutEvent.summary).toMatchObject({ paidPortions: 36, atRiskPortions: 0, feasible: true });
+    expect(r.withEvent.summary).toMatchObject({ paidPortions: 66, atRiskPortions: 0, feasible: true });
+    expect(r.fits).toBe(true);
+    expect(new Set(r.withEvent.batches.map((b) => b.stationName)).size).toBe(2);
+    const text = manifest.solution.mealsAndCateringTogether.illustrativeScenario;
+    for (const phrase of ["Hypothetical example", "36 paid portions", "30 portions at 13:00", "66 portions"]) expect(text).toContain(phrase);
+  });
+});

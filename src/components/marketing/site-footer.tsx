@@ -96,6 +96,12 @@ export function SiteFooter() {
               {BRAND.tagline} Campus food, ordered ahead and collected on time.
               Built by {BRAND.team} for the GDG OAU Builders Jam 2026.
             </p>
+            <Link
+              href="/project"
+              className="mt-3 inline-block text-sm text-white/70 underline-offset-4 transition-colors hover:text-white hover:underline"
+            >
+              Why we built Cadenro ↗
+            </Link>
             {novac && (
               <p className="mt-5 flex flex-wrap items-center gap-2 text-sm">
                 Payments by
