@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { Badge, Card, EmptyState, Money, PageHeader, Stat, Table, tdClass, thClass, TimeWAT } from "@/components/ui";
 import { MANAGERS } from "@/lib/auth";
+import { config } from "@/lib/config";
 import { localDateWAT } from "@/lib/time";
 import { vendorPage } from "@/lib/vendor-page";
 import { vendorTransactions } from "@/modules/analytics";
@@ -24,7 +25,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     <div>
       <PageHeader
         title="Transactions & reconciliation"
-        lead="Every verified payment, excess, unmatched amount and confirmed refund as a ledger entry. Payouts are not automated; this is the record you reconcile against your provider statement."
+        lead={`Every ${config().PAYMENT_MODE === "mock" ? "verified payment" : "payment Cadenro has verified with Novac"}, excess, unmatched amount and confirmed refund as a ledger entry. Payouts are not automated; this is the record you reconcile against your provider statement.`}
         actions={
           <>
             <form className="flex min-w-0 flex-wrap items-center gap-2" action="/vendor/transactions">

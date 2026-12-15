@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { LogoMark } from "@/components/brand/logo";
@@ -15,11 +16,13 @@ import {
 } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { config } from "@/lib/config";
-import { localDateWAT } from "@/lib/time";
+import { hasActionablePlan, kitchenExample } from "@/lib/kitchen-example";
+import { localDateWAT, requestTime } from "@/lib/time";
 import { vendorOverview } from "@/modules/analytics";
 import { listPublishedVendors } from "@/modules/catalog";
 import { cleanName, featuredFirst, todaysDishes } from "@/modules/catalog/dishes";
 import { getPlan } from "@/modules/planning";
+import type { Plan } from "@/modules/planning/planner";
 import { one } from "@/lib/db";
 import { DishArt, HeroSpread } from "@/components/food-art";
 import { CTA_PHOTO } from "@/lib/food-photos";
@@ -432,7 +435,7 @@ export default async function LandingPage() {
               </div>
             </div>
             <Reveal effect="zoom-in" delay={200}>
-              <KitchenPreview preview={preview} />
+              <KitchenPreview preview={preview} mock={mock} />
             </Reveal>
           </div>
         </Reveal>
@@ -581,8 +584,8 @@ export default async function LandingPage() {
         </Reveal>
       </section>
 
-      {/* Final CTA */}
-      <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
+      {/* Final CTA (data-page-cta hides the footer's own sign-up box on this page) */}
+      <section data-page-cta className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
         <Reveal effect="fade-up">
           <div
             className={
@@ -685,112 +688,162 @@ function groupBatches(
 
 function KitchenPreview({
   preview,
+  mock,
 }: {
   preview: Awaited<ReturnType<typeof landingData>>["preview"];
+  mock: boolean;
 }) {
-  if (!preview) {
+  // The sample kitchen's real plan when it has something to cook on time; otherwise (in the evening its paid
+  // plates are past their pickup times) a labelled example run through the same planner. Orders are never changed.
+  if (preview && hasActionablePlan(preview.plan)) {
+    const { vendor, overview, plan } = preview;
+    const next = overview.nextDeadlines[0];
     return (
-      <div className="rounded-showcase border border-white/15 bg-white/5 p-6">
-        <p className="text-sm font-semibold">Kitchen overview</p>
-        <p className="mt-2 text-sm text-white/70">
-          Paid demand, the next deadline and the cooking plan appear here once a
-          kitchen is published.
-        </p>
-      </div>
+      <PreviewCards
+        eyebrow={`Kitchen overview · ${dayLabel(`${overview.localDate}T12:00:00+01:00`)}`}
+        title={clean(vendor.name)}
+        paidPlates={overview.paidOpen.portions}
+        unpaidHolds={overview.liveHolds.portions}
+        receivedLabel="Received today"
+        receivedKobo={overview.verifiedGrossTodayKobo}
+        next={
+          next && (
+            <>
+              Next deadline:{" "}
+              <span className="font-medium text-ink">{next.publicReference}</span>
+              , {next.portions} {next.portions === 1 ? "plate" : "plates"} at <TimeWAT iso={next.promisedStart} />
+            </>
+          )
+        }
+        plan={plan}
+      />
     );
   }
-  const { vendor, overview, plan } = preview;
-  const next = overview.nextDeadlines[0];
+  const example = kitchenExample(requestTime());
+  return (
+    <PreviewCards
+      illustrative={
+        mock
+          ? "Made-up orders, planned by Cadenro's real planner. A kitchen's own dashboard shows its actual orders."
+          : "Made-up orders, planned by Cadenro's real planner. In a real kitchen, only payments verified with Novac count as paid plates."
+      }
+      eyebrow={`Example kitchen · ${example.day}`}
+      title="The next service, planned"
+      paidPlates={example.paidPlates}
+      unpaidHolds={example.unpaidHolds}
+      receivedLabel="Received so far"
+      receivedKobo={example.receivedKobo}
+      next={
+        <>
+          Next pickup:{" "}
+          <span className="font-medium text-ink">
+            {example.nextPickup.portions} plates
+          </span>{" "}
+          at <TimeWAT iso={new Date(example.nextPickup.at)} />
+        </>
+      }
+      plan={example.plan}
+    />
+  );
+}
+
+function PreviewCards({
+  illustrative,
+  eyebrow,
+  title,
+  paidPlates,
+  unpaidHolds,
+  receivedLabel,
+  receivedKobo,
+  next,
+  plan,
+}: {
+  /** The note under an example plan; its presence also shows the "Illustrative example" badge. */
+  illustrative?: string;
+  eyebrow: string;
+  title: string;
+  paidPlates: number;
+  unpaidHolds: number;
+  receivedLabel: string;
+  receivedKobo: string | number;
+  next: ReactNode;
+  plan: Plan;
+}) {
   return (
     <div className="relative" aria-label="Kitchen overview preview">
       <div className="rounded-showcase border border-border bg-surface p-5 text-ink shadow-showcase">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex items-start justify-between gap-3">
           <div>
             <p className="text-xs uppercase tracking-wide text-muted">
-              Kitchen overview · {dayLabel(`${overview.localDate}T12:00:00+01:00`)}
+              {eyebrow}
             </p>
-            <p className="font-semibold">{clean(vendor.name)}</p>
+            <p className="font-semibold">{title}</p>
           </div>
+          {illustrative && <Badge>Illustrative example</Badge>}
         </div>
         <dl className="mt-4 grid grid-cols-3 gap-3 text-sm">
           <div className="rounded-control bg-primary-soft p-3">
             <dt className="text-xs text-muted">Paid plates</dt>
             <dd className="text-2xl font-semibold tabular text-primary">
-              <CountUp value={overview.paidOpen.portions} />
+              <CountUp value={paidPlates} />
             </dd>
           </div>
           <div className="rounded-control bg-surface-2 p-3">
             <dt className="text-xs text-muted">Unpaid holds</dt>
-            <dd className="text-2xl font-semibold tabular">
-              {overview.liveHolds.portions}
-            </dd>
+            <dd className="text-2xl font-semibold tabular">{unpaidHolds}</dd>
           </div>
           <div className="rounded-control bg-surface-2 p-3">
-            <dt className="text-xs text-muted">Received today</dt>
+            <dt className="text-xs text-muted">{receivedLabel}</dt>
             <dd className="text-lg font-semibold">
-              <Money kobo={overview.verifiedGrossTodayKobo} />
+              <Money kobo={receivedKobo} />
             </dd>
           </div>
         </dl>
-        {next && (
-          <p className="mt-4 text-sm text-muted">
-            Next deadline:{" "}
-            <span className="font-medium text-ink">{next.publicReference}</span>
-            , {next.portions} {next.portions === 1 ? "plate" : "plates"} at <TimeWAT iso={next.promisedStart} />
+        {next && <p className="mt-4 text-sm text-muted">{next}</p>}
+      </div>
+      <div className="-mt-6 ml-6 rounded-showcase border border-white/10 bg-ink p-5 text-white shadow-showcase sm:ml-12">
+        <div className="flex items-center justify-between">
+          <p className="text-xs uppercase tracking-wide text-white/60">
+            Cooking plan
           </p>
+          <Badge tone={plan.summary.feasible ? "success" : "warning"}>
+            {plan.summary.feasible
+              ? "On track"
+              : `${plan.summary.atRiskPortions} at risk`}
+          </Badge>
+        </div>
+        <ul className="mt-3 space-y-2 text-sm">
+          {groupBatches(plan.batches).slice(0, 3).map((b) => (
+            <li
+              key={b.id}
+              className="flex items-center justify-between gap-3 rounded-control bg-white/10 px-3 py-2"
+            >
+              <span className="inline-flex items-center gap-2">
+                <DishArt
+                  name={b.itemName}
+                  size="sm"
+                  className="size-8 rounded-lg"
+                />
+                <span>
+                  {b.quantity} × {clean(b.itemName)}
+                  {b.count > 1 && (
+                    <span className="block text-xs text-white/60">
+                      in {b.count} batches
+                    </span>
+                  )}
+                </span>
+              </span>
+              <span className="tabular text-white/70">
+                <TimeWAT iso={new Date(b.startAt)} /> →{" "}
+                <TimeWAT iso={new Date(b.endAt)} />
+              </span>
+            </li>
+          ))}
+        </ul>
+        {illustrative && (
+          <p className="mt-3 text-xs text-white/55">{illustrative}</p>
         )}
       </div>
-      {plan && (
-        <div className="-mt-6 ml-6 rounded-showcase border border-white/10 bg-ink p-5 text-white shadow-showcase sm:ml-12">
-          <div className="flex items-center justify-between">
-            <p className="text-xs uppercase tracking-wide text-white/60">
-              Cooking plan
-            </p>
-            <Badge tone={plan.summary.feasible ? "success" : "warning"}>
-              {plan.summary.feasible
-                ? "On track"
-                : `${plan.summary.atRiskPortions} at risk`}
-            </Badge>
-          </div>
-          <ul className="mt-3 space-y-2 text-sm">
-            {groupBatches(plan.batches).slice(0, 3).map((b) => (
-              <li
-                key={b.id}
-                className="flex items-center justify-between gap-3 rounded-control bg-white/10 px-3 py-2"
-              >
-                <span className="inline-flex items-center gap-2">
-                  <DishArt
-                    name={b.itemName}
-                    size="sm"
-                    className="size-8 rounded-lg"
-                  />
-                  <span>
-                    {b.quantity} × {clean(b.itemName)}
-                    {b.count > 1 && (
-                      <span className="block text-xs text-white/60">
-                        in {b.count} batches
-                      </span>
-                    )}
-                  </span>
-                </span>
-                <span className="tabular text-white/70">
-                  <TimeWAT iso={new Date(b.startAt)} /> →{" "}
-                  <TimeWAT iso={new Date(b.endAt)} />
-                </span>
-              </li>
-            ))}
-            {plan.batches.length === 0 && (
-              <li className="text-white/70">
-                {plan.summary.atRiskPortions > 0
-                  ? `Nothing can start now: ${plan.summary.atRiskPortions} paid ${plan.summary.atRiskPortions === 1 ? "plate is" : "plates are"} past their pickup time, so they are flagged instead of being given a new promise.`
-                  : overview.paidOpen.orders > 0
-                    ? "Nothing left to cook: every paid plate is cooking or ready for pickup."
-                    : "No paid orders for this day yet."}
-              </li>
-            )}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }

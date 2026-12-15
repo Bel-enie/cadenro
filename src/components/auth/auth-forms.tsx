@@ -152,7 +152,7 @@ function GoogleG({ className = "size-5" }: { className?: string }) {
 }
 
 export interface GoogleOption {
-  /** False when this deployment has no Google OAuth client; the button then explains instead of acting. */
+  /** False when this deployment has no Google OAuth client; the sign-in forms then show email only. */
   enabled: boolean;
   href: string;
 }
@@ -160,48 +160,35 @@ export interface GoogleOption {
 const googleButtonClass =
   "flex h-12 w-full items-center justify-center gap-3 rounded-control border border-ink/15 bg-surface px-4 text-[15px] font-semibold text-ink shadow-[0_1px_2px_rgb(43_26_16/0.06)] transition-[background-color,border-color,box-shadow,transform] duration-(--motion-fast) ease-out-soft";
 
-/** "Continue with Google" (a plain link: the server route starts the OpenID Connect flow) plus the email divider. */
+/**
+ * "Continue with Google" (a plain link: the server route starts the OpenID Connect flow) plus the email divider.
+ * Without a Google OAuth client nothing renders, so the forms show email sign-in alone rather than an unusable button.
+ */
 function GoogleSignIn({ google }: { google: GoogleOption }) {
   const [leaving, setLeaving] = useState(false);
+  if (!google.enabled) return null;
   return (
     <div>
-      {google.enabled ? (
-        <a
-          href={google.href}
-          onClick={() => setLeaving(true)}
-          aria-busy={leaving || undefined}
-          className={cn(
-            googleButtonClass,
-            "hover:border-ink/25 hover:bg-surface-2/60 hover:shadow-sm active:scale-[0.98]",
-            leaving && "pointer-events-none opacity-80",
-          )}
-        >
-          {leaving ? (
-            <LoaderCircle
-              aria-hidden
-              className="size-5 animate-spin text-muted"
-            />
-          ) : (
-            <GoogleG />
-          )}
-          {leaving ? "Opening Google…" : "Continue with Google"}
-        </a>
-      ) : (
-        <>
-          <button
-            type="button"
-            disabled
-            aria-describedby="google-off"
-            className={cn(googleButtonClass, "cursor-not-allowed opacity-60")}
-          >
-            <GoogleG />
-            Continue with Google
-          </button>
-          <p id="google-off" className="mt-1.5 text-center text-xs text-muted">
-            Google sign-in isn’t switched on for this site yet. Use email below.
-          </p>
-        </>
-      )}
+      <a
+        href={google.href}
+        onClick={() => setLeaving(true)}
+        aria-busy={leaving || undefined}
+        className={cn(
+          googleButtonClass,
+          "hover:border-ink/25 hover:bg-surface-2/60 hover:shadow-sm active:scale-[0.98]",
+          leaving && "pointer-events-none opacity-80",
+        )}
+      >
+        {leaving ? (
+          <LoaderCircle
+            aria-hidden
+            className="size-5 animate-spin text-muted"
+          />
+        ) : (
+          <GoogleG />
+        )}
+        {leaving ? "Opening Google…" : "Continue with Google"}
+      </a>
       <div className="my-6 flex items-center gap-4" role="separator">
         <span aria-hidden className="h-px flex-1 bg-border" />
         <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-muted">

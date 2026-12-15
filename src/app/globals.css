@@ -771,3 +771,12 @@ html[data-scrolled] .site-header {
     animation: none;
   }
 }
+
+/* A page that ends with its own sign-up band (data-page-cta) drops the footer's sign-up box, and the rule above
+   the footer links, so two sign-up prompts never sit back to back. CSS only: no script, no flash. */
+main:has([data-page-cta]) ~ footer [data-footer-signup] {
+  display: none;
+}
+main:has([data-page-cta]) ~ footer [data-footer-signup] + div {
+  border-top-width: 0;
+}

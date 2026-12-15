@@ -6,6 +6,32 @@ Campus food you pay for ahead and collect on time, cooked from demand that has a
 
 [Live app](https://cadenro.vercel.app) · [Why we built Cadenro](https://cadenro.vercel.app/project) · [README](README.md) · [Architecture](ARCHITECTURE.md)
 
+A lecture runs over. The next one starts soon, somewhere else on campus, and a student has a short break to find something to eat. The nearest kitchen already has a long queue, and nothing tells them whether the dish they want will still be there when they reach the front.
+
+Earlier that morning, the kitchen had to decide how much to cook. It had no orders to go on, only yesterday's sales and experience. If it cooks too little, students walk away hungry. If it cooks too much, the food and the money spent on it are wasted.
+
+Cadenro gives both of them something firmer than a guess. The student pays ahead for a plate and a pickup time. The kitchen cooks from payments that Cadenro has checked with Novac, and the student collects with a code that works once.
+
+## Cadenro in 30 seconds
+
+**Students**
+
+- Reserve a plate and a pickup time between lectures
+- Pay through Novac; the order counts once Cadenro has verified the payment
+- Collect with a pickup code that works once
+
+**Kitchens**
+
+- Cook from verified, paid demand, kept apart from unpaid holds
+- Follow a cooking plan with batch start times for each station
+- Set how many pickups each window can take
+
+**Event organisers**
+
+- Ask a kitchen for a quotation for bulk meals
+- Message the kitchen on the enquiry
+- Accept the quotation and pay through Novac to confirm the booking
+
 ## What Cadenro is
 
 Cadenro is a campus food pre-order system built for Obafemi Awolowo University. A student reserves a meal and a pickup time from one campus kitchen, pays through Novac, and collects the meal with a pickup code that works once. The kitchen cooks from a plan built only from payments Cadenro has verified with Novac itself.

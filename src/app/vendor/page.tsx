@@ -266,7 +266,11 @@ export default async function VendorOverviewPage({
           className="md:col-span-2"
           label="Paid, to cook"
           value={String(overview.paidToCookPortions)}
-          hint="Paid portions not cooked yet"
+          hint={
+            config().PAYMENT_MODE === "mock"
+              ? "Paid portions not cooked yet"
+              : "Verified with Novac, not cooked yet"
+          }
           icon={ClipboardList}
           tone={KPI_TONES.primary}
         />

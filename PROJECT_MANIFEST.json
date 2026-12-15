@@ -23,6 +23,11 @@
     "name": "Cadenro",
     "tagline": "Demand meets intelligence.",
     "oneLine": "Campus food you pay for ahead and collect on time, cooked from demand that has actually been paid for.",
+    "opening": [
+      "A lecture runs over. The next one starts soon, somewhere else on campus, and a student has a short break to find something to eat. The nearest kitchen already has a long queue, and nothing tells them whether the dish they want will still be there when they reach the front.",
+      "Earlier that morning, the kitchen had to decide how much to cook. It had no orders to go on, only yesterday's sales and experience. If it cooks too little, students walk away hungry. If it cooks too much, the food and the money spent on it are wasted.",
+      "Cadenro gives both of them something firmer than a guess. The student pays ahead for a plate and a pickup time. The kitchen cooks from payments that Cadenro has checked with Novac, and the student collects with a code that works once."
+    ],
     "mission": "Help campus kitchens cook what students have actually paid for, and let students collect it when they said they would.",
     "vision": "Campus food that is ordered ahead and cooked to confirmed demand, so fewer plates are wasted, fewer students find their meal sold out and the queue stops eating the break. Measured, not assumed.",
     "website": "https://cadenro.vercel.app",
@@ -271,6 +276,32 @@
     }
   ],
   "solution": {
+    "atAGlance": [
+      {
+        "audience": "Students",
+        "points": [
+          "Reserve a plate and a pickup time between lectures",
+          "Pay through Novac; the order counts once Cadenro has verified the payment",
+          "Collect with a pickup code that works once"
+        ]
+      },
+      {
+        "audience": "Kitchens",
+        "points": [
+          "Cook from verified, paid demand, kept apart from unpaid holds",
+          "Follow a cooking plan with batch start times for each station",
+          "Set how many pickups each window can take"
+        ]
+      },
+      {
+        "audience": "Event organisers",
+        "points": [
+          "Ask a kitchen for a quotation for bulk meals",
+          "Message the kitchen on the enquiry",
+          "Accept the quotation and pay through Novac to confirm the booking"
+        ]
+      }
+    ],
     "summary": "Cadenro is one system for the whole path from a student's reservation to the moment the food changes hands. The student reserves portions and a pickup time, pays through Novac, and collects with a single-use code. The kitchen sees verified demand, gets a cooking plan from it, moves orders through preparing and ready, and confirms each handover. Support sees every payment that does not match its order.",
     "centralInnovation": {
       "statement": "Cadenro connects student food reservations, verified financial commitments and kitchen production decisions within one campus commerce system.",

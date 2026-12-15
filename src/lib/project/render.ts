@@ -50,6 +50,15 @@ function docLink(m: Manifest, t: Target, path: string, label = path): string {
 // Sections. Each takes the heading level it starts at, so the same text can sit in any document.
 // ---------------------------------------------------------------------------------------------------------------
 
+/** The opening scene, then the 30-second version for each audience, ahead of any technical detail. */
+export function sectionInBrief(m: Manifest, _t: Target, level: number): string {
+  return join(
+    ...m.identity.opening,
+    H(level, `${m.identity.name} in 30 seconds`),
+    ...m.solution.atAGlance.map((a) => join(`**${a.audience}**`, bullets(a.points))),
+  );
+}
+
 export function sectionOverview(m: Manifest, _t: Target, level: number): string {
   const i = m.identity;
   return join(
@@ -483,6 +492,7 @@ export function renderProjectMd(m: Manifest): string {
   return end(
     join(
       header(m, t, "PROJECT.md", `${m.identity.name}: ${m.identity.tagline}`, m.identity.oneLine),
+      sectionInBrief(m, t, 2),
       sectionOverview(m, t, 2),
       sectionTeam(m, t, 2),
       sectionProblem(m, t, 2),
@@ -627,6 +637,7 @@ export function renderLlmsFullTxt(m: Manifest): string {
       `# ${i.name}: ${i.tagline}`,
       `> ${i.oneLine}`,
       `Live app: ${i.website}. Project overview: ${i.projectOverview}. Source: ${i.repository}. Built from PROJECT_MANIFEST.json, version ${m.manifestVersion}.`,
+      sectionInBrief(m, t, 2),
       sectionOverview(m, t, 2),
       sectionTeam(m, t, 2),
       sectionProblem(m, t, 2),

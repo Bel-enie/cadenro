@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Banknote, ChefHat, QrCode, ShieldCheck, Workflow } from "lucide-react";
 import { PlannerPlayground } from "@/components/marketing/planner-playground";
 import { Badge, Card, buttonClass } from "@/components/ui";
+import { config } from "@/lib/config";
 import { currentContext } from "@/lib/session";
 
 export const metadata: Metadata = { title: "For kitchens", alternates: { canonical: "/for-vendors" } };
@@ -10,6 +11,8 @@ export const metadata: Metadata = { title: "For kitchens", alternates: { canonic
 export default async function ForVendorsPage() {
   const ctx = await currentContext().catch(() => null);
   const isVendor = !!ctx && ctx.memberships.length > 0;
+  // Name Novac only when checkout really runs on it (test or live), not with the built-in simulator.
+  const novac = config().PAYMENT_MODE !== "mock";
   return (
     <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
       <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
@@ -22,6 +25,8 @@ export default async function ForVendorsPage() {
         Cadenro gives a campus kitchen the three numbers that matter before
         service starts: how many portions are paid for, by when, and whether the
         kitchen can make it. Then it handles the handover.
+        {novac &&
+          " A plate counts as paid only after Cadenro has verified its payment with Novac, so the kitchen never cooks for a payment that did not go through."}
       </p>
       <div className="mt-6 flex flex-wrap gap-2">
         {isVendor ? (
@@ -55,8 +60,10 @@ export default async function ForVendorsPage() {
             Kitchen board
           </h2>
           <p className="mt-1 text-sm text-muted">
-            Three columns: paid and waiting, preparing, ready. Only confirmed,
-            reserved orders appear. Two staff cannot apply the same step twice.
+            Three columns: paid and waiting, preparing, ready.{" "}
+            {novac
+              ? "Only reserved orders whose Novac payment Cadenro has verified appear."
+              : "Only confirmed, reserved orders appear."} Two staff cannot apply the same step twice.
             Marking ready issues the student&apos;s pickup code and sends the
             alert.
           </p>
@@ -65,7 +72,8 @@ export default async function ForVendorsPage() {
           <Workflow className="size-6 text-primary" aria-hidden />
           <h2 className="mt-3 text-lg font-semibold">Planner</h2>
           <p className="mt-1 text-sm text-muted">
-            Groups paid demand into batches per meal, schedules them as late as
+            Groups {novac ? "demand verified with Novac" : "paid demand"} into
+            batches per meal, schedules them as late as
             is safe on your stations with a packing buffer, and lists exactly
             which portions cannot be ready in time, with the minutes of
             shortfall. Approve a plan; if demand changes, the approval goes
@@ -91,7 +99,9 @@ export default async function ForVendorsPage() {
             Money
           </h2>
           <p className="mt-1 text-sm text-muted">
-            A ledger of confirmed payments, excess, unmatched amounts and
+            A ledger of{" "}
+            {novac ? "payments verified with Novac" : "confirmed payments"},
+            excess, unmatched amounts and
             confirmed refunds, exportable as CSV. Payouts are not automated and
             no money is held in a wallet; the ledger is what you reconcile
             against your provider statement.

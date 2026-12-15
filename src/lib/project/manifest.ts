@@ -21,6 +21,8 @@ export const ManifestSchema = z.strictObject({
     name: text,
     tagline: text,
     oneLine: text,
+    /** A short scene for the top of the project page: the student and the kitchen, before any technical detail. */
+    opening: texts,
     mission: text,
     vision: text,
     website: z.url(),
@@ -76,6 +78,8 @@ export const ManifestSchema = z.strictObject({
   }),
   useCases: z.array(z.strictObject({ id: text, title: text, illustrative: z.literal(true), story: text })).min(1),
   solution: z.strictObject({
+    /** The 30-second version: what each audience does with Cadenro, three short points each. */
+    atAGlance: z.array(z.strictObject({ audience: text, points: texts })).min(1),
     summary: text,
     centralInnovation: z.strictObject({
       statement: text,

@@ -25,6 +25,7 @@ const fmt = (ms: number) =>
   new Date(ms).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lagos" });
 
 const SECTIONS = [
+  ["brief", "In 30 seconds"],
   ["problem", "The problem"],
   ["idea", "The idea"],
   ["kitchen", "In the kitchen"],
@@ -45,7 +46,12 @@ export default function ProjectPage() {
         <div className="mx-auto max-w-4xl px-4 pb-12 pt-14 sm:px-6 sm:pt-20">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Project overview</p>
           <h1 className="mt-3 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">Why we built Cadenro</h1>
-          <p className="mt-6 max-w-3xl font-display text-2xl leading-snug text-ink sm:text-[1.75rem]">
+          <div className="mt-6 max-w-3xl space-y-4 text-lg leading-relaxed text-ink">
+            {m.identity.opening.map((p) => (
+              <p key={p}>{p}</p>
+            ))}
+          </div>
+          <p className="mt-8 max-w-3xl font-display text-2xl leading-snug text-ink sm:text-[1.75rem]">
             {m.solution.centralInnovation.statement}
           </p>
           <div className="mt-6 max-w-2xl space-y-4 text-muted">
@@ -87,6 +93,15 @@ export default function ProjectPage() {
       </header>
 
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
+        {/* The 30-second version */}
+        <Section id="brief" eyebrow="At a glance" title={`${m.identity.name} in 30 seconds`}>
+          <div className="grid gap-4 md:grid-cols-3">
+            {m.solution.atAGlance.map((a) => (
+              <ValueCard key={a.audience} title={a.audience} items={a.points} />
+            ))}
+          </div>
+        </Section>
+
         {/* Problem */}
         <Section id="problem" eyebrow="The problem" title="Everyone wants food at the same moment">
           <p className="max-w-3xl text-lg leading-relaxed">{m.problem.statement}</p>

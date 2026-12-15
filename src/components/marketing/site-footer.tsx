@@ -44,7 +44,8 @@ const columns = [
 /**
  * Dark footer: a sign-up box (the email goes to account creation, prefilled; there is no mailing list), the brand
  * with the payment provider, four link groups, and a bottom line with "Back to top". Novac is named only as the
- * checkout Cadenro uses, with its test mode stated while it runs in test mode.
+ * checkout Cadenro uses, with its test mode stated while it runs in test mode. A page that ends with its own sign-up
+ * band (marked data-page-cta, as the homepage does) hides the footer's box in CSS, so the two never sit back to back.
  */
 export function SiteFooter() {
   const { paymentMode } = modeCopy();
@@ -52,7 +53,7 @@ export function SiteFooter() {
   return (
     <footer className="bg-cocoa text-white/70">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="grid gap-6 py-12 md:grid-cols-2 md:items-end md:gap-10">
+        <div data-footer-signup className="grid gap-6 py-12 md:grid-cols-2 md:items-end md:gap-10">
           <div>
             <h2 className="text-2xl font-semibold text-white sm:text-3xl">
               Skip the lunch queue
