@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import { BRAND } from "@/lib/brand";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 const geist = Geist({
@@ -22,14 +23,9 @@ const fraunces = Fraunces({
 
 const description =
   "Pre-order jollof, fried rice, amala, grilled fish and more from campus kitchens. Pay once, pick a pickup window, collect with a single-use code. Kitchens cook against paid demand.";
-const siteUrl =
-  process.env.APP_URL ||
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000");
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: `${BRAND.name}: campus food, ordered ahead`,
     template: `%s · ${BRAND.name}`,

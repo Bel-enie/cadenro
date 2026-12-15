@@ -4,7 +4,7 @@ import { Card, buttonClass } from "@/components/ui";
 import { BRAND } from "@/lib/brand";
 import { config } from "@/lib/config";
 
-export const metadata: Metadata = { title: "How it works" };
+export const metadata: Metadata = { title: "How it works", alternates: { canonical: "/how-it-works" } };
 
 export default function HowItWorksPage() {
   const mode = config().PAYMENT_MODE;

@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
   const v = await getVendorBySlug(slug);
-  return { title: v ? v.name : "Vendor" };
+  return { title: v ? v.name : "Vendor", alternates: { canonical: `/vendors/${slug}` } };
 }
 
 export default async function VendorPage({ params }: { params: Promise<{ slug: string }> }) {

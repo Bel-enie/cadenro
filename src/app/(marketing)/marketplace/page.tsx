@@ -3,7 +3,7 @@ import { MarketplaceBrowser } from "@/components/marketplace-browser";
 import { PageHeader } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "Menus" };
+export const metadata: Metadata = { title: "Menus", alternates: { canonical: "/marketplace" } };
 
 export default async function MarketplacePage({ searchParams }: { searchParams: Promise<{ q?: string; c?: string }> }) {
   const { q = "", c = "" } = await searchParams;

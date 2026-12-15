@@ -2,13 +2,13 @@
   "manifestVersion": "1.0.0",
   "lastVerified": {
     "date": "2026-12-15",
-    "commit": "1ce7761",
-    "note": "Checked against the code at commit 1ce7761 plus the documentation layer added on 15 December 2026. Test and judge results below name the date and commit of each run.",
+    "commit": "5bb4e55",
+    "note": "Checked against the code at commit 5bb4e55 plus the discoverability changes committed with this record, on 15 December 2026. Each run below names its own date and commit.",
     "judgeRun": {
-      "date": "2026-12-12",
-      "commit": "e3fd269",
+      "date": "2026-12-15",
+      "commit": "5bb4e55",
       "command": "npm run judge",
-      "result": "All 19 gates passed: typecheck, lint, 184 of 184 tests, and all 16 claims",
+      "result": "All 20 gates passed: typecheck, lint, 201 of 201 tests, and all 17 claims",
       "source": "JUDGE.md"
     },
     "hostedRun": {
@@ -1138,20 +1138,32 @@
       },
       {
         "id": "docs-match-code",
-        "claim": "The project documentation matches the code: every file and test it cites exists, and the generated documents are up to date",
-        "proof": "`tests/unit/project-docs.test.ts` checks `PROJECT_MANIFEST.json` against its schema, checks that every file it cites exists and that every claim's tests are there in at least the expected number, that the generated documents match the manifest and that links between the Markdown documents resolve",
+        "claim": "The public description matches the code: every file and test it cites exists, the documents and public routes built from it are current, and its structured data claims no ratings, prices or user numbers",
+        "proof": "`tests/unit/project-docs.test.ts` checks `PROJECT_MANIFEST.json` against its schema, that every file it names exists, that each claim's tests are still there with matching titles, that the generated documents are current and that every relative Markdown link in the repository resolves. `tests/unit/project-routes.test.ts` checks that /project.json, /llms.txt and /llms-full.txt serve exactly that, and that the planner example on /project still says what the manifest says. `tests/unit/discoverability.test.ts` checks the Schema.org data, the sitemap and robots.txt",
         "tests": [
           {
             "file": "tests/unit/project-docs.test.ts",
             "title": "."
+          },
+          {
+            "file": "tests/unit/project-routes.test.ts",
+            "title": "."
+          },
+          {
+            "file": "tests/unit/discoverability.test.ts",
+            "title": "."
           }
         ],
-        "min": 6,
+        "min": 17,
         "files": [
           "PROJECT_MANIFEST.json",
           "src/lib/project/manifest.ts",
           "src/lib/project/render.ts",
-          "scripts/docs-generate.ts"
+          "scripts/docs-generate.ts",
+          "src/lib/project/structured-data.ts",
+          "src/app/sitemap.ts",
+          "src/app/robots.ts",
+          "src/lib/project/scenario.ts"
         ]
       }
     ],

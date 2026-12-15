@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { BRAND } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Pilot terms" };
+export const metadata: Metadata = { title: "Pilot terms", alternates: { canonical: "/terms" } };
 
 export default function TermsPage() {
   return (

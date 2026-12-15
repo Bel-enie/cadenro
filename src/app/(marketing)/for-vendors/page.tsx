@@ -5,7 +5,7 @@ import { PlannerPlayground } from "@/components/marketing/planner-playground";
 import { Badge, Card, buttonClass } from "@/components/ui";
 import { currentContext } from "@/lib/session";
 
-export const metadata: Metadata = { title: "For kitchens" };
+export const metadata: Metadata = { title: "For kitchens", alternates: { canonical: "/for-vendors" } };
 
 export default async function ForVendorsPage() {
   const ctx = await currentContext().catch(() => null);

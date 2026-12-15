@@ -29,16 +29,16 @@ npm install
 npm run judge
 ```
 
-It needs no credential and no network: the integration tests start their own PostgreSQL. It runs the typecheck, the lint and every test once, then prints each claim from the README with ✓ only if every test it names ran and passed. A claim with fewer matching tests than expected fails, so a renamed or deleted test cannot pass silently.
+It needs no credential and no network: the integration tests start their own PostgreSQL. It runs the typecheck, the lint and every test once, then prints each claim from the README (kept in `PROJECT_MANIFEST.json`) with ✓ only if every test it names ran and passed. A claim with fewer matching tests than expected fails, so a renamed or deleted test cannot pass silently.
 
-A real run on 12 December 2026, on this repository (commit `e3fd269` plus documentation). Every gate passed. The lint time includes several hours when this computer was asleep in the middle of the run, so it is not a measure of the lint itself; on a quiet machine the same lint takes under 30 seconds. An earlier run on 11 December had one failure, the demo-reset test running past its 30-second limit; its limit was raised to two minutes and it has passed since.
+A real run on 15 December 2026, on this repository (commit `5bb4e55` plus the discoverability changes committed with this record). Every gate passed. The seventeenth claim is new: it holds the project documentation, the public /project.json and /llms.txt routes and the site's structured data to the code. The previous run, on 12 December at commit `e3fd269`, also passed all of its 19 gates with 184 of 184 tests.
 
 ```
 Cadenro judge: every gate runs here, now. ✓ means it passed on this run.
 
-✓ Typecheck: tsc --noEmit  (29s)
-✓ Lint: eslint  (16320s, see note)
-✓ All tests: 184 of 184 passed, on a real PostgreSQL for the integration suite  (376s)
+✓ Typecheck: tsc --noEmit  (8s)
+✓ Lint: eslint  (26s)
+✓ All tests: 201 of 201 passed, on a real PostgreSQL for the integration suite  (92s)
 
 Claims, each held to the tests that prove it:
 
@@ -58,8 +58,9 @@ Claims, each held to the tests that prove it:
 ✓ A wrong configuration refuses to start: no simulated payments with real data, no live money without opt-in  (11 tests in config.test.ts)
 ✓ Kitchen notifications are delivered once, even when a handler crashes and retries  (2 tests in fulfilment.test.ts, vendor-notifications.test.ts)
 ✓ The audit log is append-only  (1 test in schema.test.ts)
+✓ The public description matches the code: every file and test it cites exists, the documents and public routes built from it are current, and its structured data claims no ratings, prices or user numbers  (17 tests in project-docs.test.ts, project-routes.test.ts, discoverability.test.ts)
 
-All 19 gates passed.
+All 20 gates passed.
 ```
 
 ## Where to look in the code

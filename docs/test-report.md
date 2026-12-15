@@ -1,8 +1,20 @@
 # Test report
 
-**Project:** Cadenro · **Date:** 10 to 12 December 2026 · **Branch:** `main` (pushed to `github.com/Bel-enie/cadenro`; hosted demo at https://cadenro.vercel.app)
+**Project:** Cadenro · **Date:** 10 to 15 December 2026 · **Branch:** `main` (pushed to `github.com/Bel-enie/cadenro`; hosted demo at https://cadenro.vercel.app)
 
 Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
+
+## Run of 15 December 2026 (project overview, manifest and discoverability)
+
+The documentation layer: `PROJECT_MANIFEST.json`, the documents built from it, the /project page, /project.json, /llms.txt, /llms-full.txt, Schema.org data, the sitemap and robots.txt. Local, on this machine.
+
+| Command | Result |
+|---|---|
+| `npm run judge` | **All 20 gates passed**: typecheck (8 s), lint (26 s), **201/201 tests** on real PostgreSQL (92 s), and all 17 claims, including the new documentation claim (17 tests in `project-docs.test.ts`, `project-routes.test.ts` and `discoverability.test.ts`) |
+| `tsx scripts/docs-generate.ts --check` (the first half of `npm run docs:check`) | "All 7 generated files match PROJECT_MANIFEST.json." |
+| `npx next build --webpack` | exit 0. `/project.json`, `/llms.txt`, `/llms-full.txt`, `/sitemap.xml` and `/robots.txt` prerendered as static. This machine could not reach fonts.googleapis.com (TLS handshake failure), so the local build used Next's `NEXT_FONT_GOOGLE_MOCKED_RESPONSES` hook with a stand-in stylesheet kept outside the repository; Vercel builds with the real fonts |
+| `next start`, then HTTP checks | `/project` 200 `text/html`, one `h1`, canonical `/project`, 39 `<details>` sections in the server HTML; `/project.json` 200 `application/json; charset=utf-8`, valid JSON; `/llms.txt` 200 `text/plain; charset=utf-8`, byte-identical to `llms.txt`; `/llms-full.txt` 200 `text/plain`; `/robots.txt` and `/sitemap.xml` as written; every public marketing page has its canonical link, one JSON-LD graph (WebSite, Organization, SoftwareApplication, Article, SoftwareSourceCode) and the footer link to /project |
+| Chrome (DevTools protocol, device emulation) at 1440, 390 and 360 px | /project renders with no horizontal overflow at 390 and 360 px; the station labels in the planner figure were shortened after the 360 px check showed them truncated. The homepage was captured at 1440 px and is unchanged apart from the footer link |
 
 ## Run of 12 December 2026, evening (submission readiness, commit `e3fd269`)
 

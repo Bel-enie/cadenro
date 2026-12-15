@@ -256,9 +256,9 @@ The full list: [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## Last verified
 
-Last checked on 2026-12-15. Checked against the code at commit 1ce7761 plus the documentation layer added on 15 December 2026. Test and judge results below name the date and commit of each run.
+Last checked on 2026-12-15. Checked against the code at commit 5bb4e55 plus the discoverability changes committed with this record, on 15 December 2026. Each run below names its own date and commit.
 
-- **Local run** (2026-12-12, commit `e3fd269`): `npm run judge`. All 19 gates passed: typecheck, lint, 184 of 184 tests, and all 16 claims. Recorded in [JUDGE.md](JUDGE.md).
+- **Local run** (2026-12-15, commit `5bb4e55`): `npm run judge`. All 20 gates passed: typecheck, lint, 201 of 201 tests, and all 17 claims. Recorded in [JUDGE.md](JUDGE.md).
 - **Hosted run** (2026-12-12, commit `e3fd269`): `npm run e2e:smoke against https://cadenro.vercel.app`. 81 of 81 checks passed in Novac test mode, with a card payment made with Novac's documented test card; 2 checks that need the payment simulator were skipped. Recorded in [docs/test-report.md](docs/test-report.md).
 
 ## Check it yourself

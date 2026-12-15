@@ -4,7 +4,7 @@ import { BRAND } from "@/lib/brand";
 import { modeCopy } from "@/lib/mode-copy";
 import { Card } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Help & FAQ" };
+export const metadata: Metadata = { title: "Help & FAQ", alternates: { canonical: "/help" } };
 
 const sections = (
   mode: ReturnType<typeof modeCopy>,

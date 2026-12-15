@@ -8,9 +8,9 @@ Each technical claim, the tests that prove it and the code behind it, then how p
 
 ## Last verified
 
-Last checked on 2026-12-15. Checked against the code at commit 1ce7761 plus the documentation layer added on 15 December 2026. Test and judge results below name the date and commit of each run.
+Last checked on 2026-12-15. Checked against the code at commit 5bb4e55 plus the discoverability changes committed with this record, on 15 December 2026. Each run below names its own date and commit.
 
-- **Local run** (2026-12-12, commit `e3fd269`): `npm run judge`. All 19 gates passed: typecheck, lint, 184 of 184 tests, and all 16 claims. Recorded in [JUDGE.md](../JUDGE.md).
+- **Local run** (2026-12-15, commit `5bb4e55`): `npm run judge`. All 20 gates passed: typecheck, lint, 201 of 201 tests, and all 17 claims. Recorded in [JUDGE.md](../JUDGE.md).
 - **Hosted run** (2026-12-12, commit `e3fd269`): `npm run e2e:smoke against https://cadenro.vercel.app`. 81 of 81 checks passed in Novac test mode, with a card payment made with Novac's documented test card; 2 checks that need the payment simulator were skipped. Recorded in [docs/test-report.md](test-report.md).
 
 ## Claims and their proof
@@ -145,13 +145,13 @@ Code: [`src/modules/jobs/index.ts`](../src/modules/jobs/index.ts), [`src/modules
 
 Code: [`db/migrations/0001_core.sql`](../db/migrations/0001_core.sql).
 
-### The project documentation matches the code: every file and test it cites exists, and the generated documents are up to date
+### The public description matches the code: every file and test it cites exists, the documents and public routes built from it are current, and its structured data claims no ratings, prices or user numbers
 
-`tests/unit/project-docs.test.ts` checks `PROJECT_MANIFEST.json` against its schema, checks that every file it cites exists and that every claim's tests are there in at least the expected number, that the generated documents match the manifest and that links between the Markdown documents resolve
+`tests/unit/project-docs.test.ts` checks `PROJECT_MANIFEST.json` against its schema, that every file it names exists, that each claim's tests are still there with matching titles, that the generated documents are current and that every relative Markdown link in the repository resolves. `tests/unit/project-routes.test.ts` checks that /project.json, /llms.txt and /llms-full.txt serve exactly that, and that the planner example on /project still says what the manifest says. `tests/unit/discoverability.test.ts` checks the Schema.org data, the sitemap and robots.txt
 
-**Checked by** at least 6 passing tests: [`tests/unit/project-docs.test.ts`](../tests/unit/project-docs.test.ts) with titles matching `/./`.
+**Checked by** at least 17 passing tests: [`tests/unit/project-docs.test.ts`](../tests/unit/project-docs.test.ts) with titles matching `/./`; [`tests/unit/project-routes.test.ts`](../tests/unit/project-routes.test.ts) with titles matching `/./`; [`tests/unit/discoverability.test.ts`](../tests/unit/discoverability.test.ts) with titles matching `/./`.
 
-Code: [`PROJECT_MANIFEST.json`](../PROJECT_MANIFEST.json), [`src/lib/project/manifest.ts`](../src/lib/project/manifest.ts), [`src/lib/project/render.ts`](../src/lib/project/render.ts), [`scripts/docs-generate.ts`](../scripts/docs-generate.ts).
+Code: [`PROJECT_MANIFEST.json`](../PROJECT_MANIFEST.json), [`src/lib/project/manifest.ts`](../src/lib/project/manifest.ts), [`src/lib/project/render.ts`](../src/lib/project/render.ts), [`scripts/docs-generate.ts`](../scripts/docs-generate.ts), [`src/lib/project/structured-data.ts`](../src/lib/project/structured-data.ts), [`src/app/sitemap.ts`](../src/app/sitemap.ts), [`src/app/robots.ts`](../src/app/robots.ts), [`src/lib/project/scenario.ts`](../src/lib/project/scenario.ts).
 
 ### Novac test payments work end to end on the live app
 

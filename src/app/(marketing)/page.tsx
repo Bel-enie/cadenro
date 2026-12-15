@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { LogoMark } from "@/components/brand/logo";
@@ -141,6 +142,8 @@ const faq = (mock: boolean): Array<[string, string]> => [
     "Create an account and request onboarding. An administrator approves the kitchen and its payment account before anything is published.",
   ],
 ];
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function LandingPage() {
   const { vendors, dishes, preview } = await landingData();
