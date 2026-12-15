@@ -32,6 +32,12 @@ async function topUp() {
 async function main(databaseUrl: string) {
   const applied = await migrate(databaseUrl);
   console.log(applied.length ? `Applied ${applied.length} migration(s).` : "Database schema already up to date.");
+  if (process.env.GRANT_ADMIN_EMAILS) {
+    // Counts only: the emails themselves never reach the build log.
+    const { grantAdminsFromSetting } = await import("../src/modules/support/staff-grants");
+    const g = await grantAdminsFromSetting(process.env.GRANT_ADMIN_EMAILS);
+    console.log(`Team admin grants: ${g.granted} granted, ${g.already} already admin, ${g.notFound} with no Google sign-in yet, ${g.refused} refused.`);
+  }
   if (env.DATA_MODE !== "demo") {
     console.log(`DATA_MODE is ${env.DATA_MODE}: skipping the sample seed.`);
     return;
