@@ -1,4 +1,6 @@
-# Demo script
+# Demo guide
+
+The two-browser demo of Cadenro, every sample account, and the scenarios seeded for it. For a three-minute version on the live app, see [JUDGE.md](../JUDGE.md); for what the demo proves and how, see [TECHNICAL_EVIDENCE.md](TECHNICAL_EVIDENCE.md).
 
 Everything in this script runs in **demo mode** (`DATA_MODE=demo`, with `PAYMENT_MODE=mock` locally or `novac_sandbox` on the hosted site). At the owner's request the interface carries no per-card labels: one line at the bottom of every page says the menus, prices and reviews are illustrative and that payments are simulated or run in Novac test mode, and checkout repeats it. All vendors, meals, people and payments are fictional. No real money moves. This is not evidence of a working Novac integration (see `novac-contract.md`).
 

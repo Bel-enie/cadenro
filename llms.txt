@@ -1,0 +1,49 @@
+# Cadenro
+
+> Campus food you pay for ahead and collect on time, cooked from demand that has actually been paid for.
+
+Cadenro is a campus food pre-order system built for Obafemi Awolowo University. A student reserves a meal and a pickup time from one campus kitchen, pays through Novac, and collects the meal with a pickup code that works once. The kitchen cooks from a plan built only from payments Cadenro has verified with Novac itself.
+
+- Deployed at https://cadenro.vercel.app on Vercel with a Neon PostgreSQL database
+- Payments run through Novac in test mode: no real money has moved
+- The kitchens, menus, prices and reviews on the site are sample data for the demonstration
+- No pilot with a real kitchen or real students has run yet
+
+## Project
+
+- [Why we built Cadenro](https://cadenro.vercel.app/project): the problem, the approach, the evidence and the limits
+- [Project manifest](https://cadenro.vercel.app/project.json): the same facts as JSON, the source every page and document is built from
+- [Full text](https://cadenro.vercel.app/llms-full.txt): everything in the manifest as one plain-text document
+
+## Product
+
+- [Home](https://cadenro.vercel.app): What Cadenro does for students and kitchens
+- [Menus](https://cadenro.vercel.app/marketplace): The kitchens and meals on the site (sample data for the demonstration)
+- [How it works](https://cadenro.vercel.app/how-it-works): An order from reservation and payment to pickup
+- [For kitchens](https://cadenro.vercel.app/for-vendors): What Cadenro gives a campus kitchen
+- [Help & FAQ](https://cadenro.vercel.app/help): Answers for students and kitchens
+
+## Source and documentation
+
+- [Repository](https://github.com/Bel-enie/cadenro): the source code, tests and documents
+- [README.md](https://github.com/Bel-enie/cadenro/blob/main/README.md): The entry point: what Cadenro is, the claims and their proof, setup and commands
+- [PROJECT.md](https://github.com/Bel-enie/cadenro/blob/main/PROJECT.md): The full project story, built from PROJECT_MANIFEST.json
+- [ARCHITECTURE.md](https://github.com/Bel-enie/cadenro/blob/main/ARCHITECTURE.md): System design with diagrams: modules, data model, payment and planning flows
+- [JUDGE.md](https://github.com/Bel-enie/cadenro/blob/main/JUDGE.md): A three-minute walkthrough on the live app and a real npm run judge run
+- [docs/HACKATHON_REQUIREMENTS.md](https://github.com/Bel-enie/cadenro/blob/main/docs/HACKATHON_REQUIREMENTS.md): Cadenro against each judging criterion, eligibility rule and submission item
+- [docs/TECHNICAL_EVIDENCE.md](https://github.com/Bel-enie/cadenro/blob/main/docs/TECHNICAL_EVIDENCE.md): Every technical claim with its source files and tests
+- [docs/CAMPUS_IMPACT.md](https://github.com/Bel-enie/cadenro/blob/main/docs/CAMPUS_IMPACT.md): The campus problem, the evidence and its limits, and the measurement plan
+- [docs/INNOVATION.md](https://github.com/Bel-enie/cadenro/blob/main/docs/INNOVATION.md): What is new in the approach, and what is not built
+- [docs/DEMO_GUIDE.md](https://github.com/Bel-enie/cadenro/blob/main/docs/DEMO_GUIDE.md): The two-browser demo script and every test account
+- [docs/NOVAC_INTEGRATION.md](https://github.com/Bel-enie/cadenro/blob/main/docs/NOVAC_INTEGRATION.md): The Novac calls, modes, redacted sandbox evidence and the audit against Novac's documentation
+- [docs/KNOWN_LIMITATIONS.md](https://github.com/Bel-enie/cadenro/blob/main/docs/KNOWN_LIMITATIONS.md): What this build does not do or has not proven
+- [docs/test-report.md](https://github.com/Bel-enie/cadenro/blob/main/docs/test-report.md): Every command that was run, with its result
+- [docs/DECISIONS.md](https://github.com/Bel-enie/cadenro/blob/main/docs/DECISIONS.md): Dated engineering decisions
+- [docs/RESEARCH.md](https://github.com/Bel-enie/cadenro/blob/main/docs/RESEARCH.md): The research behind the problem and its limits
+- [docs/IMPLEMENTATION_STATUS.md](https://github.com/Bel-enie/cadenro/blob/main/docs/IMPLEMENTATION_STATUS.md): What is done, with evidence, and what is blocked or deferred
+
+## Optional
+
+- [Food waste from a university campus in the Middle East: drivers, composition, and resource recovery potential](https://doi.org/10.1016/j.wasman.2019.08.007): Waste Management 98:14–20, 2019-10
+- [A three-year longitudinal study on the use of pre-ordering in a university canteen](https://doi.org/10.1016/j.appet.2021.105203): Appetite 163:105203, 2021-08
+- [Reporter's Diary: Campus Food Vendors Decry Low Sales Amidst Convocation Rice Frenzy](https://www.oaupeeps.org/2025/12/reporters-diary-campus-food-vendors.html): OAU Peeps News Agency, 2025-12-13

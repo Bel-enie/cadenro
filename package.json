@@ -2,7 +2,7 @@
   "name": "cadenro",
   "version": "0.1.0",
   "private": true,
-  "description": "Cadenro: campus food commerce, from verified payment to physical handover. Team Outlier, GDG OAU Builders Jam 2026.",
+  "description": "Cadenro: campus food commerce, from verified payment to physical handover. Team Offscript, GDG OAU Builders Jam 2026.",
   "engines": {
     "node": ">=22"
   },
@@ -25,7 +25,9 @@
     "e2e:smoke": "tsx --env-file-if-exists=.env scripts/e2e-smoke.ts",
     "qa": "npm run lint && npm run typecheck && npm run test:all && npm run build",
     "novac:check": "tsx --env-file-if-exists=.env scripts/novac-sandbox-check.ts",
-    "judge": "tsx scripts/judge.ts"
+    "judge": "tsx scripts/judge.ts",
+    "docs:generate": "tsx scripts/docs-generate.ts",
+    "docs:check": "tsx scripts/docs-generate.ts --check && vitest run --project unit tests/unit/project-docs.test.ts"
   },
   "dependencies": {
     "lucide-react": "1.89.0",

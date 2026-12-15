@@ -1,0 +1,1686 @@
+{
+  "manifestVersion": "1.0.0",
+  "lastVerified": {
+    "date": "2026-12-15",
+    "commit": "1ce7761",
+    "note": "Checked against the code at commit 1ce7761 plus the documentation layer added on 15 December 2026. Test and judge results below name the date and commit of each run.",
+    "judgeRun": {
+      "date": "2026-12-12",
+      "commit": "e3fd269",
+      "command": "npm run judge",
+      "result": "All 19 gates passed: typecheck, lint, 184 of 184 tests, and all 16 claims",
+      "source": "JUDGE.md"
+    },
+    "hostedRun": {
+      "date": "2026-12-12",
+      "commit": "e3fd269",
+      "command": "npm run e2e:smoke against https://cadenro.vercel.app",
+      "result": "81 of 81 checks passed in Novac test mode, with a card payment made with Novac's documented test card; 2 checks that need the payment simulator were skipped",
+      "source": "docs/test-report.md"
+    }
+  },
+  "identity": {
+    "name": "Cadenro",
+    "tagline": "Demand meets intelligence.",
+    "oneLine": "Campus food you pay for ahead and collect on time, cooked from demand that has actually been paid for.",
+    "mission": "Help campus kitchens cook what students have actually paid for, and let students collect it when they said they would.",
+    "vision": "Campus food that is ordered ahead and cooked to confirmed demand, so fewer plates are wasted, fewer students find their meal sold out and the queue stops eating the break. Measured, not assumed.",
+    "website": "https://cadenro.vercel.app",
+    "projectOverview": "https://cadenro.vercel.app/project",
+    "repository": "https://github.com/Bel-enie/cadenro",
+    "status": [
+      "Deployed at https://cadenro.vercel.app on Vercel with a Neon PostgreSQL database",
+      "Payments run through Novac in test mode: no real money has moved",
+      "The kitchens, menus, prices and reviews on the site are sample data for the demonstration",
+      "No pilot with a real kitchen or real students has run yet"
+    ],
+    "workingName": "The specification documents in docs/ (PRD, TRD, research and the master brief) are the original baseline and keep the earlier working name Demanova and the earlier team name Outlier; the product is Cadenro and the team is Offscript."
+  },
+  "executiveSummary": [
+    "Cadenro is a campus food pre-order system built for Obafemi Awolowo University. A student reserves a meal and a pickup time from one campus kitchen, pays through Novac, and collects the meal with a pickup code that works once. The kitchen cooks from a plan built only from payments Cadenro has verified with Novac itself.",
+    "The idea is the connection. A reservation becomes a verified financial commitment, the commitment becomes confirmed demand, and confirmed demand becomes the kitchen's batches, start times and pickup handovers. Single meals and catering bookings for events travel the same path and land in the same plan.",
+    "The build is deployed and testable today in Novac test mode with sample kitchens. One command, npm run judge, runs the typecheck, the lint and every automated test, then checks each technical claim against the tests that prove it. No pilot has run, so we claim no outcome: no waste reduction, no time saved and no user count."
+  ],
+  "team": {
+    "name": "Team Offscript",
+    "size": 3,
+    "memberNames": "The members are named in the hackathon submission rather than in the repository.",
+    "competition": {
+      "name": "Builders Jam 2026",
+      "host": "GDG on Campus OAU",
+      "url": "https://build.gdgoau.com/"
+    }
+  },
+  "problem": {
+    "statement": "On campus, demand for food arrives in spikes: in the short break between lectures, and in the evening when students are back at the hostels. Everyone arrives at once, the queue is longest exactly when students want to eat, and the meal they came for may already be gone. Kitchens have no orders in advance, so they decide how much to cook from experience. Cook too little and they sell out and turn students away; cook too much and the food and the money it cost are wasted.",
+    "whyWeChoseIt": [
+      "It happens every day, to almost every student who buys food on campus, and to every kitchen that serves them.",
+      "It has three sides that software can connect but that are usually handled separately: the student's time, the kitchen's cooking decisions, and the money in between.",
+      "A verified payment is the strongest demand signal a kitchen can get. The challenge asked for a real campus problem solved with the Novac Payment API, and in this problem the payment is not a checkout bolted on at the end: it is the input the kitchen plans from."
+    ],
+    "whyItMattersAtOAU": [
+      "OAU is a large residential campus. Meal times are set by the lecture timetable during the day and by hostel life at night, so many students want food at the same moments.",
+      "Campus kitchens are small operators. A wrong guess about quantity is lost money or lost sales for them, not a rounding error.",
+      "Demand moves with the campus calendar. In December 2025, OAU Peeps News Agency reported campus vendors losing sales during convocation, and one vendor said they now cook less each day to avoid waste. That is one news report, not a survey, but it is the kind of swing a kitchen cannot see coming without orders in advance."
+    ],
+    "studentPainPoints": [
+      {
+        "title": "Everyone is free at once",
+        "detail": "The break between lectures and the evening at the hostels concentrate demand into short windows, so the queue is longest when time is shortest."
+      },
+      {
+        "title": "Sold out after the wait",
+        "detail": "A student held up by a late lecture, or ordering late at night, can queue and still find the dish gone."
+      },
+      {
+        "title": "No way to hold a plate",
+        "detail": "Without a reservation, nothing keeps a meal for a student before they arrive."
+      },
+      {
+        "title": "Paying ahead is informal",
+        "detail": "Paying a vendor ahead by transfer depends on someone confirming it by hand, and it is not tied to a pickup time."
+      }
+    ],
+    "kitchenPainPoints": [
+      {
+        "title": "Cooking from a guess",
+        "detail": "With no orders in advance, the quantity to cook is an estimate: too little sells out, too much is wasted."
+      },
+      {
+        "title": "Demand that swings",
+        "detail": "Events such as convocation change who is on campus and what sells."
+      },
+      {
+        "title": "Checking payments by hand",
+        "detail": "Confirming informal transfers takes time at the busiest moment and is easy to get wrong."
+      },
+      {
+        "title": "Catering by chat",
+        "detail": "Requests for event food arrive as messages, with no structured quotation and no check that the kitchen can cook it in time alongside its other orders."
+      }
+    ],
+    "painPointBasis": "These pain points come from everyday campus experience and the sources below. We have not yet run structured interviews or a survey; the questions we would ask are in docs/RESEARCH.md, section 7.",
+    "evidence": [
+      {
+        "id": "qatar-2019",
+        "title": "Food waste from a university campus in the Middle East: drivers, composition, and resource recovery potential",
+        "authors": "Abdelaal, McKay and Mackey",
+        "venue": "Waste Management 98:14–20",
+        "date": "2019-10",
+        "type": "peer-reviewed study",
+        "url": "https://doi.org/10.1016/j.wasman.2019.08.007",
+        "finding": "About 329.5 kg of food waste a day at the campus food outlets the study sampled in Qatar; overproduction was the main driver.",
+        "limits": "Another campus and another kind of food service. It is not an estimate of waste at OAU and not evidence that Cadenro reduces waste."
+      },
+      {
+        "id": "italy-2021",
+        "title": "A three-year longitudinal study on the use of pre-ordering in a university canteen",
+        "authors": "Migliavada, Ricci and Torri",
+        "venue": "Appetite 163:105203",
+        "date": "2021-08",
+        "type": "peer-reviewed study",
+        "url": "https://doi.org/10.1016/j.appet.2021.105203",
+        "finding": "Across 946 students over three years at an Italian university canteen, pre-ordering on its own could create meals that were never collected.",
+        "limits": "One canteen in Italy. We use it as a design lesson: collection has to be recorded, not assumed."
+      },
+      {
+        "id": "oau-2025",
+        "title": "Reporter's Diary: Campus Food Vendors Decry Low Sales Amidst Convocation Rice Frenzy",
+        "authors": "Olusina, OAU Peeps News Agency",
+        "venue": "OAU Peeps News Agency",
+        "date": "2025-12-13",
+        "type": "news report",
+        "url": "https://www.oaupeeps.org/2025/12/reporters-diary-campus-food-vendors.html",
+        "finding": "Campus vendors reported low sales during convocation, and one vendor cut the quantity cooked each day to avoid waste.",
+        "limits": "A single news report with vendor interviews, not a representative survey or a measurement of waste."
+      }
+    ]
+  },
+  "alternatives": [
+    {
+      "name": "Walk-in queue at the counter",
+      "howItWorks": "Students arrive, order, pay and wait in one line; the kitchen cooks ahead from experience.",
+      "limitation": "Nobody knows what is left or how long the wait is until they are in the line, and the kitchen learns the day's demand only after it has cooked."
+    },
+    {
+      "name": "Informal pre-orders by chat and bank transfer",
+      "howItWorks": "A student messages the vendor and sends a transfer; the vendor checks the transfer and sets food aside.",
+      "limitation": "Each payment is confirmed by hand, nothing limits how many orders are accepted for a time, and the orders do not become a cooking plan."
+    },
+    {
+      "name": "Food delivery marketplaces",
+      "howItWorks": "Customers order from many restaurants and a courier brings the food.",
+      "limitation": "Cadenro does not compete on delivery. It is built for pickup at the kitchen and for turning paid orders into the kitchen's own cooking plan."
+    },
+    {
+      "name": "Pre-ordering on its own",
+      "howItWorks": "Orders are taken ahead, but collection is not tracked.",
+      "limitation": "The 2021 Italian canteen study found pre-ordering alone can leave meals uncollected. Cadenro records each handover with a single-use code and marks no-shows."
+    }
+  ],
+  "audience": {
+    "segments": [
+      {
+        "name": "Students",
+        "need": "A meal they can count on, at a time that fits their lectures or their evening, without queueing on a guess."
+      },
+      {
+        "name": "Campus kitchens",
+        "need": "To know what is already paid for and how to cook it in time, and to stop checking payments by hand."
+      },
+      {
+        "name": "Event organisers",
+        "need": "Food for a department event, association meeting or celebration, quoted by a kitchen that has checked it can cook it."
+      },
+      {
+        "name": "Platform support",
+        "need": "A case queue and an audit trail for every payment that does not match its order."
+      }
+    ],
+    "personas": [
+      {
+        "name": "The student with back-to-back lectures",
+        "illustrative": true,
+        "context": "Has 30 minutes between a 10:00 and a 12:00 class and no time to queue and gamble.",
+        "needs": [
+          "Reserve a specific dish for a specific pickup time",
+          "Know the moment it is ready",
+          "Collect it without waiting in the ordering line"
+        ],
+        "howCadenroHelps": "Reserves the plate and the pickup place in one step, pays through Novac, and gets a ready notification with a pickup code."
+      },
+      {
+        "name": "The student ordering at night from the hostel",
+        "illustrative": true,
+        "context": "Wants dinner after studying, when the kitchens near the hostels are busiest and popular dishes run out.",
+        "needs": [
+          "See which evening pickup times still have room",
+          "Hold the meal before walking over"
+        ],
+        "howCadenroHelps": "Shows only pickup times with room, and the hold keeps the portion while the student pays."
+      },
+      {
+        "name": "The kitchen owner",
+        "illustrative": true,
+        "context": "Runs a small campus kitchen with two or three cooking stations and a fixed amount of time before each rush.",
+        "needs": [
+          "Know how much is already paid for",
+          "Know what to start first and when",
+          "See trouble before it happens"
+        ],
+        "howCadenroHelps": "Shows paid demand separately from unpaid holds and turns it into batches with start times, and says plainly when paid plates cannot be ready in time."
+      },
+      {
+        "name": "The association organiser",
+        "illustrative": true,
+        "context": "Needs food for 40 people at a Friday meeting.",
+        "needs": [
+          "A clear quotation",
+          "Confidence the kitchen can deliver",
+          "One payment and one collection"
+        ],
+        "howCadenroHelps": "Sends an enquiry, discusses it with the kitchen in a thread, accepts a quotation the planner has checked, pays through Novac and collects with one code."
+      },
+      {
+        "name": "The pickup staff member",
+        "illustrative": true,
+        "context": "Hands over orders at the counter during the rush.",
+        "needs": [
+          "Confirm the right order goes to the right person, once"
+        ],
+        "howCadenroHelps": "Scans or types the pickup code, sees a short preview, confirms the handover; a second scan of the same code is refused."
+      }
+    ]
+  },
+  "useCases": [
+    {
+      "id": "between-lectures",
+      "title": "Lunch between lectures",
+      "illustrative": true,
+      "story": "At 10:40 a student reserves jollof rice for the 12:15 pickup window, pays on Novac's checkout and goes to class. The kitchen's plan already counts the plate. At 12:05 the order turns Ready and the student's phone shows the pickup code. At 12:20 the pickup staff scan it and the handover is recorded on both accounts."
+    },
+    {
+      "id": "night-at-the-hostels",
+      "title": "Dinner at night, back at the hostels",
+      "illustrative": true,
+      "story": "A student leaving the library reserves a plate for an evening window at a kitchen near the hostels. Only windows with room are offered, so the student never walks over to find the dish gone."
+    },
+    {
+      "id": "event-catering",
+      "title": "Food for a department event",
+      "illustrative": true,
+      "story": "An organiser asks a kitchen for 30 portions on Friday at 13:00. The kitchen builds a quotation and checks capacity: the planner confirms the event can be cooked alongside the kitchen's paid orders. The organiser accepts, which holds the kitchen's time for 30 minutes, and pays through Novac. Once Cadenro has verified the payment, the 30 portions appear in the kitchen's plan and on its board like any order, and are collected with one code."
+    },
+    {
+      "id": "last-plate",
+      "title": "Two students, one plate",
+      "illustrative": true,
+      "story": "Two students reserve the last portion of a dish at the same moment. The database decides: exactly one hold succeeds, the other student is told it is gone, and nobody is charged for a plate that does not exist."
+    },
+    {
+      "id": "late-payment",
+      "title": "A payment that arrives late",
+      "illustrative": true,
+      "story": "A student pays after the 10-minute hold has expired. If the window still has room, Cadenro takes the place back once. If it has filled, Cadenro records a paid-unallocated case for support. The place is never sold twice and the payment is never lost."
+    },
+    {
+      "id": "pickup-rush",
+      "title": "The pickup rush",
+      "illustrative": true,
+      "story": "During the rush a code is scanned twice, once by mistake. The first scan completes the handover; the second is refused as already collected. A code from another kitchen is refused as invalid."
+    }
+  ],
+  "solution": {
+    "summary": "Cadenro is one system for the whole path from a student's reservation to the moment the food changes hands. The student reserves portions and a pickup time, pays through Novac, and collects with a single-use code. The kitchen sees verified demand, gets a cooking plan from it, moves orders through preparing and ready, and confirms each handover. Support sees every payment that does not match its order.",
+    "centralInnovation": {
+      "statement": "Cadenro connects student food reservations, verified financial commitments and kitchen production decisions within one campus commerce system.",
+      "explanation": [
+        "In most food ordering, the payment is the end of the student's journey. In Cadenro it is the start of the kitchen's. Only an order whose payment Cadenro has verified with Novac counts as demand, and only that demand is planned and cooked.",
+        "The same verified commitment drives capacity (a pickup place and a portion are firmly allocated), production (the planner batches and schedules it), and fulfilment (the kitchen can only prepare a paid, allocated order, and the student collects it once)."
+      ],
+      "chain": [
+        {
+          "step": "Reservation",
+          "detail": "One transaction holds the portions and the pickup place for 10 minutes. Nothing is charged and nothing is oversold."
+        },
+        {
+          "step": "Verified commitment",
+          "detail": "Cadenro asks Novac itself; reference, amount, currency, environment, a per-attempt nonce and a payment channel must all check out. The hold becomes an allocation exactly once."
+        },
+        {
+          "step": "Confirmed demand",
+          "detail": "The allocated order enters the kitchen's paid demand. Unpaid holds are shown separately and never cooked against."
+        },
+        {
+          "step": "Production decision",
+          "detail": "The deterministic planner turns paid portions into batches per dish and station, with start times and the exact shortfall when something cannot be ready."
+        },
+        {
+          "step": "Fulfilment",
+          "detail": "The kitchen marks preparing and ready; the student gets a signed pickup code; staff redeem it once, at that kitchen only."
+        }
+      ]
+    },
+    "whyVerificationIsFundamental": [
+      "Because the kitchen plans from payments, a payment error is a production error. If a browser redirect, a closed tab or an unpaid checkout could mark an order paid, phantom orders would enter the cooking plan and real food would be cooked for nobody.",
+      "This is not hypothetical. During our own QA, Novac's test environment answered successful for a checkout where no card had been entered. Cadenro now treats a successful answer that names no payment channel as still pending, and its background poll waits five minutes before first checking a new checkout so it cannot settle one the student is still paying.",
+      "So only Cadenro's own server-side check with Novac counts. Novac's webhooks are unsigned, so a webhook only triggers that check. Wrong amounts, a second payment, a payment to an unconfirmed account and a reversal each open a support case instead of being credited silently."
+    ],
+    "howVerifiedPaymentsDriveTheKitchen": [
+      {
+        "aspect": "Confirmed demand",
+        "detail": "The plan reads only orders whose payment state is VERIFIED and whose allocation state is ALLOCATED, for the service day, that are not yet ready.",
+        "files": [
+          "src/modules/planning/index.ts"
+        ]
+      },
+      {
+        "aspect": "Production quantities",
+        "detail": "Paid portions of each dish are packed into batches up to the dish's batch capacity, earliest pickup first.",
+        "files": [
+          "src/modules/planning/planner.ts"
+        ]
+      },
+      {
+        "aspect": "Preparation schedule",
+        "detail": "Each batch must finish by the earliest pickup it serves minus the kitchen's packing buffer. Batches are placed earliest-deadline-first on compatible stations, then slid as late as their deadlines allow so food is fresh.",
+        "files": [
+          "src/modules/planning/planner.ts"
+        ]
+      },
+      {
+        "aspect": "Capacity",
+        "detail": "Pickup windows and daily portion budgets are counters with database checks. A hold takes them in one transaction, verification converts the hold once, and expiry or cancellation releases it once.",
+        "files": [
+          "src/modules/reservations/index.ts",
+          "src/modules/orders/common.ts",
+          "db/migrations/0001_core.sql"
+        ]
+      },
+      {
+        "aspect": "Fulfilment",
+        "detail": "A database check refuses preparing or ready on an order that is not paid and allocated. Ready issues a signed pickup code; redemption is one conditional update in one transaction.",
+        "files": [
+          "db/migrations/0001_core.sql",
+          "src/modules/fulfilment/index.ts",
+          "src/modules/fulfilment/tokens.ts"
+        ]
+      }
+    ],
+    "mealsAndCateringTogether": {
+      "explanation": [
+        "An event booking is an order of kind EVENT. Before a kitchen sends a quotation, and again under a lock when the customer accepts it, Cadenro runs the same planner twice: once on the kitchen's existing commitments and once with the event added. The event fits only if none of its portions is at risk and no other order becomes later.",
+        "Accepting holds the kitchen's time for 30 minutes and opens the ordinary checkout. The booking counts only after Cadenro has verified the payment with Novac. From then on its portions sit in the same plan as single meals: the planner packs them into batches by dish and schedules them on the same stations.",
+        "Event bookings do not use the pickup-window counters or the daily portion budgets that limit single meals; the planner's capacity check is what protects the kitchen's time. A payment that arrives after the hold lapsed is allocated only if the event still fits, otherwise it opens a support case."
+      ],
+      "illustrativeScenario": "Hypothetical example. On Friday a kitchen has 36 paid portions of jollof rice due across its lunch windows. An association asks for 30 portions at 13:00. The kitchen's quotation check runs the planner with and without the event: with two jollof stations and 12-portion batches, the extra batches fit before 13:00 without making any lunch order late, so the quotation can be sent. When the organiser pays and Cadenro verifies it, the plan shows the 66 portions in batches across both stations. Had the stations been busy, the kitchen would have been told the event does not fit, with the reason, before promising anything."
+    },
+    "valueProposition": {
+      "students": [
+        "A plate and a pickup time that are actually held for you",
+        "Paid only when the payment is confirmed, never on a guess",
+        "A ready notification and a one-time pickup code"
+      ],
+      "kitchens": [
+        "Paid demand, separated from unpaid holds",
+        "A cooking plan with start times and an honest shortfall",
+        "Catering quotations checked against the kitchen's real capacity",
+        "A ledger that reconciles every verified payment with the provider's reference"
+      ]
+    },
+    "differentiation": [
+      {
+        "point": "Paid demand drives production",
+        "detail": "The cooking plan is built only from verified, allocated orders. Unpaid holds are visible but never planned."
+      },
+      {
+        "point": "Verification is server-side and strict",
+        "detail": "Amount, currency, test or live environment, a per-attempt nonce and a payment channel must all check out before an order counts as paid."
+      },
+      {
+        "point": "The plan admits what it cannot do",
+        "detail": "When paid orders cannot all be ready in time, the plan says which portions, by how many minutes, and why, instead of quietly moving a promised pickup time."
+      },
+      {
+        "point": "Meals and catering share one plan",
+        "detail": "Event bookings are checked against, and then planned alongside, the kitchen's single-meal orders."
+      },
+      {
+        "point": "Collection is recorded",
+        "detail": "A signed, expiring, single-use code closes each order, so booking is never mistaken for collection."
+      }
+    ],
+    "innovation": [
+      {
+        "title": "Payment verification as the source of demand",
+        "detail": "The verified Novac payment is the gate between a reservation and the kitchen's plan, enforced by database constraints, not by convention.",
+        "files": [
+          "src/modules/payments/verify.ts",
+          "src/modules/planning/index.ts",
+          "db/migrations/0001_core.sql"
+        ]
+      },
+      {
+        "title": "A deterministic, explainable production planner",
+        "detail": "An earliest-deadline-first scheduler that packs paid portions into batches, preserves started work, slides batches late for freshness and reports exact shortfalls. Same inputs, same plan, same hash.",
+        "files": [
+          "src/modules/planning/planner.ts"
+        ]
+      },
+      {
+        "title": "Capacity checks for catering through the planner",
+        "detail": "A quotation is checked by planning the kitchen's day with and without the event, so a kitchen never promises an event it cannot cook in time.",
+        "files": [
+          "src/modules/events/capacity.ts"
+        ]
+      },
+      {
+        "title": "Defending against the payment sandbox itself",
+        "detail": "Cadenro found that Novac's test environment marks a checked, unpaid checkout successful, and requires a payment channel and its own nonce before crediting anything.",
+        "files": [
+          "src/modules/payments/novac-provider.ts"
+        ]
+      },
+      {
+        "title": "Claims that are checked, not just written",
+        "detail": "npm run judge holds each technical claim to the tests that prove it; a renamed or deleted test fails its claim. PROJECT_MANIFEST.json, the source of these documents, is checked against the repository by a test.",
+        "files": [
+          "scripts/judge.ts",
+          "tests/unit/project-docs.test.ts"
+        ]
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "student-ordering",
+      "title": "Student ordering and reservation",
+      "status": "implemented",
+      "summary": "Browse published kitchens, build a one-kitchen cart, choose a pickup window with room, and reserve portions and the place in one atomic hold.",
+      "details": [
+        "Prices and totals are quoted by the server; prices sent by the browser are ignored.",
+        "A hold lasts 10 minutes (HOLD_TTL_SECONDS, default 600) on the database clock, with up to 20 portions per meal order.",
+        "A cart saved against an older menu version is re-quoted; a changed price is never applied without the student accepting it.",
+        "Smart Slots label windows that are filling (at most a quarter of places left, minimum two) and suggest the earliest window that is not."
+      ],
+      "files": [
+        "src/modules/reservations/index.ts",
+        "src/modules/catalog",
+        "src/lib/smart-slots.ts",
+        "src/app/app/cart",
+        "src/app/app/checkout"
+      ]
+    },
+    {
+      "id": "kitchen-operations",
+      "title": "Kitchen management and operations",
+      "status": "implemented",
+      "summary": "An overview of paid demand and unpaid holds, an orders board, a kitchen board with versioned preparing and ready transitions, the cooking plan, a pickup desk, menus, service days and pickup windows, staff roles and a transactions ledger with CSV export.",
+      "details": [
+        "Paid figures and unpaid holds are always shown apart; unpaid holds are labelled as not paid.",
+        "Average preparation time is the mean of recorded preparing-to-ready times, labelled with the number of orders it covers.",
+        "Kitchen roles are OWNER, MANAGER, KITCHEN and PICKUP; managers quote events and approve plans, kitchen staff cook, pickup staff hand over.",
+        "The ledger CSV is safe against formula injection and capped at 500 rows per export."
+      ],
+      "files": [
+        "src/app/vendor",
+        "src/modules/analytics/index.ts",
+        "src/modules/orders/board.ts",
+        "src/modules/fulfilment/index.ts"
+      ]
+    },
+    {
+      "id": "events-catering",
+      "title": "Events, catering, messaging and quotations",
+      "status": "implemented",
+      "summary": "A customer sends a kitchen an enquiry (title, date up to 90 days ahead, 10 to 1,000 guests, optional budget and dishes). Both sides talk in a thread on the enquiry. The kitchen sends a versioned quotation from its own dishes and pickup windows; a revision supersedes the previous one and only the latest can be accepted. Accepting holds the kitchen's time for 30 minutes and opens the ordinary Novac checkout.",
+      "details": [
+        "A quotation is refused if the planner says the kitchen cannot cook it in time, and the kitchen is told why.",
+        "Two organisers accepting events that only fit one at a time: exactly one gets the kitchen's time.",
+        "Messages are stored per enquiry, readable only by the customer and the kitchen's owners and managers, limited to 20 per minute per person; the page refreshes every 5 seconds while open.",
+        "Full payment only, one kitchen and one collection window per event; no deposits, delivery or attachments."
+      ],
+      "files": [
+        "src/modules/events/index.ts",
+        "src/modules/events/capacity.ts",
+        "src/modules/events/messages.ts",
+        "db/migrations/0006_events.sql",
+        "src/app/app/events",
+        "src/app/vendor/events"
+      ]
+    },
+    {
+      "id": "planning",
+      "title": "Demand intelligence and production planning",
+      "status": "implemented",
+      "summary": "A deterministic production planner turns verified demand into batches with start times per station, and reports the exact shortfall when paid orders cannot all be ready in time. There is no machine learning and no forecasting in the build.",
+      "details": [
+        "The algorithm, what it guarantees and a worked example are in docs/INNOVATION.md; where it sits in the system is drawn in ARCHITECTURE.md.",
+        "Approving a plan records its input hash, so the approval no longer matches once the inputs change. This staleness check is exercised in the interface but has no automated test yet (T26 is partial)."
+      ],
+      "files": [
+        "src/modules/planning/planner.ts",
+        "src/modules/planning/index.ts",
+        "src/app/vendor/planner"
+      ]
+    },
+    {
+      "id": "payments",
+      "title": "Novac payment integration",
+      "status": "implemented in Novac test mode",
+      "summary": "Hosted checkout through Novac's documented initiate call, and server-side verification through Novac's documented verify call. Live mode is locked.",
+      "details": [
+        "The calls, the verification rules and what happens when a payment goes wrong are in docs/TECHNICAL_EVIDENCE.md; the redacted sandbox evidence is in docs/NOVAC_INTEGRATION.md."
+      ],
+      "files": [
+        "src/modules/payments/novac-provider.ts",
+        "src/modules/payments/checkout.ts",
+        "src/modules/payments/verify.ts",
+        "src/modules/payments/webhook.ts",
+        "docs/NOVAC_INTEGRATION.md"
+      ]
+    },
+    {
+      "id": "pickup",
+      "title": "Order lifecycle and pickup verification",
+      "status": "implemented",
+      "summary": "Orders keep four independent states: payment, allocation, fulfilment and refund. Ready issues a signed pickup code (a QR payload and a 10-character typed code); staff validate, preview and confirm the handover once.",
+      "details": [
+        "QR payload: token id, expiry, key version and an HMAC-SHA256 signature with PICKUP_SIGNING_SECRET. It carries no personal data.",
+        "The typed code is stored only as a keyed hash; codes expire 30 minutes from issue or at the end of the pickup window plus its grace period, whichever is later.",
+        "Redemption locks the order and the token and succeeds only if the code is unredeemed and unrevoked; the database allows one successful collection per order.",
+        "Scanning is rate limited per staff member and per kitchen; a no-show stays paid and cannot be collected."
+      ],
+      "files": [
+        "src/modules/fulfilment/tokens.ts",
+        "src/modules/fulfilment/index.ts",
+        "src/app/vendor/pickup"
+      ]
+    },
+    {
+      "id": "notifications",
+      "title": "Notifications",
+      "status": "implemented, in-app only",
+      "summary": "Durable in-app notifications with unread counts. Kitchen notifications go through a transactional outbox with retries and deduplication.",
+      "details": [
+        "No email, SMS, push or websockets; pages poll every few seconds where it matters (payment confirmation, event threads, kitchen boards)."
+      ],
+      "files": [
+        "src/modules/notifications/index.ts",
+        "src/modules/jobs/index.ts"
+      ]
+    },
+    {
+      "id": "reviews",
+      "title": "Reviews",
+      "status": "implemented",
+      "summary": "Only a student who collected an order can rate it, once; the public list shows first names only.",
+      "details": [
+        "Reviews on the live site come from seeded orders on the two invented kitchens. There is no moderation or reporting yet."
+      ],
+      "files": [
+        "db/migrations/0005_order_reviews.sql",
+        "src/modules/reviews/index.ts"
+      ]
+    },
+    {
+      "id": "support-admin",
+      "title": "Support and administration",
+      "status": "implemented",
+      "summary": "A case queue for payment and fulfilment exceptions, an append-only audit log, recorded refunds with evidence, vendor approval and a system health page.",
+      "details": [
+        "Refunds are recorded by support after they are made with the provider; Cadenro does not call a refund API."
+      ],
+      "files": [
+        "src/app/admin",
+        "src/modules/support/index.ts"
+      ]
+    }
+  ],
+  "planner": {
+    "kind": "Deterministic greedy scheduler",
+    "algorithmVersion": "edf-pack-then-slide/2",
+    "notMachineLearning": "The planner is a pure function with no clock, no randomness and no learned parameters. It is a greedy heuristic, not a proven optimum, and it does not forecast. There is no machine learning, statistical forecasting or AI model call anywhere in Cadenro.",
+    "inputs": [
+      "Paid demand: order lines for the service day whose payment is VERIFIED and allocation is ALLOCATED and that are not yet ready, each due at the start of its pickup window",
+      "Menu rules per dish: preparation minutes, batch capacity and the station it needs",
+      "Station time: availability windows minus blocked periods (or, if a station has none, from three hours before the first pickup window to the end of the last)",
+      "Work already started: orders marked preparing, with their start times",
+      "The kitchen's packing buffer in minutes"
+    ],
+    "steps": [
+      "Started work is kept exactly as it is: its time is removed from the station lanes and its portions from the demand.",
+      "Demand lines are sorted by due time, creation time and id; each dish's lines are packed into batches up to the batch capacity, earliest due first. A batch's deadline is the earliest pickup it serves minus the packing buffer.",
+      "Batches are placed earliest-deadline-first at the earliest free start on a compatible station, never before now. A batch that cannot finish by its deadline becomes a risk with its shortfall in minutes, its earliest possible finish and the reason.",
+      "Late work takes the earliest remaining slot so the plan stays consistent, without displacing on-time work.",
+      "On-time batches are slid as late as their deadlines and neighbours allow, so food is cooked close to pickup.",
+      "The result is validated (no over-capacity, no start in the past, no missed deadline for planned batches, no overlap) and fingerprinted with an FNV-1a 64-bit hash of the canonical input."
+    ],
+    "outputs": [
+      "Batches with dish, portions, station, start and end, and status PLANNED or STARTED",
+      "Risks with the portions at risk, shortfall minutes, earliest possible finish and one of four reasons: no compatible station, no free slot from now on, deadline already passed, not enough station time",
+      "A summary: paid portions, already in progress, planned, at risk, and whether the plan is feasible",
+      "Busy and available minutes per station, and the input hash"
+    ],
+    "guarantees": [
+      "The same snapshot always produces the same plan and the same hash",
+      "A promised pickup time is never moved to make the plan look feasible",
+      "Started work is never re-planned",
+      "Unpaid holds never enter the kitchen's plan; they are used only in the catering capacity check"
+    ],
+    "otherFigures": [
+      "Unpaid holds: a count of portions in live, unpaid holds, labelled as not paid. It is a count, not a statistical estimate.",
+      "Average preparation time: the arithmetic mean of recorded preparing-to-ready times, labelled with the number of orders.",
+      "Smart Slots: threshold labels on pickup windows from their counters."
+    ],
+    "notImplemented": [
+      "Forecasting of walk-in demand (a production_logs table exists for measured counts, but nothing reads or writes it yet)",
+      "Ready stock as a live input (the planner supports it; production always passes none)",
+      "Cross-dish batching and planner-aware pickup-time recommendations",
+      "Any AI model call; the ENABLE_AI, ENABLE_FORECAST and GEMINI_API_KEY settings exist and are off"
+    ],
+    "illustrativeExample": "From the test fixture: 24 paid portions of one dish due at 12:15, a 15-minute preparation time, 12-portion batches and a 5-minute packing buffer give two non-overlapping 12-portion batches finishing by 12:10. Planned again at 11:50, only one batch fits, and exactly 12 portions are flagged at risk with the shortfall.",
+    "files": [
+      "src/modules/planning/planner.ts",
+      "src/modules/planning/index.ts",
+      "src/modules/events/capacity.ts",
+      "src/components/marketing/planner-playground.tsx"
+    ]
+  },
+  "payments": {
+    "provider": "Novac",
+    "mode": "novac_sandbox: Novac's test environment with documented test cards. No real money moves.",
+    "documentation": "Novac developer documentation at developer.novacpayment.com, read 10 to 11 December 2026",
+    "operationsUsed": [
+      {
+        "name": "Initiate hosted checkout",
+        "method": "POST",
+        "path": "/api/v1/initiate",
+        "key": "public",
+        "usedFor": "Creates a hosted checkout under Cadenro's unique merchant reference and returns the payment page address."
+      },
+      {
+        "name": "Verify a checkout",
+        "method": "GET",
+        "path": "/api/v1/checkout/{transactionReference}/verify",
+        "key": "secret",
+        "usedFor": "Cadenro's only source of truth for whether an order is paid."
+      }
+    ],
+    "lifecycle": [
+      "Hold: portions and pickup place reserved for 10 minutes; no money yet.",
+      "Initiate: a payment attempt with a unique reference, then the Novac call, made outside any database transaction with an 8-second timeout. A timeout is recorded as uncertain and the same reference is verified before any new checkout is created.",
+      "Pay: on Novac's hosted page. Cadenro never sees card data and only redirects to novacpayment.com addresses.",
+      "Verify: the return page, the webhook and the background poller all lead to the same server-side verify call.",
+      "Settle in one transaction: classify the payment, write one ledger entry, convert the hold once or open a case, write the audit trail and the outbox events."
+    ],
+    "verificationRules": [
+      "Status successful and a payment channel named (a successful answer with no channel is treated as pending)",
+      "Amount equal to the order total, converted exactly between kobo and naira",
+      "Currency NGN",
+      "Environment (test or live) matching the deployment's mode",
+      "The per-attempt HMAC nonce sent at initiation returned in the checkout metadata"
+    ],
+    "reconciliation": [
+      "Every received payment is a ledger entry classified PRIMARY, EXCESS or UNMATCHED; refunds are separate entries. The ledger and the audit log are append-only in the database.",
+      "The ledger row carries the Novac reference and the payment mode, and the kitchen can export it as CSV.",
+      "Pending attempts are re-verified with exponential backoff starting five minutes after creation; attempts stuck for 48 hours open a case."
+    ],
+    "failureHandling": [
+      {
+        "situation": "Novac still says pending when the student returns",
+        "behaviour": "The order stays unpaid and the poller keeps asking."
+      },
+      {
+        "situation": "A successful webhook arrives",
+        "behaviour": "It only triggers Cadenro's own verify; Novac webhooks are unsigned."
+      },
+      {
+        "situation": "The amount paid differs from the amount owed",
+        "behaviour": "Recorded as unmatched money with a case; the order stays unpaid."
+      },
+      {
+        "situation": "A success without Cadenro's nonce, or from the wrong environment",
+        "behaviour": "Quarantined with a case; never credited to a kitchen."
+      },
+      {
+        "situation": "Two successful payments for one order",
+        "behaviour": "Both recorded, one allocation, one excess-payment case."
+      },
+      {
+        "situation": "Paid after the hold expired",
+        "behaviour": "The place is taken back once if there is room; otherwise a paid-unallocated case. Never sold twice."
+      },
+      {
+        "situation": "Novac's create response is lost",
+        "behaviour": "The attempt is uncertain; the retry verifies the same reference first. No second charge."
+      },
+      {
+        "situation": "Checkout pressed in two tabs at once",
+        "behaviour": "The second request waits for the first create and gets the same address; one attempt."
+      },
+      {
+        "situation": "Novac is down",
+        "behaviour": "New checkout pauses with a reason; existing orders and attempts are untouched."
+      },
+      {
+        "situation": "A payment is reversed after verification",
+        "behaviour": "A case is opened and nothing changes silently."
+      }
+    ],
+    "liveModeGates": [
+      "PAYMENT_MODE=novac_live is refused at boot unless DATA_MODE=pilot, live keys are set and ENABLE_LIVE_CHECKOUT=true",
+      "A test key in live mode, a live key in test mode, or swapped or identical keys stop the app at boot",
+      "Merchant authorisation from Novac is still needed and has not been obtained"
+    ],
+    "splitPayments": "Evaluated, not enabled. Novac's split payment could pay each kitchen's share to its own bank account at the moment of payment, but it needs onboarded kitchens with real accounts, the merchant owner's authorisation and a tested path for refunds and reversals. The single merchant account with a per-kitchen ledger keeps that option open.",
+    "evidenceDocument": "docs/NOVAC_INTEGRATION.md"
+  },
+  "engineering": {
+    "concurrency": [
+      "A hold takes its locks in one fixed order: an advisory lock on the idempotency key, then the service day, the pickup slot and the portion budgets ordered by id. Counter updates are guarded, and database checks refuse any counter above its total or below zero.",
+      "Unique indexes make duplicates impossible rather than unlikely: one PRIMARY payment per order, one merchant reference per provider and mode, one held reservation per order, one active pickup code per order, one successful collection per order, deduplicated webhook events, ledger entries and notifications.",
+      "Idempotency keys make retried holds, checkouts, event acceptances and redemptions return the first result.",
+      "Transactions retry serialization failures and deadlocks with backoff; provider calls never run inside a database transaction."
+    ],
+    "dataIntegrity": [
+      "Money is stored as integer kobo (BIGINT); order totals and line totals are checked by the database.",
+      "Every state is a text column with a CHECK constraint; payment, allocation, fulfilment and refund are four separate columns, so being paid and being cooked are never the same fact.",
+      "A database check refuses fulfilment progress unless payment is VERIFIED and allocation is ALLOCATED.",
+      "The ledger, the audit log and the order status history are append-only, enforced by triggers.",
+      "Times are stored in UTC and shown in West Africa Time."
+    ],
+    "authentication": [
+      "Email and password accounts: scrypt password hashing; sessions are 32 random bytes in an HTTP-only, SameSite=Lax cookie (Secure in production), stored only as a SHA-256 hash, for 14 days.",
+      "Roles: students; kitchen OWNER, MANAGER, KITCHEN and PICKUP memberships; platform SUPPORT and ADMIN. Authorisation is checked in the server modules on every read and write, and the workspace layouts gate pages.",
+      "Mutating API routes check the request's origin; sign-in redirects only to local paths.",
+      "Rate limits per IP and per account are kept in the database for sign-in, sign-up, holds, checkout, verification, code reads, scans, redemptions, events and reviews.",
+      "Continue with Google is implemented and tested with a stubbed token endpoint, but switched off until an OAuth client is configured."
+    ],
+    "errorHandling": [
+      "Unsafe configuration stops the app at boot (for example simulated payments with real data, or a test key in live mode).",
+      "API errors use one envelope with a stable code; unexpected errors return a request id and are logged.",
+      "Provider outages and uncertain responses keep the hold, tell the student plainly and are retried safely.",
+      "The outbox retries failed handlers with exponential backoff and parks an event after 8 attempts; the payment poller backs off and stops after 7 days.",
+      "Route-level error and not-found pages are in place."
+    ],
+    "backgroundJobs": "Hold expiry, payment polling, outbox dispatch and no-show flagging run from a Vercel cron once a day, from live traffic at most every 20 seconds per instance, from the admin page, or from any scheduler calling the authenticated jobs endpoint. Correctness does not depend on them: expiry and redemption are decided inside transactions against the database clock.",
+    "techStack": [
+      {
+        "layer": "Application",
+        "choice": "Next.js 16 App Router, React 19, TypeScript in strict mode",
+        "why": "One deployable for the student, kitchen and admin workspaces, the API and the public site; server components keep secrets and business logic on the server."
+      },
+      {
+        "layer": "Database",
+        "choice": "PostgreSQL through pg, with hand-written SQL migrations",
+        "why": "The money and capacity rules live in constraints, row locks and unique indexes the database enforces, which an ORM would hide."
+      },
+      {
+        "layer": "Validation",
+        "choice": "Zod",
+        "why": "Every request and every provider response is parsed against a schema; unknown provider statuses count as not paid."
+      },
+      {
+        "layer": "Styling",
+        "choice": "Tailwind CSS 4",
+        "why": "One design system across the public site and the three workspaces."
+      },
+      {
+        "layer": "Testing",
+        "choice": "Vitest with embedded-postgres",
+        "why": "Integration tests run against a real, disposable PostgreSQL without Docker, so races are tested on the real database."
+      },
+      {
+        "layer": "Hosting",
+        "choice": "Vercel with Neon PostgreSQL",
+        "why": "A public URL for judges and testers, with migrations and the sample-data refresh run on each deploy."
+      },
+      {
+        "layer": "Payments",
+        "choice": "Novac hosted checkout and verify API",
+        "why": "The challenge's payment API; hosted checkout keeps card data off Cadenro entirely."
+      }
+    ],
+    "decisions": [
+      {
+        "decision": "The kitchen plans only from verified, allocated orders",
+        "reason": "Planning from unpaid holds would cook for people who never pay; holds stay visible as a separate figure.",
+        "source": "docs/DECISIONS.md"
+      },
+      {
+        "decision": "A deterministic planner instead of a forecasting model",
+        "reason": "There is no measured demand data yet, and a kitchen has to trust and understand the plan. Forecasting waits for measured production logs and will be labelled separately from paid demand.",
+        "source": "docs/DECISIONS.md"
+      },
+      {
+        "decision": "Webhooks are hints, never evidence",
+        "reason": "Novac's webhooks are unsigned; the only documented signal is a source address.",
+        "source": "docs/NOVAC_INTEGRATION.md"
+      },
+      {
+        "decision": "A successful verify answer must name a payment channel",
+        "reason": "Novac's test environment marks a checked, unpaid checkout successful with no channel; found in our QA audit and fixed on 12 December 2026.",
+        "source": "docs/NOVAC_INTEGRATION.md"
+      },
+      {
+        "decision": "Refunds are recorded by support, not executed through the API",
+        "reason": "Novac's documentation warns the refund response does not confirm the customer was refunded for hosted-card payments.",
+        "source": "docs/NOVAC_INTEGRATION.md"
+      },
+      {
+        "decision": "One merchant account with a per-kitchen ledger; split payments not enabled",
+        "reason": "Automated payouts need onboarded kitchens, owner authorisation and a tested refund path first.",
+        "source": "docs/NOVAC_INTEGRATION.md"
+      },
+      {
+        "decision": "In-app notifications with polling",
+        "reason": "Works on serverless hosting without a socket server; email, SMS and push come later.",
+        "source": "docs/KNOWN_LIMITATIONS.md"
+      }
+    ]
+  },
+  "experience": {
+    "ux": [
+      "Food-first public site and three workspaces (student, kitchen, admin) with one design system: a warm palette, a display serif for headings and original dish illustrations.",
+      "Every state the student can be in is spelled out: holding, checking payment, paid, preparing, ready, collected, cancelled, with what to do next.",
+      "Unpaid holds and paid figures are never mixed on the kitchen's screens."
+    ],
+    "accessibility": [
+      "A skip link, semantic landmarks, labelled form fields and visible focus styles.",
+      "Motion respects the reduced-motion setting on animated elements.",
+      "Not yet audited: keyboard focus order across every page, reduced-motion behaviour end to end, and screen readers on real devices."
+    ],
+    "mobile": [
+      "Student pages are designed phone-first; the kitchen board and pickup desk work on a phone or tablet at the counter.",
+      "Checked with headless Chrome at 1440, 1024, 768 and 390 pixels wide; not yet on real phones."
+    ],
+    "reliability": [
+      "Correctness is decided in database transactions, so a lost request, a retry or a crashed job cannot double-sell, double-charge or double-collect.",
+      "Measured on 12 December 2026 from Nigeria: about 2.8 seconds for the first request after an idle period (a serverless cold start) and about 1 second for the next ones, of which the server's own work was around 10 ms.",
+      "Production verify calls to Novac took about 1 second each when six were sent at once."
+    ]
+  },
+  "evidence": {
+    "claims": [
+      {
+        "id": "no-oversell",
+        "claim": "Nothing is oversold: two students racing for the last portion or pickup place, exactly one gets it",
+        "proof": "`tests/integration/reservations.test.ts` T03, T04 (concurrent holds on a real PostgreSQL), T05 (a multi-item hold that fails halfway rolls back everything). `tests/integration/schema.test.ts`: the database itself refuses a portion budget or a pickup counter that would go over its total or below zero",
+        "tests": [
+          {
+            "file": "tests/integration/reservations.test.ts",
+            "title": "^T0[345]:"
+          },
+          {
+            "file": "tests/integration/schema.test.ts",
+            "title": "portion budget|counters below zero"
+          }
+        ],
+        "min": 5,
+        "files": [
+          "src/modules/reservations/index.ts",
+          "src/modules/orders/common.ts",
+          "db/migrations/0001_core.sql"
+        ]
+      },
+      {
+        "id": "server-prices",
+        "claim": "The server sets every price; a changed menu is re-quoted, never charged silently",
+        "proof": "T07 ignores prices and totals sent by the client; T22 in `catalog.test.ts` re-quotes a cart holding an old menu version; `tests/unit/cart-reconcile.test.ts` never applies a changed price without the student accepting it",
+        "tests": [
+          {
+            "file": "tests/integration/reservations.test.ts",
+            "title": "^T07:|stale menu version"
+          },
+          {
+            "file": "tests/integration/catalog.test.ts",
+            "title": "editing price bumps the version"
+          },
+          {
+            "file": "tests/unit/cart-reconcile.test.ts",
+            "title": "changed price is never applied silently"
+          }
+        ],
+        "min": 4,
+        "files": [
+          "src/modules/reservations/index.ts",
+          "src/modules/catalog"
+        ]
+      },
+      {
+        "id": "paid-after-verify",
+        "claim": "An order turns paid only after Cadenro asks the payment provider itself",
+        "proof": "T09 and T10/T11 in `payments.test.ts`: one ledger entry and one allocation, even under concurrent verification. `novac.test.ts`: the order stays unpaid while Novac says pending, and a forged \"successful\" webhook cannot pay it. `tests/unit/milestones.test.ts`: the student's screen never shows \"paid\" before the server verified it",
+        "tests": [
+          {
+            "file": "tests/integration/payments.test.ts",
+            "title": "never marks paid without provider success|^T10/T11:"
+          },
+          {
+            "file": "tests/integration/novac.test.ts",
+            "title": "stays unpaid while Novac says pending|forged 'successful' webhook|documented address triggers verification"
+          },
+          {
+            "file": "tests/unit/milestones.test.ts",
+            "title": "never shows payment confirmed before the server verified it"
+          }
+        ],
+        "min": 6,
+        "files": [
+          "src/modules/payments/verify.ts",
+          "src/modules/payments/novac-provider.ts",
+          "src/modules/payments/webhook.ts"
+        ]
+      },
+      {
+        "id": "wrong-money",
+        "claim": "Wrong money is never posted silently: wrong amount, wrong merchant, foreign or reversed payments open a case",
+        "proof": "T12 (wrong amount), T12b (another merchant's account) and T17 (two payments for one order) each open a case with no silent credit. `novac.test.ts`: a success without Cadenro's nonce, a live-mode success seen by a test deployment, a reversal after verification and an unknown reference are each quarantined or ignored",
+        "tests": [
+          {
+            "file": "tests/integration/payments.test.ts",
+            "title": "^T12:|^T12b:|^T17:"
+          },
+          {
+            "file": "tests/integration/novac.test.ts",
+            "title": "lacks our nonce|live-domain success|amount mismatch|reversal reported after verification|never issued"
+          }
+        ],
+        "min": 8,
+        "files": [
+          "src/modules/payments/verify.ts",
+          "src/modules/payments/webhook.ts"
+        ]
+      },
+      {
+        "id": "no-second-charge",
+        "claim": "A lost provider response or a checkout pressed in several tabs at once never leads to a second charge",
+        "proof": "T13 in `payments.test.ts`; in `novac.test.ts` the retry asks Novac about the same reference before ever creating a new one. T13b: three simultaneous checkouts for one order (same key and different keys) wait for the first create and all get the same checkout address, with one payment attempt",
+        "tests": [
+          {
+            "file": "tests/integration/payments.test.ts",
+            "title": "^T13:|^T13b:"
+          },
+          {
+            "file": "tests/integration/novac.test.ts",
+            "title": "lost create response"
+          }
+        ],
+        "min": 3,
+        "files": [
+          "src/modules/payments/checkout.ts"
+        ]
+      },
+      {
+        "id": "never-dropped",
+        "claim": "A paid order is never dropped: late payments, expiry races, stale failures and outages keep it paid",
+        "proof": "T14a (paid after the hold expired, room left: the place is taken back once), T14b (window now full: a paid-unallocated case, never sold twice), T15 (expiry racing verification), T16 (a stale failure after success changes nothing), T33 (provider outage: new checkout pauses, existing orders untouched)",
+        "tests": [
+          {
+            "file": "tests/integration/payments.test.ts",
+            "title": "^T14a:|^T14b:|^T15:|^T16:|^T33:"
+          }
+        ],
+        "min": 5,
+        "files": [
+          "src/modules/payments/verify.ts",
+          "src/modules/reservations/index.ts"
+        ]
+      },
+      {
+        "id": "cook-paid-only",
+        "claim": "The kitchen can only cook paid orders, and only in order: preparing, then ready",
+        "proof": "T18 in `fulfilment.test.ts`; `schema.test.ts`: PostgreSQL refuses an order marked preparing without a verified payment and an allocation",
+        "tests": [
+          {
+            "file": "tests/integration/fulfilment.test.ts",
+            "title": "^T18:"
+          },
+          {
+            "file": "tests/integration/schema.test.ts",
+            "title": "preparing without verified payment"
+          }
+        ],
+        "min": 2,
+        "files": [
+          "src/modules/fulfilment/index.ts",
+          "db/migrations/0001_core.sql"
+        ]
+      },
+      {
+        "id": "pickup-once",
+        "claim": "A pickup code works once, only at the right kitchen, and cannot be guessed or replayed",
+        "proof": "T19 (wrong kitchen refused), T20 (two simultaneous scans: one handover; a replay returns the same result), T21 (rotated, tampered and expired codes refused; guessing is rate limited), T38 (a no-show stays paid and cannot be collected)",
+        "tests": [
+          {
+            "file": "tests/integration/fulfilment.test.ts",
+            "title": "^T19:|^T20:|^T21:|^T38:"
+          }
+        ],
+        "min": 4,
+        "files": [
+          "src/modules/fulfilment/tokens.ts",
+          "src/modules/fulfilment/index.ts"
+        ]
+      },
+      {
+        "id": "tenant-isolation",
+        "claim": "One kitchen's staff cannot read or change another kitchen's menu, windows or orders",
+        "proof": "`catalog.test.ts` cross-tenant tests; T19",
+        "tests": [
+          {
+            "file": "tests/integration/catalog.test.ts",
+            "title": "another vendor|vendor A cannot touch vendor B|non-managers are refused"
+          },
+          {
+            "file": "tests/integration/fulfilment.test.ts",
+            "title": "^T19:"
+          }
+        ],
+        "min": 4,
+        "files": [
+          "src/lib/auth.ts",
+          "src/modules/catalog"
+        ]
+      },
+      {
+        "id": "deterministic-plan",
+        "claim": "The cooking plan is deterministic and states the exact shortfall instead of hiding it",
+        "proof": "`tests/unit/planner.test.ts`: T24 (24 portions due 12:15 → two 12-portion batches finishing by 12:10), T25 (at 11:50 only one batch fits: exactly 12 portions flagged short), the same snapshot always gives the same plan and hash, started work is never re-planned",
+        "tests": [
+          {
+            "file": "tests/unit/planner.test.ts",
+            "title": "."
+          }
+        ],
+        "min": 12,
+        "files": [
+          "src/modules/planning/planner.ts"
+        ]
+      },
+      {
+        "id": "events-verified",
+        "claim": "An event booking counts only after its payment is verified, and only the latest quotation can be accepted",
+        "proof": "`tests/integration/events.test.ts` (10): a revised quotation replaces the old one; accepting holds the kitchen's time through the planner (an event that cannot be cooked in time is refused, with the reason); two organisers racing for the same kitchen time, exactly one gets it; the booking confirms only through the ordinary verified checkout, then goes through the planner, kitchen board and single-use pickup code; a late payment is allocated only if the event still fits, otherwise it opens a case; nobody else can read or act on an enquiry",
+        "tests": [
+          {
+            "file": "tests/integration/events.test.ts",
+            "title": "."
+          }
+        ],
+        "min": 10,
+        "files": [
+          "src/modules/events/index.ts",
+          "src/modules/events/capacity.ts",
+          "db/migrations/0006_events.sql"
+        ]
+      },
+      {
+        "id": "sample-refresh",
+        "claim": "Sample data refreshes for the coming days without deleting or changing any order",
+        "proof": "`tests/integration/demo-refresh.test.ts` (3): days later it adds the missing pickup days and the 24-portion planner fixture, every existing order is unchanged, a second run does nothing, and concurrent runs add the fixture once",
+        "tests": [
+          {
+            "file": "tests/integration/demo-refresh.test.ts",
+            "title": "."
+          }
+        ],
+        "min": 3,
+        "files": [
+          "scripts/demo-refresh.ts"
+        ]
+      },
+      {
+        "id": "reviews-once",
+        "claim": "Only a student who collected an order can review it, once",
+        "proof": "`tests/integration/reviews.test.ts`: not before collection, not someone else's order, not twice; the public list shows first names only",
+        "tests": [
+          {
+            "file": "tests/integration/reviews.test.ts",
+            "title": "."
+          }
+        ],
+        "min": 2,
+        "files": [
+          "db/migrations/0005_order_reviews.sql"
+        ]
+      },
+      {
+        "id": "fail-closed-config",
+        "claim": "A wrong configuration refuses to start: no simulated payments with real data, no live money without opt-in",
+        "proof": "T37 in `tests/unit/config.test.ts`: no simulated payments with real data; no live money without pilot data, live keys and an explicit opt-in; no test key in live mode or the reverse",
+        "tests": [
+          {
+            "file": "tests/unit/config.test.ts",
+            "title": "."
+          }
+        ],
+        "min": 11,
+        "files": [
+          "src/lib/config.ts"
+        ]
+      },
+      {
+        "id": "notifications-once",
+        "claim": "Kitchen notifications are delivered once, even when a handler crashes and retries",
+        "proof": "T30 in `fulfilment.test.ts`: the outbox retries without duplicating; `vendor-notifications.test.ts`: the kitchen's notification bell",
+        "tests": [
+          {
+            "file": "tests/integration/fulfilment.test.ts",
+            "title": "^T30:"
+          },
+          {
+            "file": "tests/integration/vendor-notifications.test.ts",
+            "title": "."
+          }
+        ],
+        "min": 2,
+        "files": [
+          "src/modules/jobs/index.ts",
+          "src/modules/notifications/index.ts"
+        ]
+      },
+      {
+        "id": "append-only-audit",
+        "claim": "The audit log is append-only",
+        "proof": "`schema.test.ts`: PostgreSQL refuses any update or delete",
+        "tests": [
+          {
+            "file": "tests/integration/schema.test.ts",
+            "title": "audit logs append-only"
+          }
+        ],
+        "min": 1,
+        "files": [
+          "db/migrations/0001_core.sql"
+        ]
+      },
+      {
+        "id": "docs-match-code",
+        "claim": "The project documentation matches the code: every file and test it cites exists, and the generated documents are up to date",
+        "proof": "`tests/unit/project-docs.test.ts` checks `PROJECT_MANIFEST.json` against its schema, checks that every file it cites exists and that every claim's tests are there in at least the expected number, that the generated documents match the manifest and that links between the Markdown documents resolve",
+        "tests": [
+          {
+            "file": "tests/unit/project-docs.test.ts",
+            "title": "."
+          }
+        ],
+        "min": 6,
+        "files": [
+          "PROJECT_MANIFEST.json",
+          "src/lib/project/manifest.ts",
+          "src/lib/project/render.ts",
+          "scripts/docs-generate.ts"
+        ]
+      }
+    ],
+    "liveEvidence": {
+      "claim": "Novac test payments work end to end on the live app",
+      "proof": "After each deploy, `npm run e2e:smoke` is run against https://cadenro.vercel.app: a fresh payment with Novac's documented test card is verified, cooked, collected once and written to the ledger, and a second checkout left unpaid must stay unpaid. (Before 12 December the run entered no card, so its references are not payment evidence.) Each run's reference is in `docs/test-report.md`; the evidence and the integration contract are in `docs/NOVAC_INTEGRATION.md`",
+      "files": [
+        "scripts/e2e-smoke.ts",
+        "docs/test-report.md",
+        "docs/NOVAC_INTEGRATION.md"
+      ]
+    },
+    "howToVerify": {
+      "live": [
+        "Open https://cadenro.vercel.app and press Browse meals. Pick a kitchen and add a dish.",
+        "Open the cart and choose a pickup time; only times with room are offered. Sign in with a test account listed on the sign-in page.",
+        "Go to checkout. You land on Novac's hosted test checkout; pay with Novac's documented success test card.",
+        "Back on Cadenro, the order says the payment is being confirmed until Cadenro has asked Novac, then turns paid.",
+        "In a second browser, sign in as the kitchen owner (owner@demo.cadenro.test). The order is in the paid figures and in the cooking plan. Start preparing, then mark ready.",
+        "The student sees Ready with a pickup code. On the kitchen's Pickup desk, enter the code and confirm the handover. Enter it again: it is refused as already collected."
+      ],
+      "local": [
+        "Node 22 or later. npm install, then npm run judge: typecheck, lint and every test, offline and without credentials (integration tests start their own PostgreSQL).",
+        "To run the app: copy .env.example to .env, npm run db:start, npm run db:migrate and npm run db:seed, then npm run dev. Without Novac keys use PAYMENT_MODE=mock, a clearly labelled simulator that is not evidence of the Novac integration."
+      ],
+      "commands": [
+        {
+          "command": "npm run judge",
+          "what": "Typecheck, lint, every test, then each claim with ✓ only if its tests ran and passed"
+        },
+        {
+          "command": "npm run test:all",
+          "what": "Unit and integration tests (integration on a disposable real PostgreSQL)"
+        },
+        {
+          "command": "npm run e2e:smoke",
+          "what": "The whole student → kitchen → pickup journey over HTTP against APP_URL; in Novac test mode it makes a test payment"
+        },
+        {
+          "command": "npm run novac:check",
+          "what": "One checkout and verification against Novac's test environment"
+        },
+        {
+          "command": "npm run docs:generate",
+          "what": "Rebuild PROJECT.md, the focused documents, the README claims table and llms.txt from PROJECT_MANIFEST.json"
+        },
+        {
+          "command": "npm run docs:check",
+          "what": "Check that those documents are current and that every file and test the manifest names still exists and matches"
+        }
+      ]
+    }
+  },
+  "impact": {
+    "practical": [
+      "For a student: a meal and a pickup time that are held while they pay, a clear signal when it is ready, and a handover that takes a scan instead of a second queue.",
+      "For a kitchen: the day's paid demand before cooking starts, a plan with start times per station, an honest warning when paid plates are at risk, catering quotations it knows it can deliver, and payments it never has to check by hand."
+    ],
+    "economicPotential": [
+      "Kitchens could sell more of what they cook and cook less of what they do not sell, because part of each day's demand is known and paid before cooking starts.",
+      "Kitchens could stop losing time and money to transfers checked by hand.",
+      "Catering bookings are larger orders a small kitchen can accept with confidence, because capacity is checked before it commits."
+    ],
+    "environmentalPotential": [
+      "Less overproduction should mean less food wasted, the main driver of campus food waste in the Qatar study. Recording collection and no-shows avoids the uncollected-meal problem the Italian study found."
+    ],
+    "measured": "Nothing yet. No pilot has run, so there is no measured effect on waste, sales, waiting time or money. Every potential above is a hypothesis to test.",
+    "measurementPlan": [
+      "Completed, independently confirmed orders, excluding test orders",
+      "Ready-on-time rate against the promised pickup time",
+      "Pickup wait from recorded arrival to handover",
+      "Prepared, sold and leftover portions per dish and day, before and during the pilot"
+    ]
+  },
+  "business": {
+    "modelStatus": "Hypothesis, not validated with kitchens.",
+    "model": [
+      "A small per-order platform fee, shown as its own line at checkout. The code supports it (PLATFORM_FEE_KOBO) and it is set to ₦0 today; as built, the fee is added to the student's total. Whether students, kitchens or both should carry it is an open pricing question for the pilot.",
+      "Catering bookings carry larger order values and could carry a separate fee.",
+      "Later, Novac split payments could pay each kitchen its share directly at payment time (evaluated, not enabled)."
+    ],
+    "sustainability": [
+      "The whole product is one Next.js application and one PostgreSQL database, so running costs stay small while volume is small.",
+      "Kitchens need no hardware beyond a phone or tablet; codes can be typed when a camera is not available."
+    ],
+    "goToMarket": [
+      "Pilot with one campus kitchen: 10 to 20 students and about 20 orders, measuring prepared, collected and leftover portions.",
+      "Switch to live payments only after Novac approves the merchant account.",
+      "Then onboard more kitchens on the campus."
+    ],
+    "scalability": [
+      "The data model is already multi-kitchen: every menu, window, order and ledger entry belongs to a kitchen, and staff roles are per kitchen.",
+      "All of Nigeria is on West Africa Time, so the time handling works at any Nigerian university as built.",
+      "Serving several universities would need a campus entity to group kitchens, per-campus onboarding and support, split payments to settle kitchens directly, a scheduler that runs background jobs more often than once a day, and notifications beyond in-app.",
+      "We have not load-tested the system; capacity claims will come from measurement."
+    ]
+  },
+  "future": [
+    {
+      "title": "Pilot with one kitchen",
+      "detail": "Real menus with permission, consenting testers and measured outcomes.",
+      "status": "planned"
+    },
+    {
+      "title": "Live Novac payments",
+      "detail": "After merchant approval, with the live-mode gates already in place.",
+      "status": "planned"
+    },
+    {
+      "title": "Forecasting from measured data",
+      "detail": "Walk-in demand estimates from recorded production logs, always shown apart from paid demand and never cooked against silently.",
+      "status": "planned"
+    },
+    {
+      "title": "Planner-aware pickup suggestions",
+      "detail": "Suggest pickup times the kitchen can actually cook for.",
+      "status": "planned"
+    },
+    {
+      "title": "Split payments to kitchens",
+      "detail": "Settle each kitchen's share directly once refunds and reversals have a tested path.",
+      "status": "evaluated"
+    },
+    {
+      "title": "Notifications beyond the app",
+      "detail": "SMS, WhatsApp or push for ready orders.",
+      "status": "planned"
+    },
+    {
+      "title": "Several campuses",
+      "detail": "A campus entity, per-campus onboarding and support.",
+      "status": "planned"
+    }
+  ],
+  "limitations": [
+    {
+      "area": "Payments",
+      "limitation": "Novac runs in test mode only; no real money has moved.",
+      "mitigation": "Live mode is locked behind pilot data, live keys, an explicit opt-in and merchant approval."
+    },
+    {
+      "area": "Payments",
+      "limitation": "Novac's webhook is not yet delivering to the production URL (it must be set in the Novac dashboard).",
+      "mitigation": "The return page and the background poller verify payments; webhooks are only a speed-up."
+    },
+    {
+      "area": "Payments",
+      "limitation": "Novac's test environment cannot produce a declined payment; its failure test card is charged successfully.",
+      "mitigation": "Failed, abandoned and reversed payments are tested against Novac's documented responses with a stubbed HTTP layer."
+    },
+    {
+      "area": "Evidence",
+      "limitation": "The kitchens, menus, prices and reviews on the live site are sample data, and no pilot has run.",
+      "mitigation": "A line on every public page says so; a pilot measurement plan is written down."
+    },
+    {
+      "area": "Operations",
+      "limitation": "There is no resident background worker; on the current plan the cron runs once a day.",
+      "mitigation": "Live traffic runs jobs at most every 20 seconds per instance, and correctness is decided in transactions, not by jobs."
+    },
+    {
+      "area": "Planner",
+      "limitation": "No forecasting; ready stock is not yet an input; the plan-approval staleness logic has no automated test.",
+      "mitigation": "The plan uses paid demand only and says so; forecasting waits for measured data."
+    },
+    {
+      "area": "Events",
+      "limitation": "Full payment only, one kitchen and one collection per event; the 60-day quotation window is enforced in the interface, not on the server; no live chat push or attachments.",
+      "mitigation": "The planner's capacity check runs again under a lock when a quotation is accepted, which is the binding check."
+    },
+    {
+      "area": "Accounts",
+      "limitation": "No password reset or email verification; Google sign-in is off until an OAuth client is configured.",
+      "mitigation": "Sessions are opaque, hashed and revocable; the Google flow is unit-tested."
+    },
+    {
+      "area": "Notifications",
+      "limitation": "In-app only.",
+      "mitigation": "Pages that need it poll for changes."
+    },
+    {
+      "area": "Accessibility",
+      "limitation": "Checked with headless Chrome at four widths; no full keyboard, screen-reader or real-device audit yet.",
+      "mitigation": "Listed for the pilot."
+    },
+    {
+      "area": "Support",
+      "limitation": "The support address is a placeholder.",
+      "mitigation": "A monitored inbox is required before any pilot."
+    }
+  ],
+  "hackathon": {
+    "event": {
+      "name": "Builders Jam 2026",
+      "host": "GDG on Campus OAU",
+      "url": "https://build.gdgoau.com/",
+      "theme": "Build a software solution that solves a real problem on the OAU campus using the Novac Payment API.",
+      "rules": [
+        "Teams must have exactly 3 builders, and the team lead must be an OAU student. No solo entries.",
+        "Every project must use working Novac payments. Projects without them are disqualified.",
+        "Submit working software, not slides or ideas.",
+        "Original work only."
+      ],
+      "submission": "Your project name, what it does, the problem it solves, your code repository, a live link if you have one, and a demo.",
+      "deadline": "16 December 2026, 11:59 PM West Africa Time (22:59 UTC)",
+      "judging": "16 December 23:00 UTC to 17 December 22:00 UTC: judges test working builds, campus impact and live Novac payments.",
+      "verifiedOn": "2026-12-15",
+      "source": "the event data the challenge page at https://build.gdgoau.com/ loads from its own API"
+    },
+    "criteria": [
+      {
+        "id": "technical",
+        "title": "Technical implementation",
+        "weight": 40,
+        "officialDescription": "Code quality, reliability and real Novac payment integration.",
+        "problem": "A food pre-order system handles money and a scarce physical resource (portions and pickup places) under bursts of simultaneous demand. It has to be right when two requests race, when a provider response is lost and when a payment arrives late.",
+        "approach": "Business rules live in PostgreSQL constraints, row locks and unique indexes, and in small server modules with one transaction per decision. Novac is integrated through its documented initiate and verify calls only, with server-side verification as the single source of truth.",
+        "reasons": [
+          "Constraints enforced by the database cannot be bypassed by a bug in one code path.",
+          "Provider calls outside transactions keep a slow provider from holding locks.",
+          "Strict verification means the kitchen's plan can trust what counts as paid."
+        ],
+        "features": [
+          "Atomic holds and capacity counters",
+          "Server-side Novac verification, ledger and cases",
+          "Single-use signed pickup codes",
+          "Fail-closed configuration",
+          "Transactional outbox"
+        ],
+        "claims": [
+          "no-oversell",
+          "server-prices",
+          "paid-after-verify",
+          "wrong-money",
+          "no-second-charge",
+          "never-dropped",
+          "cook-paid-only",
+          "pickup-once",
+          "tenant-isolation",
+          "fail-closed-config",
+          "notifications-once",
+          "append-only-audit"
+        ],
+        "files": [
+          "db/migrations/0001_core.sql",
+          "src/modules/reservations/index.ts",
+          "src/modules/payments/verify.ts",
+          "src/modules/payments/novac-provider.ts",
+          "src/modules/fulfilment/index.ts",
+          "src/lib/config.ts"
+        ],
+        "howToVerify": [
+          "Run npm run judge: every gate and claim prints ✓ or ✕.",
+          "Pay on the live app with Novac's test card and watch the order wait for Cadenro's own check before it turns paid.",
+          "Read docs/NOVAC_INTEGRATION.md for the requirement-by-requirement audit against Novac's documentation."
+        ],
+        "implications": "A kitchen can cook from Cadenro's paid figures without double-checking them, and a student is never charged twice or for a plate that does not exist.",
+        "limitations": [
+          "Novac test mode only; live payments need merchant approval.",
+          "Declines cannot be produced in Novac's test environment, so they are tested with stubbed responses.",
+          "The webhook is not yet configured in the Novac dashboard."
+        ]
+      },
+      {
+        "id": "innovation",
+        "title": "Creativity and innovation",
+        "weight": 20,
+        "officialDescription": "Original approach and smart use of technology.",
+        "problem": "Ordering apps treat payment as the end of the transaction, so the kitchen still cooks from a guess.",
+        "approach": "Make the verified payment the input to production: confirmed demand feeds a deterministic planner, and catering quotations are checked by planning the kitchen's day with and without the event.",
+        "reasons": [
+          "A paid order is the most reliable demand signal a small kitchen can get.",
+          "A deterministic plan is explainable and testable; with no measured data yet, a forecast would be a guess presented as intelligence."
+        ],
+        "features": [
+          "Verified-payment-driven planning",
+          "Exact shortfall reporting",
+          "Planner-checked catering quotations",
+          "Defence against sandbox false positives"
+        ],
+        "claims": [
+          "deterministic-plan",
+          "events-verified",
+          "paid-after-verify"
+        ],
+        "files": [
+          "src/modules/planning/planner.ts",
+          "src/modules/events/capacity.ts",
+          "src/modules/payments/novac-provider.ts"
+        ],
+        "howToVerify": [
+          "Try the planner preview on the For kitchens page of the live site: it runs the same planner code on an illustrative scenario.",
+          "Read tests/unit/planner.test.ts and tests/integration/events.test.ts."
+        ],
+        "implications": "Kitchens get a plan they can follow and question, and they find out before promising an event whether they can cook it.",
+        "limitations": [
+          "No forecasting or AI is built; the planner is a greedy heuristic, not a proven optimum."
+        ]
+      },
+      {
+        "id": "campus-impact",
+        "title": "Campus impact",
+        "weight": 20,
+        "officialDescription": "How directly it solves a real OAU student problem.",
+        "problem": "Students queue in short breaks and at night, find meals sold out and cannot hold a plate; kitchens guess quantities and lose sales or food when demand swings.",
+        "approach": "Reserve a plate and a pickup time, pay through Novac, collect with a code; give kitchens paid demand and a plan before they cook; handle event catering through the same path.",
+        "reasons": [
+          "The rush is set by lectures and hostel life, so a pickup time is worth more to a student than delivery.",
+          "Small kitchens benefit most from knowing part of the day's demand in advance."
+        ],
+        "features": [
+          "Pickup windows with live room",
+          "Ready notifications and pickup codes",
+          "Kitchen plan from paid demand",
+          "Event and catering bookings"
+        ],
+        "claims": [
+          "no-oversell",
+          "deterministic-plan",
+          "events-verified",
+          "pickup-once"
+        ],
+        "files": [
+          "docs/CAMPUS_IMPACT.md",
+          "docs/RESEARCH.md"
+        ],
+        "howToVerify": [
+          "Follow the student and kitchen journeys on the live site.",
+          "Read docs/CAMPUS_IMPACT.md for the problem, the evidence and its limits, and the pilot measurement plan."
+        ],
+        "implications": "If the pilot confirms it, students spend less of their break queueing and kitchens cook closer to what sells.",
+        "limitations": [
+          "No pilot and no measured outcome yet.",
+          "No structured student or vendor interviews yet.",
+          "The kitchens on the live site are sample data."
+        ]
+      },
+      {
+        "id": "presentation",
+        "title": "Presentation and demo",
+        "weight": 20,
+        "officialDescription": "Clear walkthrough and working live demonstration.",
+        "problem": "Judges have minutes to understand the product and check that it works.",
+        "approach": "A live, deployed app with test accounts on the sign-in page; a three-minute judge guide; a two-browser demo script; this project overview; and one command that proves the technical claims.",
+        "reasons": [
+          "A working demonstration on the real deployment is stronger than slides.",
+          "Every claim in the walkthrough points to a test or a document."
+        ],
+        "features": [
+          "Live deployment in Novac test mode",
+          "JUDGE.md walkthrough",
+          "docs/DEMO_GUIDE.md",
+          "Public project overview at /project with machine-readable /project.json and /llms.txt"
+        ],
+        "claims": [
+          "docs-match-code"
+        ],
+        "files": [
+          "JUDGE.md",
+          "docs/DEMO_GUIDE.md",
+          "README.md"
+        ],
+        "howToVerify": [
+          "Open https://cadenro.vercel.app and follow JUDGE.md.",
+          "Open https://cadenro.vercel.app/project."
+        ],
+        "implications": "Anyone can reproduce the demo on the live site or locally without the team present.",
+        "limitations": [
+          "The demo depends on Novac's test environment being available."
+        ]
+      }
+    ],
+    "eligibility": [
+      {
+        "requirement": "Exactly 3 builders, no solo entries",
+        "status": "needs manual verification",
+        "evidence": "The team confirms its three builders on the Builders Jam portal; team membership is not recorded in this repository."
+      },
+      {
+        "requirement": "The team lead is an OAU student",
+        "status": "needs manual verification",
+        "evidence": "Confirmed by the team at registration; the repository cannot show it."
+      },
+      {
+        "requirement": "Working Novac payments",
+        "status": "needs manual verification",
+        "evidence": "Implemented and demonstrated in Novac test mode on the live site (docs/NOVAC_INTEGRATION.md). The judging step mentions live Novac payments; confirm with the organisers that test-mode payments meet this requirement, since live mode needs Novac's merchant approval."
+      },
+      {
+        "requirement": "Working software, not slides or ideas",
+        "status": "confirmed",
+        "evidence": "Deployed at https://cadenro.vercel.app; npm run judge runs every automated test."
+      },
+      {
+        "requirement": "Original work only",
+        "status": "confirmed",
+        "evidence": "The code is the team's own, written in this repository from 10 December 2026, after the event opened on 7 December (see the git history). Dependencies are open-source packages listed in package.json. The sources of some food photos are not yet confirmed (docs/photo-requests.md)."
+      }
+    ],
+    "submissionChecklist": [
+      {
+        "item": "Project name",
+        "status": "ready",
+        "value": "Cadenro"
+      },
+      {
+        "item": "What it does",
+        "status": "ready",
+        "value": "Campus food you pay for ahead and collect on time, cooked from demand that has actually been paid for."
+      },
+      {
+        "item": "The problem it solves",
+        "status": "ready",
+        "value": "Students queue in short breaks and at night and find meals sold out; kitchens cook from guesses and lose sales or food when demand swings."
+      },
+      {
+        "item": "Code repository",
+        "status": "ready",
+        "value": "https://github.com/Bel-enie/cadenro"
+      },
+      {
+        "item": "Live link",
+        "status": "ready",
+        "value": "https://cadenro.vercel.app"
+      },
+      {
+        "item": "Demo",
+        "status": "needs manual verification",
+        "value": "The live demo follows JUDGE.md and docs/DEMO_GUIDE.md; record a backup video if the submission form asks for one."
+      },
+      {
+        "item": "Submitted on build.gdgoau.com before the deadline",
+        "status": "needs manual verification",
+        "value": "16 December 2026, 11:59 PM WAT"
+      }
+    ]
+  },
+  "references": {
+    "publicResources": [
+      {
+        "url": "https://cadenro.vercel.app",
+        "what": "The live app"
+      },
+      {
+        "url": "https://cadenro.vercel.app/project",
+        "what": "Why we built Cadenro: the project overview"
+      },
+      {
+        "url": "https://cadenro.vercel.app/project.json",
+        "what": "PROJECT_MANIFEST.json, the source of these documents, served as JSON"
+      },
+      {
+        "url": "https://cadenro.vercel.app/llms.txt",
+        "what": "A short Markdown guide to Cadenro for automated readers"
+      },
+      {
+        "url": "https://cadenro.vercel.app/llms-full.txt",
+        "what": "The full project documentation as plain text"
+      },
+      {
+        "url": "https://cadenro.vercel.app/how-it-works",
+        "what": "How ordering, payment and pickup work, for students"
+      },
+      {
+        "url": "https://cadenro.vercel.app/for-vendors",
+        "what": "Kitchen tools, with the planner preview"
+      }
+    ],
+    "documents": [
+      {
+        "path": "README.md",
+        "what": "The entry point: what Cadenro is, the claims and their proof, setup and commands"
+      },
+      {
+        "path": "PROJECT.md",
+        "what": "The full project story, built from PROJECT_MANIFEST.json"
+      },
+      {
+        "path": "ARCHITECTURE.md",
+        "what": "System design with diagrams: modules, data model, payment and planning flows"
+      },
+      {
+        "path": "JUDGE.md",
+        "what": "A three-minute walkthrough on the live app and a real npm run judge run"
+      },
+      {
+        "path": "docs/HACKATHON_REQUIREMENTS.md",
+        "what": "Cadenro against each judging criterion, eligibility rule and submission item"
+      },
+      {
+        "path": "docs/TECHNICAL_EVIDENCE.md",
+        "what": "Every technical claim with its source files and tests"
+      },
+      {
+        "path": "docs/CAMPUS_IMPACT.md",
+        "what": "The campus problem, the evidence and its limits, and the measurement plan"
+      },
+      {
+        "path": "docs/INNOVATION.md",
+        "what": "What is new in the approach, and what is not built"
+      },
+      {
+        "path": "docs/DEMO_GUIDE.md",
+        "what": "The two-browser demo script and every test account"
+      },
+      {
+        "path": "docs/NOVAC_INTEGRATION.md",
+        "what": "The Novac calls, modes, redacted sandbox evidence and the audit against Novac's documentation"
+      },
+      {
+        "path": "docs/KNOWN_LIMITATIONS.md",
+        "what": "What this build does not do or has not proven"
+      },
+      {
+        "path": "docs/test-report.md",
+        "what": "Every command that was run, with its result"
+      },
+      {
+        "path": "docs/DECISIONS.md",
+        "what": "Dated engineering decisions"
+      },
+      {
+        "path": "docs/RESEARCH.md",
+        "what": "The research behind the problem and its limits"
+      },
+      {
+        "path": "docs/IMPLEMENTATION_STATUS.md",
+        "what": "What is done, with evidence, and what is blocked or deferred"
+      }
+    ]
+  }
+}

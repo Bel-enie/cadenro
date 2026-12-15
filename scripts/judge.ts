@@ -1,5 +1,6 @@
 /**
- * npm run judge: the claims in README.md, checked in one run, offline, with no credential.
+ * npm run judge: the claims in PROJECT_MANIFEST.json (and so in README.md), checked in one run, offline, with no
+ * credential.
  *
  * Runs the typecheck and lint, then every unit and integration test once (integration tests start their own
  * disposable PostgreSQL), and groups the results by claim. A claim prints ✓ only when every test it names ran
@@ -10,126 +11,26 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { manifest } from "../src/lib/project/manifest";
 
 type Assertion = { title: string; fullName?: string; status: string };
 type FileResult = { name: string; assertionResults: Assertion[] };
 
 interface Claim {
   claim: string;
-  /** Which tests prove it: a test file and a pattern on the test's title. */
+  /** Which tests prove it: a test file (path from the repository root) and a pattern on the test's title. */
   tests: Array<{ file: string; title: RegExp }>;
   /** The fewest matching tests that must have run. */
   min: number;
 }
 
-const CLAIMS: Claim[] = [
-  {
-    claim: "Nothing is oversold: two students racing for the last portion or pickup place, exactly one gets it",
-    tests: [
-      { file: "reservations.test.ts", title: /^T0[345]:/ },
-      { file: "schema.test.ts", title: /portion budget|counters below zero/ },
-    ],
-    min: 5,
-  },
-  {
-    claim: "The server sets every price; a changed menu is re-quoted, never charged silently",
-    tests: [
-      { file: "reservations.test.ts", title: /^T07:|stale menu version/ },
-      { file: "catalog.test.ts", title: /editing price bumps the version/ },
-      { file: "cart-reconcile.test.ts", title: /changed price is never applied silently/ },
-    ],
-    min: 4,
-  },
-  {
-    claim: "An order turns paid only after Cadenro asks the payment provider itself",
-    tests: [
-      { file: "payments.test.ts", title: /never marks paid without provider success|^T10\/T11:/ },
-      { file: "novac.test.ts", title: /stays unpaid while Novac says pending|forged 'successful' webhook|documented address triggers verification/ },
-      { file: "milestones.test.ts", title: /never shows payment confirmed before the server verified it/ },
-    ],
-    min: 6,
-  },
-  {
-    claim: "Wrong money is never posted silently: wrong amount, wrong merchant, foreign or reversed payments open a case",
-    tests: [
-      { file: "payments.test.ts", title: /^T12:|^T12b:|^T17:/ },
-      { file: "novac.test.ts", title: /lacks our nonce|live-domain success|amount mismatch|reversal reported after verification|never issued/ },
-    ],
-    min: 8,
-  },
-  {
-    claim: "A lost provider response or a checkout pressed in several tabs at once never leads to a second charge",
-    tests: [
-      { file: "payments.test.ts", title: /^T13:|^T13b:/ },
-      { file: "novac.test.ts", title: /lost create response/ },
-    ],
-    min: 3,
-  },
-  {
-    claim: "A paid order is never dropped: late payments, expiry races, stale failures and outages keep it paid",
-    tests: [{ file: "payments.test.ts", title: /^T14a:|^T14b:|^T15:|^T16:|^T33:/ }],
-    min: 5,
-  },
-  {
-    claim: "The kitchen can only cook paid orders, and only in order: preparing, then ready",
-    tests: [
-      { file: "fulfilment.test.ts", title: /^T18:/ },
-      { file: "schema.test.ts", title: /preparing without verified payment/ },
-    ],
-    min: 2,
-  },
-  {
-    claim: "A pickup code works once, only at the right kitchen, and cannot be guessed or replayed",
-    tests: [{ file: "fulfilment.test.ts", title: /^T19:|^T20:|^T21:|^T38:/ }],
-    min: 4,
-  },
-  {
-    claim: "One kitchen's staff cannot read or change another kitchen's menu, windows or orders",
-    tests: [
-      { file: "catalog.test.ts", title: /another vendor|vendor A cannot touch vendor B|non-managers are refused/ },
-      { file: "fulfilment.test.ts", title: /^T19:/ },
-    ],
-    min: 4,
-  },
-  {
-    claim: "The cooking plan is deterministic and states the exact shortfall instead of hiding it",
-    tests: [{ file: "planner.test.ts", title: /./ }],
-    min: 12,
-  },
-  {
-    claim: "An event booking counts only after its payment is verified, and only the latest quotation can be accepted",
-    tests: [{ file: "events.test.ts", title: /./ }],
-    min: 10,
-  },
-  {
-    claim: "Sample data refreshes for the coming days without deleting or changing any order",
-    tests: [{ file: "demo-refresh.test.ts", title: /./ }],
-    min: 3,
-  },
-  {
-    claim: "Only a student who collected an order can review it, once",
-    tests: [{ file: "reviews.test.ts", title: /./ }],
-    min: 2,
-  },
-  {
-    claim: "A wrong configuration refuses to start: no simulated payments with real data, no live money without opt-in",
-    tests: [{ file: "config.test.ts", title: /./ }],
-    min: 11,
-  },
-  {
-    claim: "Kitchen notifications are delivered once, even when a handler crashes and retries",
-    tests: [
-      { file: "fulfilment.test.ts", title: /^T30:/ },
-      { file: "vendor-notifications.test.ts", title: /./ },
-    ],
-    min: 2,
-  },
-  {
-    claim: "The audit log is append-only",
-    tests: [{ file: "schema.test.ts", title: /audit logs append-only/ }],
-    min: 1,
-  },
-];
+// The claims and their tests live in PROJECT_MANIFEST.json, the same list the README, PROJECT.md and
+// docs/TECHNICAL_EVIDENCE.md print, so a claim cannot be documented one way and checked another.
+const CLAIMS: Claim[] = manifest.evidence.claims.map((c) => ({
+  claim: c.claim,
+  tests: c.tests.map((t) => ({ file: t.file, title: new RegExp(t.title) })),
+  min: c.min,
+}));
 
 const npx = process.platform === "win32" ? "npx.cmd" : "npx";
 const results: Array<{ name: string; ok: boolean; detail: string }> = [];
@@ -187,7 +88,7 @@ for (const c of CLAIMS) {
   const matched = all.filter((a) => c.tests.some((t) => a.file.endsWith(`/${t.file}`) && t.title.test(a.title)));
   const bad = matched.filter((a) => a.status !== "passed");
   const ok = matched.length >= c.min && bad.length === 0;
-  const where = [...new Set(c.tests.map((t) => t.file))].join(", ");
+  const where = [...new Set(c.tests.map((t) => t.file.split("/").pop()))].join(", ");
   const why = matched.length < c.min ? `; expected at least ${c.min}, found ${matched.length}` : bad.length ? `; not passing: ${bad.map((b) => b.title).join(" | ")}` : "";
   results.push({ name: c.claim, ok, detail: `${matched.length} test${matched.length === 1 ? "" : "s"} in ${where}${why}` });
   print(results.at(-1)!);

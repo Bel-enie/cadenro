@@ -2,6 +2,8 @@
 
 **Status (11 December 2026):** Novac **test mode** is connected and running on the production deployment (`PAYMENT_MODE=novac_sandbox`). A real sandbox checkout was created, paid with Novac's documented test card, verified server-side by Cadenro and reflected in the kitchen's paid demand and planner. **Live mode is not enabled**: no real money has moved, and live mode needs pilot data, live keys and an explicit opt-in (see "Modes").
 
+How payment verification fits the rest of the system is drawn in [ARCHITECTURE.md](../ARCHITECTURE.md#how-a-payment-is-verified); the tests behind each payment claim are listed in [TECHNICAL_EVIDENCE.md](TECHNICAL_EVIDENCE.md).
+
 Source of truth: Novac's developer documentation at developer.novacpayment.com, read on 10–11 December 2026. Nothing below is guessed. Where the documentation is silent, that is stated, and Cadenro takes the cautious option.
 
 ## Architecture

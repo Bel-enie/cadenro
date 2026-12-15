@@ -1,6 +1,6 @@
 # Known limitations
 
-Last updated 12 December 2026. Honest list of what this build does not do or has not proven.
+Last updated 15 December 2026. What this build does not do or has not proven. The short version, with what we do about each, is in [PROJECT.md](../PROJECT.md#limitations).
 
 ## Integration and evidence
 
@@ -29,8 +29,9 @@ What Novac's test environment does, or does not let us prove, as observed betwee
 ## Product scope (P0 only)
 
 - **Notifications are in-app only** (durable, with unread counts). No email, SMS, WhatsApp or push.
-- **Events and catering are one kitchen, one collection, full payment.** An event is collected in one pickup window with one code; there are no deposits, instalments, delivery or multi-kitchen events. The conversation refreshes every 5 seconds while the page is open (no live push), and attachments are not supported. A kitchen quotes only for days it has open with pickup windows, up to 60 days ahead; customers can enquire up to 90 days ahead.
-- **Forecasting and the AI copilot are not enabled** (P1). The planner is deterministic and uses paid demand only.
+- **Events and catering are one kitchen, one collection, full payment.** An event is collected in one pickup window with one code; there are no deposits, instalments, delivery or multi-kitchen events. The conversation refreshes every 5 seconds while the page is open (no live push), and attachments are not supported. A kitchen quotes only for days it has open with pickup windows; customers can enquire up to 90 days ahead (checked on the server). The quotation form offers windows up to 60 days ahead, but sending a quotation re-checks only that the window is open, not the 60-day range.
+- **Forecasting and the AI copilot are not built** (P1). The `ENABLE_AI`, `ENABLE_FORECAST` and `GEMINI_API_KEY` settings exist but nothing reads them. The planner is a deterministic greedy heuristic that uses paid demand only; it is not machine learning and not a proven optimum.
+- **Planner inputs and checks.** Ready stock is supported by the planner but production always passes none. Approving a plan records its input hash, but the logic that marks an approval stale when the inputs change has no automated test (T26 is partial).
 - **No menu image uploads.** Some dishes show a photo from `public/images/food/`, matched by dish name; the rest use original illustrations. There is no upload flow, and the photos' sources are not yet confirmed (`photo-requests.md`).
 - **Reviews have no moderation or reporting yet.** Only students who collected an order can review it, once, and only their first name is shown; there is no way to hide or report a review. The live reviews come from seeded orders on the two invented kitchens.
 - **Refunds are recorded, not executed.** An admin records a refund that was performed with the provider, with its reference and an evidence reference. There is no refund API call.
@@ -48,6 +49,12 @@ What Novac's test environment does, or does not let us prove, as observed betwee
 - **Ledger CSV** is capped at 500 entries per export and the audit page shows the latest 200 rows.
 - **Time zone is fixed to Africa/Lagos (+01:00)**; the campus has no DST, but a future multi-campus deployment would need per-vendor zones.
 - **Support contact** `support@cadenro.invalid` is a placeholder and not monitored.
+
+## Hackathon and documentation
+
+- **"Live Novac payments."** The organisers' judging line says judges test "live Novac payments". Cadenro's payments are real calls to Novac's API in Novac's test environment, with test cards; live mode is built but locked behind pilot data, live keys and an explicit opt-in. Whether test mode meets the rule needs confirming with the organisers ([HACKATHON_REQUIREMENTS.md](HACKATHON_REQUIREMENTS.md#eligibility)).
+- **Team eligibility cannot be shown from the code.** The rules require exactly three builders and an OAU student as team lead; the team confirms this on the submission form. The documents name the team, not its members.
+- **The documents are built from one manifest.** `PROJECT.md`, the focused documents in `docs/`, the README claims table and `llms.txt` come from `PROJECT_MANIFEST.json`. `npm run docs:check` proves they match it and that every file and test it names exists; it reads test titles from the source, while `npm run judge` checks the same claims against a real test run. Prose in the hand-written documents (`ARCHITECTURE.md`, this file, `NOVAC_INTEGRATION.md`) is checked only for broken links.
 
 ## Security notes
 

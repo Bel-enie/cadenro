@@ -1,6 +1,6 @@
 # Judge Cadenro in 3 minutes
 
-Live app: **https://cadenro.vercel.app**. Payments run in **Novac test mode**: use Novac's documented test card, and no real money moves. The test accounts are listed on the sign-in page under "Try a test account", and in [docs/demo.md](docs/demo.md).
+Live app: **https://cadenro.vercel.app**. Payments run in **Novac test mode**: use Novac's documented test card, and no real money moves. The test accounts are listed on the sign-in page under "Try a test account", and in [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md).
 
 ## 1. Order as a student (about a minute)
 
@@ -73,4 +73,4 @@ All 19 gates passed.
 | How is a pickup code made and redeemed once? | `src/modules/fulfilment` |
 | What does the hosted smoke journey do? | `scripts/e2e-smoke.ts`; its runs are listed in `docs/test-report.md` |
 
-What is not proven, and what is not built, is listed in [docs/known-limitations.md](docs/known-limitations.md).
+What is not proven, and what is not built, is listed in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).

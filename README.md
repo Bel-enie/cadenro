@@ -4,33 +4,36 @@
 
 A student picks dishes from one campus kitchen, chooses a pickup time that still has room, and pays through **Novac**. The order counts as paid only when Cadenro has asked Novac itself; the browser's word is never enough. Paid orders become the kitchen's cooking plan. The kitchen marks each order cooking, then ready. The student collects it with a pickup code that works once, at that kitchen only. Both sides then see the same completed handover and the same ledger row.
 
-**[Live app](https://cadenro.vercel.app)** · [Judge in 3 minutes](JUDGE.md) · [Demo script](docs/demo.md) · [Novac integration](docs/NOVAC_INTEGRATION.md) · [Decisions](docs/DECISIONS.md) · [Known limitations](docs/known-limitations.md) · Run the proof: `npm run judge`
+**[Live app](https://cadenro.vercel.app)** · [Why we built Cadenro](https://cadenro.vercel.app/project) · [Project overview](PROJECT.md) · [Architecture](ARCHITECTURE.md) · [Judge in 3 minutes](JUDGE.md) · [Demo script](docs/DEMO_GUIDE.md) · [Novac integration](docs/NOVAC_INTEGRATION.md) · [Decisions](docs/DECISIONS.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · Run the proof: `npm run judge`
 
 Built by **Team Offscript** for the GDG OAU Builders Jam 2026. The specification documents in `docs/` use the working name "Demanova". Payments run in **Novac test mode**: no real money has moved.
 
 ## Claims, and where each one is proved
 
+<!-- claims:start (from PROJECT_MANIFEST.json; npm run docs:generate) -->
 | Claim | Proof |
 |---|---|
-| Nothing is oversold. Two students racing for the last portion or the last pickup place: exactly one gets it | `tests/integration/reservations.test.ts` T03, T04 (concurrent holds on a real PostgreSQL), T05 (a multi-item hold that fails halfway rolls back everything). `tests/integration/schema.test.ts`: the database itself refuses a portion budget or a pickup counter that would go over its total or below zero |
-| The server sets every price. A changed menu is re-quoted, never charged silently | T07 ignores prices and totals sent by the client; T22 in `catalog.test.ts` re-quotes a cart holding an old menu version; `tests/unit/cart-reconcile.test.ts` never applies a changed price without the student accepting it |
-| An order turns paid only after Cadenro asks the provider itself | T09 and T10/T11 in `payments.test.ts`: one ledger entry and one allocation, even under concurrent verification. `novac.test.ts`: the order stays unpaid while Novac says pending, and a forged "successful" webhook cannot pay it. `tests/unit/milestones.test.ts`: the student's screen never shows "paid" before the server verified it |
-| Wrong money is never posted silently | T12 (wrong amount), T12b (another merchant's account) and T17 (two payments for one order) each open a case with no silent credit. `novac.test.ts`: a success without Cadenro's nonce, a live-mode success seen by a test deployment, a reversal after verification and an unknown reference are each quarantined or ignored |
-| A lost provider response, or checkout pressed in several tabs at once, never leads to a second charge | T13 in `payments.test.ts`; in `novac.test.ts` the retry asks Novac about the same reference before ever creating a new one. T13b: three simultaneous checkouts for one order (same key and different keys) wait for the first create and all get the same checkout address, with one payment attempt |
-| A paid order is never dropped | T14a (paid after the hold expired, room left: the place is taken back once), T14b (window now full: a paid-unallocated case, never sold twice), T15 (expiry racing verification), T16 (a stale failure after success changes nothing), T33 (provider outage: new checkout pauses, existing orders untouched) |
-| The kitchen can only cook paid orders, in order | T18 in `fulfilment.test.ts`; `schema.test.ts`: PostgreSQL refuses an order marked preparing without a verified payment and an allocation |
-| A pickup code works once, only at its kitchen | T19 (wrong kitchen refused), T20 (two simultaneous scans: one handover; a replay returns the same result), T21 (rotated, tampered and expired codes refused; guessing is rate limited), T38 (a no-show stays paid and cannot be collected) |
-| One kitchen's staff cannot touch another kitchen's menu, windows or orders | `catalog.test.ts` cross-tenant tests; T19 |
-| The cooking plan is deterministic and states the exact shortfall | `tests/unit/planner.test.ts`: T24 (24 portions due 12:15 → two 12-portion batches finishing by 12:10), T25 (at 11:50 only one batch fits: exactly 12 portions flagged short), the same snapshot always gives the same plan and hash, started work is never re-planned |
+| Nothing is oversold: two students racing for the last portion or pickup place, exactly one gets it | `tests/integration/reservations.test.ts` T03, T04 (concurrent holds on a real PostgreSQL), T05 (a multi-item hold that fails halfway rolls back everything). `tests/integration/schema.test.ts`: the database itself refuses a portion budget or a pickup counter that would go over its total or below zero |
+| The server sets every price; a changed menu is re-quoted, never charged silently | T07 ignores prices and totals sent by the client; T22 in `catalog.test.ts` re-quotes a cart holding an old menu version; `tests/unit/cart-reconcile.test.ts` never applies a changed price without the student accepting it |
+| An order turns paid only after Cadenro asks the payment provider itself | T09 and T10/T11 in `payments.test.ts`: one ledger entry and one allocation, even under concurrent verification. `novac.test.ts`: the order stays unpaid while Novac says pending, and a forged "successful" webhook cannot pay it. `tests/unit/milestones.test.ts`: the student's screen never shows "paid" before the server verified it |
+| Wrong money is never posted silently: wrong amount, wrong merchant, foreign or reversed payments open a case | T12 (wrong amount), T12b (another merchant's account) and T17 (two payments for one order) each open a case with no silent credit. `novac.test.ts`: a success without Cadenro's nonce, a live-mode success seen by a test deployment, a reversal after verification and an unknown reference are each quarantined or ignored |
+| A lost provider response or a checkout pressed in several tabs at once never leads to a second charge | T13 in `payments.test.ts`; in `novac.test.ts` the retry asks Novac about the same reference before ever creating a new one. T13b: three simultaneous checkouts for one order (same key and different keys) wait for the first create and all get the same checkout address, with one payment attempt |
+| A paid order is never dropped: late payments, expiry races, stale failures and outages keep it paid | T14a (paid after the hold expired, room left: the place is taken back once), T14b (window now full: a paid-unallocated case, never sold twice), T15 (expiry racing verification), T16 (a stale failure after success changes nothing), T33 (provider outage: new checkout pauses, existing orders untouched) |
+| The kitchen can only cook paid orders, and only in order: preparing, then ready | T18 in `fulfilment.test.ts`; `schema.test.ts`: PostgreSQL refuses an order marked preparing without a verified payment and an allocation |
+| A pickup code works once, only at the right kitchen, and cannot be guessed or replayed | T19 (wrong kitchen refused), T20 (two simultaneous scans: one handover; a replay returns the same result), T21 (rotated, tampered and expired codes refused; guessing is rate limited), T38 (a no-show stays paid and cannot be collected) |
+| One kitchen's staff cannot read or change another kitchen's menu, windows or orders | `catalog.test.ts` cross-tenant tests; T19 |
+| The cooking plan is deterministic and states the exact shortfall instead of hiding it | `tests/unit/planner.test.ts`: T24 (24 portions due 12:15 → two 12-portion batches finishing by 12:10), T25 (at 11:50 only one batch fits: exactly 12 portions flagged short), the same snapshot always gives the same plan and hash, started work is never re-planned |
 | An event booking counts only after its payment is verified, and only the latest quotation can be accepted | `tests/integration/events.test.ts` (10): a revised quotation replaces the old one; accepting holds the kitchen's time through the planner (an event that cannot be cooked in time is refused, with the reason); two organisers racing for the same kitchen time, exactly one gets it; the booking confirms only through the ordinary verified checkout, then goes through the planner, kitchen board and single-use pickup code; a late payment is allocated only if the event still fits, otherwise it opens a case; nobody else can read or act on an enquiry |
 | Sample data refreshes for the coming days without deleting or changing any order | `tests/integration/demo-refresh.test.ts` (3): days later it adds the missing pickup days and the 24-portion planner fixture, every existing order is unchanged, a second run does nothing, and concurrent runs add the fixture once |
 | Only a student who collected an order can review it, once | `tests/integration/reviews.test.ts`: not before collection, not someone else's order, not twice; the public list shows first names only |
-| A wrong configuration refuses to start | T37 in `tests/unit/config.test.ts`: no simulated payments with real data; no live money without pilot data, live keys and an explicit opt-in; no test key in live mode or the reverse |
-| Kitchen notifications arrive once, even when a handler crashes | T30 in `fulfilment.test.ts`: the outbox retries without duplicating |
+| A wrong configuration refuses to start: no simulated payments with real data, no live money without opt-in | T37 in `tests/unit/config.test.ts`: no simulated payments with real data; no live money without pilot data, live keys and an explicit opt-in; no test key in live mode or the reverse |
+| Kitchen notifications are delivered once, even when a handler crashes and retries | T30 in `fulfilment.test.ts`: the outbox retries without duplicating; `vendor-notifications.test.ts`: the kitchen's notification bell |
 | The audit log is append-only | `schema.test.ts`: PostgreSQL refuses any update or delete |
+| The project documentation matches the code: every file and test it cites exists, and the generated documents are up to date | `tests/unit/project-docs.test.ts` checks `PROJECT_MANIFEST.json` against its schema, checks that every file it cites exists and that every claim's tests are there in at least the expected number, that the generated documents match the manifest and that links between the Markdown documents resolve |
 | Novac test payments work end to end on the live app | After each deploy, `npm run e2e:smoke` is run against https://cadenro.vercel.app: a fresh payment with Novac's documented test card is verified, cooked, collected once and written to the ledger, and a second checkout left unpaid must stay unpaid. (Before 12 December the run entered no card, so its references are not payment evidence.) Each run's reference is in `docs/test-report.md`; the evidence and the integration contract are in `docs/NOVAC_INTEGRATION.md` |
+<!-- claims:end -->
 
-`npm run judge` runs the typecheck, the lint and every test once, then prints each claim above with ✓ only if every test it names ran and passed. A renamed or deleted test fails its claim instead of passing it silently. The output of a real run is in [JUDGE.md](JUDGE.md).
+`npm run judge` runs the typecheck, the lint and every test once, then prints each claim above with ✓ only if every test it names ran and passed. A renamed or deleted test fails its claim instead of passing it silently. The output of a real run is in [JUDGE.md](JUDGE.md). The claims and the tests behind each one are written once, in [PROJECT_MANIFEST.json](PROJECT_MANIFEST.json); this table, the judge and [docs/TECHNICAL_EVIDENCE.md](docs/TECHNICAL_EVIDENCE.md) all read them from there.
 
 ## How an order moves
 
@@ -108,6 +111,7 @@ With no Novac keys, use `PAYMENT_MODE=mock`. Checkout then opens Cadenro's own p
 | `npm run demo:reset` | Rebuild the demo kitchens, keeping accounts and sign-ins; refuses real data and live payments |
 | `npm run demo:refresh` | Add the coming days' pickup times and the planner fixture to the demo kitchens, without deleting or changing any order (also run by the daily job, each deploy and, at most every 10 minutes, by live traffic) |
 | `npm run jobs:run` | One pass of hold expiry, payment polling, notification dispatch and no-show flagging |
+| `npm run docs:generate` / `npm run docs:check` | Rebuild the documents that come from `PROJECT_MANIFEST.json` / check that they, and the manifest's file and test references, still match the code |
 
 Environment variable names (values never go in the repository):
 
@@ -127,19 +131,28 @@ Unsafe combinations stop the app at boot, for example simulated payments with pi
 
 ## Documentation
 
+Start with [PROJECT.md](PROJECT.md) for the whole story, or with the page [Why we built Cadenro](https://cadenro.vercel.app/project). Everything the project says about itself is kept in one file, [PROJECT_MANIFEST.json](PROJECT_MANIFEST.json); the documents marked *from the manifest* are rebuilt from it, and `npm run docs:check` fails when they drift.
+
 | Document | What it answers |
 |---|---|
+| [PROJECT.md](PROJECT.md) | The problem, what we built, what it does, the business model, what comes next and the limits (*from the manifest*) |
+| [ARCHITECTURE.md](ARCHITECTURE.md) | System design with diagrams: modules, the four order states, payment verification, the planner, events, the data model |
+| [docs/HACKATHON_REQUIREMENTS.md](docs/HACKATHON_REQUIREMENTS.md) | Each judging criterion, eligibility rule and submission item, with the evidence for it (*from the manifest*) |
+| [docs/TECHNICAL_EVIDENCE.md](docs/TECHNICAL_EVIDENCE.md) | Every technical claim with its tests and code; payments, concurrency, integrity and access control (*from the manifest*) |
+| [docs/CAMPUS_IMPACT.md](docs/CAMPUS_IMPACT.md) | The campus problem, the research and its limits, who it is for, and how impact will be measured (*from the manifest*) |
+| [docs/INNOVATION.md](docs/INNOVATION.md) | The central idea, how the cooking plan is made, and what is not built (*from the manifest*) |
 | [JUDGE.md](JUDGE.md) | The three-minute walkthrough on the live app, and a real `npm run judge` run |
-| [docs/demo.md](docs/demo.md) | The two-browser demo script, every test account, and the seeded scenario |
+| [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | The two-browser demo script, every test account, and the seeded scenario |
 | [docs/NOVAC_INTEGRATION.md](docs/NOVAC_INTEGRATION.md) | The Novac calls Cadenro makes and why, the modes, the redacted sandbox evidence, and rollback |
 | [docs/novac-contract.md](docs/novac-contract.md) | The provider contract as documented, and what Cadenro does not rely on |
 | [docs/test-report.md](docs/test-report.md) | Every command that was run, with its result, including each hosted smoke run |
 | [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) | What is done (with evidence), blocked or deferred |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Dated decisions, and where the build departs from the PRD and TRD |
-| [docs/known-limitations.md](docs/known-limitations.md) | What this build does not do or has not proven |
+| [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) | What this build does not do or has not proven |
 | [docs/pilot-evidence.md](docs/pilot-evidence.md) | No pilot has run; the measurement plan |
 | [docs/deploy-vercel.md](docs/deploy-vercel.md) | How the live app is deployed and rebuilt |
 | [docs/brand.md](docs/brand.md), [docs/photo-requests.md](docs/photo-requests.md) | The brand, and every photo in use with its status |
+| [llms.txt](llms.txt) | A short linked summary for language-model tools; the site serves it at `/llms.txt`, with the full text at `/llms-full.txt` and the manifest at `/project.json` (*from the manifest*) |
 | [docs/PRD.md](docs/PRD.md), [docs/TRD.md](docs/TRD.md), [docs/RESEARCH.md](docs/RESEARCH.md) | The product and technical specifications and the research behind them |
 
 ## Repository layout
@@ -154,6 +167,7 @@ src/components/  interface components
 scripts/         local database, migrations, seed, demo reset, jobs, smoke journey, judge
 tests/           unit and integration suites
 docs/            specifications and evidence
+PROJECT_MANIFEST.json  what the project says about itself, in one place; read by src/lib/project
 ```
 
 ## Known limitations
@@ -165,7 +179,7 @@ docs/            specifications and evidence
 - **Not built yet:** the display screens, multi-day and group ordering, customisation, favourites, loyalty, forecasting and the AI copilot. Notifications are in-app only. Refunds are recorded by support with evidence, not executed through an API. There are no automated payouts.
 - **Photos:** where each one came from is not yet confirmed (`docs/photo-requests.md`).
 
-The full list is in [docs/known-limitations.md](docs/known-limitations.md).
+The full list is in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## Built with
 
