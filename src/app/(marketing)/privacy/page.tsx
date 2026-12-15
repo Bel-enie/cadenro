@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <article className="prose-cadenro mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-semibold tracking-tight">Privacy</h1>
-      <p className="mt-2 text-sm text-muted">Draft for the pilot. Last updated 10 December 2026. Written by {BRAND.team}, not legal counsel; it will be reviewed before any real-money pilot.</p>
+      <p className="mt-2 text-sm text-muted">Draft for the pilot. Last updated 15 December 2026. Written by {BRAND.team}, not legal counsel; it will be reviewed before any real-money pilot.</p>
 
       <h2 className="mt-8 text-xl font-semibold">What we collect</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
@@ -25,6 +25,11 @@ export default function PrivacyPage() {
 
       <h2 className="mt-8 text-xl font-semibold">Reviews</h2>
       <p className="mt-2 text-sm text-muted">If you review an order you collected, your first name, star rating, comment and the dishes in that order appear on the kitchen&apos;s page. Your surname and email never do.</p>
+
+      <h2 className="mt-8 text-xl font-semibold">Feedback</h2>
+      <p className="mt-2 text-sm text-muted">
+        If you use the <a className="underline" href="/feedback">feedback form</a>, we store your answers, the kind of device (phone, tablet or computer) and a one-way hash of your network address, used only to stop spam and duplicates. If you are signed in, the response is linked to your account. An email or phone number you give is seen only by the Cadenro team. We quote your first name and comments publicly only if you tick the box that allows it.
+      </p>
 
       <h2 className="mt-8 text-xl font-semibold">Retention</h2>
       <p className="mt-2 text-sm text-muted">Financial records (orders, payment verifications, ledger entries, audit logs) are append-only and kept for the pilot&apos;s accounting period. You can ask us to delete your account; we then remove your name and email and keep the financial records under an anonymised identifier.</p>

@@ -361,10 +361,11 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
 }
 
 /**
- * Tables a sample reset never touches: people's accounts, their sign-ins and platform roles. Nothing in them
- * references tenant data, so truncating everything else (with cascade) leaves them intact.
+ * Tables a sample reset never touches: people's accounts, their sign-ins and platform roles, and the feedback real
+ * people sent through /feedback. Nothing in them references tenant data, so truncating everything else (with
+ * cascade) leaves them intact.
  */
-export const RESET_KEEPS_TABLES = ["schema_migrations", "users", "sessions", "platform_roles"] as const;
+export const RESET_KEEPS_TABLES = ["schema_migrations", "users", "sessions", "platform_roles", "feedback_responses"] as const;
 
 /** Kitchens not marked as sample. A reset would erase them, so it refuses while any exist. */
 export async function nonSampleVendorCount(): Promise<number> {

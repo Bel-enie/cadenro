@@ -115,7 +115,12 @@ export async function AppShell({
         className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-6 sm:px-6 md:pb-10"
       >
         {children}
-        <ModeFootnote className="mt-16 text-center text-xs text-muted" />
+        <p className="mt-16 text-center text-xs text-muted">
+          <Link href="/feedback" className="underline underline-offset-4 hover:text-ink">
+            Tell us what you think of Cadenro
+          </Link>
+        </p>
+        <ModeFootnote className="mt-1 text-center text-xs text-muted" />
       </main>
       <BottomNav items={phone} label="Student" />
     </div>

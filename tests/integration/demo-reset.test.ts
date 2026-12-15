@@ -9,6 +9,7 @@ import { makeUser, resetDb } from "./fixtures";
 const { q, one, closePool } = await import("@/lib/db");
 const { authenticate, createSession } = await import("@/lib/auth");
 const { DEMO_ACCOUNTS, SAMPLE_KITCHENS, resetDemo, seedDemo } = await import("@/modules/demo/seed");
+const { submitFeedback } = await import("@/modules/feedback");
 
 const count = async (sql: string, params: unknown[] = []) => Number((await one<{ n: string }>(`select count(*)::text as n from (${sql}) x`, params))!.n);
 
@@ -22,7 +23,7 @@ describe("sample reset", () => {
     await closePool();
   });
 
-  it("clears sample orders but keeps accounts, sessions and roles, and restores sample passwords", async () => {
+  it("clears sample orders but keeps accounts, sessions, roles and feedback, and restores sample passwords", async () => {
     const signedUp = await makeUser("signup");
     await createSession(signedUp);
     await q("update users set password_hash = 'changed-by-someone' where lower(email) = lower($1)", [DEMO_ACCOUNTS.student.email]);
@@ -30,6 +31,7 @@ describe("sample reset", () => {
     const ordersBefore = await count("select id from orders");
     const usersBefore = await count("select id from users");
     expect(ordersBefore).toBeGreaterThan(0);
+    await submitFeedback({ role: "STUDENT", tried: "ORDERED", overall: 4, wouldUse: "YES", improve: "Kept across resets" }, { ip: "203.0.113.50", userAgent: null, userId: signedUp });
 
     await resetDemo();
 
@@ -37,6 +39,8 @@ describe("sample reset", () => {
     expect(await count("select id from sessions where user_id = $1 and revoked_at is null", [signedUp])).toBe(1);
     expect(await authenticate(DEMO_ACCOUNTS.student.email, DEMO_ACCOUNTS.student.password)).toBe(studentBefore!.id);
     expect(await count("select role from platform_roles where role = 'ADMIN'")).toBe(1);
+    // Feedback comes from real people, so a sample reset never erases it.
+    expect(await count("select id from feedback_responses where improve = 'Kept across resets' and user_id = $1", [signedUp])).toBe(1);
     // Sample data was rebuilt, not accumulated: the same seed produces the same number of orders again.
     expect(await count("select id from orders")).toBe(ordersBefore);
     expect(await count("select id from vendors")).toBe(2 + SAMPLE_KITCHENS.length);

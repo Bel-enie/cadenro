@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/how-it-works", 0.8],
     ["/for-vendors", 0.7],
     ["/help", 0.5],
+    ["/feedback", 0.5],
     ["/privacy", 0.2],
     ["/terms", 0.2],
   ];

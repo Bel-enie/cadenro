@@ -99,6 +99,16 @@ const sections = (
         mode.payments.detail,
       ],
       [
+        "How do I give feedback?",
+        <>
+          Use the{" "}
+          <Link href="/feedback" className="underline">
+            feedback form
+          </Link>
+          . It takes about three minutes and needs no account. Tell us what works and what doesn&apos;t.
+        </>,
+      ],
+      [
         "What do you store?",
         <>
           Name, email, orders, payment references (never card details), pickup

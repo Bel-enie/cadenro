@@ -441,7 +441,12 @@ export async function VendorShell({
         >
           <div className="mx-auto max-w-[1360px]">
             {children}
-            <ModeFootnote className="mt-16 text-center text-xs text-muted print:hidden" />
+            <p className="mt-16 text-center text-xs text-muted print:hidden">
+              <Link href="/feedback" className="underline underline-offset-4 hover:text-ink">
+                Tell us what you think of Cadenro
+              </Link>
+            </p>
+            <ModeFootnote className="mt-1 text-center text-xs text-muted print:hidden" />
           </div>
         </main>
       </div>

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
-import { Activity, Banknote, LogOut, ScrollText, ShieldAlert, Store } from "lucide-react";
+import { Activity, Banknote, LogOut, MessageSquare, ScrollText, ShieldAlert, Store } from "lucide-react";
 import { signOutAction } from "@/app/auth/actions";
 import { Wordmark } from "@/components/marketing/site-nav";
 import { ModeBadges } from "@/components/mode-badges";
@@ -12,6 +12,7 @@ const items: Array<{ href: string; label: string; icon: LucideIcon }> = [
   { href: "/admin/cases", label: "Case queue", icon: ShieldAlert },
   { href: "/admin/refunds", label: "Refunds", icon: Banknote },
   { href: "/admin/vendors", label: "Vendors", icon: Store },
+  { href: "/admin/feedback", label: "Feedback", icon: MessageSquare },
   { href: "/admin/audit", label: "Audit log", icon: ScrollText },
 ];
 

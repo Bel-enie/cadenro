@@ -30,6 +30,7 @@ const columns = [
       { href: "/help", label: "Help & FAQ" },
       { href: "/help#order-issues", label: "Problem with an order" },
       { href: "/help#vendors", label: "Vendor onboarding" },
+      { href: "/feedback", label: "Give feedback" },
     ],
   },
   {
