@@ -4,6 +4,22 @@
 
 Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
 
+## Run of 15 December 2026, evening (presentation pass, commit `7b00f3f`)
+
+The homepage kitchen preview, sign-in without Google, one sign-up prompt on the homepage, the /project opening and summary, and Novac named on the kitchen pages. Local, on this machine, at about 23:00 WAT.
+
+| Command | Result |
+|---|---|
+| `npm run judge` | **All 20 gates passed**: typecheck, lint, **215/215 tests** on real PostgreSQL, and all 17 claims. The 14 new tests are in `tests/unit/kitchen-example.test.ts`. Timings (60 s, 225 s, 518 s) are longer than the earlier run because a production server and browser captures ran at the same time |
+| `npx vitest run tests/unit/kitchen-example.test.ts` | 14/14. The example plan is checked at 00:30, 06:59, 07:00, 09:00, 11:58, 12:00, 15:00, 18:59, 19:00, 21:00 and 23:30 WAT: three batches, nothing at risk, 28 paid plates equal to the plan's paid portions, and every batch and pickup after the visitor's clock. The day label is "today" before 19:00 and "tomorrow" from 19:00. The real plan is used only when it has batches and nothing at risk |
+| The example printed at nine simulated times | 07:00 gives batches 07:25 to 08:10 with the first pickup at 07:45; 12:02 gives 12:30 to 13:15, first pickup 12:50; 18:59 gives 19:25 to 20:10; 19:00 and 23:15 give tomorrow 11:25 to 12:10, first pickup 11:45; 00:30 and 06:59 give the same times today |
+| `tsx scripts/docs-generate.ts --check` | "All 7 generated files match PROJECT_MANIFEST.json." |
+| `npx next build --webpack` (font mock as in the earlier run) | exit 0 |
+| `next start`, then HTTP checks | `/` shows the "Illustrative example" badge, "Example kitchen · tomorrow" and the note that only payments verified with Novac count as paid plates; the old "Nothing can start now" text is gone. The homepage's footer sign-up box is hidden; `/how-it-works` still has it. `/auth/sign-in` and `/auth/sign-up` have the email form and no Google button, notice or divider. `/project`, `/project.json`, `/llms.txt`, `/llms-full.txt`, `/sitemap.xml`, `/robots.txt`, `/for-vendors` and `/how-it-works` return 200 with the expected content types. `/project.json` equals `PROJECT_MANIFEST.json`, `/llms.txt` equals the repository file, and `/llms-full.txt` contains the new opening and the 30-second summary |
+| Chrome (DevTools protocol, device emulation) at 1440, 390 and 360 px | No horizontal overflow on `/`, `/project` or `/auth/sign-in`. At 360 px the example's batch rows wrap onto two lines but stay readable. The first capture showed blank dish photos because lazy images had not loaded; a capture with a longer wait showed them |
+
+Not checked here: the homepage while the sample kitchen has an on-time plan (daytime in production). That branch renders the same component as before with the real figures, and `hasActionablePlan` decides between the two (unit-tested).
+
 ## Run of 15 December 2026 (project overview, manifest and discoverability)
 
 The documentation layer: `PROJECT_MANIFEST.json`, the documents built from it, the /project page, /project.json, /llms.txt, /llms-full.txt, Schema.org data, the sitemap and robots.txt. Local, on this machine.

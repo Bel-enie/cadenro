@@ -31,14 +31,14 @@ npm run judge
 
 It needs no credential and no network: the integration tests start their own PostgreSQL. It runs the typecheck, the lint and every test once, then prints each claim from the README (kept in `PROJECT_MANIFEST.json`) with ✓ only if every test it names ran and passed. A claim with fewer matching tests than expected fails, so a renamed or deleted test cannot pass silently.
 
-A real run on 15 December 2026, on this repository (commit `5bb4e55` plus the discoverability changes committed with this record). Every gate passed. The seventeenth claim is new: it holds the project documentation, the public /project.json and /llms.txt routes and the site's structured data to the code. The previous run, on 12 December at commit `e3fd269`, also passed all of its 19 gates with 184 of 184 tests.
+A real run on 15 December 2026, on this repository at commit `7b00f3f`. Every gate passed. The 14 new tests check the homepage's labelled kitchen example at eleven times of day. The typecheck, lint and test timings are longer than usual because the same machine was also serving a production build and taking browser screenshots during the run. The previous runs also passed every gate: 201 of 201 tests earlier on 15 December at commit `5bb4e55`, and 184 of 184 tests (19 gates) on 12 December at commit `e3fd269`.
 
 ```
 Cadenro judge: every gate runs here, now. ✓ means it passed on this run.
 
-✓ Typecheck: tsc --noEmit  (8s)
-✓ Lint: eslint  (26s)
-✓ All tests: 201 of 201 passed, on a real PostgreSQL for the integration suite  (92s)
+✓ Typecheck: tsc --noEmit  (60s)
+✓ Lint: eslint  (225s)
+✓ All tests: 215 of 215 passed, on a real PostgreSQL for the integration suite  (518s)
 
 Claims, each held to the tests that prove it:
 

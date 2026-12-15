@@ -2,13 +2,13 @@
   "manifestVersion": "1.0.0",
   "lastVerified": {
     "date": "2026-12-15",
-    "commit": "5bb4e55",
-    "note": "Checked against the code at commit 5bb4e55 plus the discoverability changes committed with this record, on 15 December 2026. Each run below names its own date and commit.",
+    "commit": "7b00f3f",
+    "note": "Checked against the code at commit 7b00f3f (the presentation pass) on 15 December 2026. Each run below names its own date and commit.",
     "judgeRun": {
       "date": "2026-12-15",
-      "commit": "5bb4e55",
+      "commit": "7b00f3f",
       "command": "npm run judge",
-      "result": "All 20 gates passed: typecheck, lint, 201 of 201 tests, and all 17 claims",
+      "result": "All 20 gates passed: typecheck, lint, 215 of 215 tests, and all 17 claims",
       "source": "JUDGE.md"
     },
     "hostedRun": {

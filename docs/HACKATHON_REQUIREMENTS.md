@@ -237,7 +237,7 @@ Read on 2026-12-15 from the event data the challenge page at https://build.gdgoa
 
 ## Last verified
 
-Last checked on 2026-12-15. Checked against the code at commit 5bb4e55 plus the discoverability changes committed with this record, on 15 December 2026. Each run below names its own date and commit.
+Last checked on 2026-12-15. Checked against the code at commit 7b00f3f (the presentation pass) on 15 December 2026. Each run below names its own date and commit.
 
-- **Local run** (2026-12-15, commit `5bb4e55`): `npm run judge`. All 20 gates passed: typecheck, lint, 201 of 201 tests, and all 17 claims. Recorded in [JUDGE.md](../JUDGE.md).
+- **Local run** (2026-12-15, commit `7b00f3f`): `npm run judge`. All 20 gates passed: typecheck, lint, 215 of 215 tests, and all 17 claims. Recorded in [JUDGE.md](../JUDGE.md).
 - **Hosted run** (2026-12-12, commit `e3fd269`): `npm run e2e:smoke against https://cadenro.vercel.app`. 81 of 81 checks passed in Novac test mode, with a card payment made with Novac's documented test card; 2 checks that need the payment simulator were skipped. Recorded in [docs/test-report.md](test-report.md).
