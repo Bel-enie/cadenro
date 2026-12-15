@@ -23,6 +23,16 @@ async function staff(role: "SUPPORT" | "ADMIN") {
   return id;
 }
 
+/** A staff account on the sample domain, like the public sample admin whose password is on the sign-in page. */
+async function sampleStaff() {
+  const row = await one<{ id: string }>(
+    "insert into users (email, password_hash, display_name) values ($1, 'not-a-real-hash', 'Sample Support') returning id",
+    [`support-${randomBytes(4).toString("hex")}@demo.cadenro.test`],
+  );
+  await q("insert into platform_roles (user_id, role) values ($1, 'ADMIN')", [row!.id]);
+  return row!.id;
+}
+
 beforeAll(resetDb);
 afterAll(closePool);
 
@@ -62,7 +72,7 @@ describe("feedback responses on PostgreSQL", () => {
     expect((await one<{ status: string }>("select status from feedback_responses where id = $1", [id]))!.status).toBe("COUNTED");
 
     const support = await staff("SUPPORT");
-    expect((await feedback.listFeedback(support)).some((r) => r.id === id && r.signedIn)).toBe(true);
+    expect((await feedback.listFeedback(support)).rows.some((r) => r.id === id && r.signedIn)).toBe(true);
     await expect(feedback.setFeedbackStatus(support, id, "DELETED")).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
     await expect(feedback.setFeedbackStatus(support, "00000000-0000-0000-0000-000000000000", "TEAM")).rejects.toMatchObject({ code: "NOT_FOUND" });
   });
@@ -96,7 +106,8 @@ describe("feedback responses on PostgreSQL", () => {
     expect(s.devices.PHONE).toBe(2);
     expect(s).toMatchObject({ signedIn: 1, verifiedOrder: 1, quotable: 1 });
 
-    const rows = await feedback.listFeedback(admin);
+    const { access, rows } = await feedback.listFeedback(admin);
+    expect(access).toBe("FULL");
     expect(rows.find((r) => r.id === tester.id)).toMatchObject({ verifiedOrder: true, signedIn: true });
     const audits = await q<{ object_id: string; metadata: { from: string; to: string } }>("select object_id, metadata from audit_logs where action = 'feedback.status' order by recorded_at, id");
     expect(audits.map((a) => [a.object_id, a.metadata.to])).toEqual([
@@ -109,6 +120,24 @@ describe("feedback responses on PostgreSQL", () => {
     expect(header).toContain("created_at_utc,status,role");
     expect(header).not.toContain("source_hash");
     expect(lines).toHaveLength(4);
+  });
+
+  it("a public sample staff account sees totals and quotable responses only, never contact details, and changes nothing", async () => {
+    await resetDb();
+    const sample = await sampleStaff();
+    const quotable = await feedback.submitFeedback(answer({ liked: "Quick", firstName: "Ada", contact: "ada@example.test", quoteConsent: true }), from());
+    const privateOne = await feedback.submitFeedback(answer({ improve: "Not for quoting", firstName: "Bayo", contact: "0800 000 0000" }), from());
+
+    const { access, rows } = await feedback.listFeedback(sample);
+    expect(access).toBe("SAMPLE");
+    expect(rows.map((r) => r.id)).toEqual([quotable.id]);
+    expect(rows[0]).toMatchObject({ firstName: "Ada", liked: "Quick", contact: null });
+    expect(JSON.stringify(rows)).not.toMatch(/Bayo|0800|ada@example/);
+
+    expect((await feedback.feedbackSummary(sample)).totals.COUNTED).toBe(2);
+    await expect(feedback.setFeedbackStatus(sample, privateOne.id, "EXCLUDED")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(feedback.feedbackCsv(sample)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect((await one<{ status: string }>("select status from feedback_responses where id = $1", [privateOne.id]))!.status).toBe("COUNTED");
   });
 
   it("exports a header-only CSV when there are no responses, and keeps formulas inert", async () => {

@@ -21,6 +21,7 @@
     "demo:reset": "tsx --env-file-if-exists=.env scripts/demo-reset.ts",
     "demo:refresh": "tsx --env-file-if-exists=.env scripts/demo-refresh.ts",
     "jobs:run": "tsx --env-file-if-exists=.env scripts/run-jobs.ts",
+    "staff:grant": "tsx --env-file-if-exists=.env scripts/grant-staff.ts",
     "deploy:prepare": "tsx --env-file-if-exists=.env scripts/prepare-deploy.ts",
     "e2e:smoke": "tsx --env-file-if-exists=.env scripts/e2e-smoke.ts",
     "qa": "npm run lint && npm run typecheck && npm run test:all && npm run build",

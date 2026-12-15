@@ -165,6 +165,28 @@ export async function submitFeedback(
 // Staff views (SUPPORT or ADMIN)
 // ---------------------------------------------------------------------------
 
+/**
+ * How much of the feedback a staff account may see. The sample accounts' passwords are printed on the sign-in
+ * page so that anyone can try every role, so a sample staff account gets the public-safe view: totals, and only
+ * the responses whose authors agreed to be quoted, without contact details. It cannot change or export anything.
+ * The team's own staff accounts get everything.
+ */
+export type FeedbackAccess = "FULL" | "SAMPLE";
+
+const SAMPLE_EMAIL = /@demo\.cadenro\.test$/i;
+
+export async function feedbackAccess(staffUserId: string): Promise<FeedbackAccess> {
+  await requirePlatformRole(staffUserId);
+  const user = await one<{ email: string }>("select email from users where id = $1", [staffUserId]);
+  return !user || SAMPLE_EMAIL.test(user.email) ? "SAMPLE" : "FULL";
+}
+
+async function requireFullAccess(staffUserId: string): Promise<void> {
+  if ((await feedbackAccess(staffUserId)) !== "FULL") {
+    throw new DomainError("FORBIDDEN", "Sample accounts can look at feedback but not change or export it. Use one of the Cadenro team's own staff accounts.");
+  }
+}
+
 export interface FeedbackRow {
   id: string;
   createdAt: string;
@@ -251,11 +273,14 @@ const toRow = (r: DbRow): FeedbackRow => ({
   status: r.status,
 });
 
-/** Every response, newest first (contact details included: staff only). */
-export async function listFeedback(staffUserId: string, limit = 500): Promise<FeedbackRow[]> {
-  await requirePlatformRole(staffUserId);
-  const rows = await q<DbRow>(`${SELECT} order by f.created_at desc limit $1`, [limit]);
-  return rows.map(toRow);
+/**
+ * Responses, newest first. The team's own staff accounts get every response with contact details; a sample staff
+ * account gets only the responses whose authors agreed to be quoted, with contact details removed.
+ */
+export async function listFeedback(staffUserId: string, limit = 500): Promise<{ access: FeedbackAccess; rows: FeedbackRow[] }> {
+  const access = await feedbackAccess(staffUserId);
+  const rows = await q<DbRow>(`${SELECT} ${access === "FULL" ? "" : "where f.quote_consent"} order by f.created_at desc limit $1`, [limit]);
+  return { access, rows: rows.map(toRow).map((r) => (access === "FULL" ? r : { ...r, contact: null })) };
 }
 
 export interface Average {
@@ -355,7 +380,7 @@ export async function feedbackSummary(staffUserId: string): Promise<FeedbackSumm
 
 /** Marks a response as counted, the team's own, or excluded. Audited; the response itself is never edited or deleted. */
 export async function setFeedbackStatus(staffUserId: string, id: string, status: string): Promise<void> {
-  await requirePlatformRole(staffUserId);
+  await requireFullAccess(staffUserId);
   if (!Object.prototype.hasOwnProperty.call(FEEDBACK_STATUS, status)) invalid("Unknown status.");
   if (!/^[0-9a-f-]{36}$/i.test(id)) throw new DomainError("NOT_FOUND", "Response not found.");
   await withTx(async (tx) => {
@@ -373,9 +398,10 @@ const CSV_COLUMNS = [
   "signed_in", "verified_order",
 ];
 
-/** CSV of every response for staff. Formula-injection safe (toCsv). The source hash is never exported. */
+/** CSV of every response, for the team's own staff accounts. Formula-injection safe (toCsv). The source hash is never exported. */
 export async function feedbackCsv(staffUserId: string): Promise<string> {
-  const rows = await listFeedback(staffUserId, 10_000);
+  await requireFullAccess(staffUserId);
+  const { rows } = await listFeedback(staffUserId, 10_000);
   if (!rows.length) return `${CSV_COLUMNS.join(",")}\r\n`;
   return toCsv(
     rows.map((r) => ({

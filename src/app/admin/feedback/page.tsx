@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { setFeedbackStatusAction } from "@/app/admin/actions";
 import { Flash } from "@/components/flash";
-import { Badge, Button, buttonClass, Card, EmptyState, PageHeader, Stat, TimeWAT } from "@/components/ui";
+import { Badge, Button, buttonClass, Card, EmptyState, Notice, PageHeader, Stat, TimeWAT } from "@/components/ui";
 import { requireContext } from "@/lib/session";
 import { feedbackSummary, listFeedback, type Average, type FeedbackRow } from "@/modules/feedback";
 import {
@@ -63,7 +63,7 @@ function Answer({ label, value }: { label: string; value: string | null | undefi
   );
 }
 
-function ResponseCard({ r }: { r: FeedbackRow }) {
+function ResponseCard({ r, canManage }: { r: FeedbackRow; canManage: boolean }) {
   return (
     <Card as="li" className="p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -94,19 +94,21 @@ function ResponseCard({ r }: { r: FeedbackRow }) {
         <Answer label="Name" value={r.firstName} />
         <Answer label="Contact (private)" value={r.contact} />
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
-        {(Object.keys(FEEDBACK_STATUS) as FeedbackStatus[])
-          .filter((s) => s !== r.status)
-          .map((s) => (
-            <form key={s} action={setFeedbackStatusAction}>
-              <input type="hidden" name="id" value={r.id} />
-              <input type="hidden" name="status" value={s} />
-              <Button type="submit" size="sm" variant="secondary">
-                Mark as {FEEDBACK_STATUS[s].toLowerCase()}
-              </Button>
-            </form>
-          ))}
-      </div>
+      {canManage && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {(Object.keys(FEEDBACK_STATUS) as FeedbackStatus[])
+            .filter((s) => s !== r.status)
+            .map((s) => (
+              <form key={s} action={setFeedbackStatusAction}>
+                <input type="hidden" name="id" value={r.id} />
+                <input type="hidden" name="status" value={s} />
+                <Button type="submit" size="sm" variant="secondary">
+                  Mark as {FEEDBACK_STATUS[s].toLowerCase()}
+                </Button>
+              </form>
+            ))}
+        </div>
+      )}
     </Card>
   );
 }
@@ -114,8 +116,9 @@ function ResponseCard({ r }: { r: FeedbackRow }) {
 export default async function AdminFeedbackPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireContext("/admin/feedback");
-  const [summary, rows] = await Promise.all([feedbackSummary(ctx.user.id), listFeedback(ctx.user.id)]);
+  const [summary, { access, rows }] = await Promise.all([feedbackSummary(ctx.user.id), listFeedback(ctx.user.id)]);
   const counted = summary.totals.COUNTED;
+  const full = access === "FULL";
   return (
     <div>
       <PageHeader
@@ -126,13 +129,20 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
             <Button href="/feedback" variant="secondary" size="sm">
               Open the form
             </Button>
-            <a href="/api/v1/admin/feedback.csv" className={buttonClass("secondary", "sm")} download>
-              Download CSV
-            </a>
+            {full && (
+              <a href="/api/v1/admin/feedback.csv" className={buttonClass("secondary", "sm")} download>
+                Download CSV
+              </a>
+            )}
           </>
         }
       />
       <Flash ok={sp.ok} error={sp.error} />
+      {!full && (
+        <Notice tone="info" className="mb-4" title="You are signed in with a sample account">
+          Sample accounts are public, so you see the totals and only the responses whose authors agreed to be quoted, without contact details. Only the Cadenro team&apos;s own staff accounts can see every response, mark responses or download them.
+        </Notice>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Stat label="Counted responses" value={counted} hint={`${summary.totals.TEAM} team, ${summary.totals.EXCLUDED} excluded`} />
@@ -158,15 +168,19 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
         <Breakdown title="Device" options={DEVICES} counts={summary.devices} />
       </div>
 
-      <h2 className="mt-8 text-lg font-semibold">Every response</h2>
+      <h2 className="mt-8 text-lg font-semibold">{full ? "Every response" : "Responses people agreed to have quoted"}</h2>
       {rows.length === 0 ? (
         <div className="mt-3">
-          <EmptyState title="No feedback yet" body="Responses appear here as soon as someone sends the form at /feedback." action={<Button href="/feedback">Open the form</Button>} />
+          <EmptyState
+            title={full ? "No feedback yet" : "Nothing to show yet"}
+            body={full ? "Responses appear here as soon as someone sends the form at /feedback." : "No one who sent feedback has agreed to be quoted yet."}
+            action={<Button href="/feedback">Open the form</Button>}
+          />
         </div>
       ) : (
         <ul className="mt-3 space-y-3">
           {rows.map((r) => (
-            <ResponseCard key={r.id} r={r} />
+            <ResponseCard key={r.id} r={r} canManage={full} />
           ))}
         </ul>
       )}
