@@ -421,10 +421,10 @@ export default async function LandingPage() {
               </ul>
               <div className="mt-8 flex flex-wrap gap-3">
                 <Link
-                  href="/for-vendors"
+                  href="/for-vendors#planner"
                   className={buttonClass("accent", "lg")}
                 >
-                  Kitchen tools
+                  Try the planner
                 </Link>
                 <Link
                   href="/auth/sign-in?as=owner"
