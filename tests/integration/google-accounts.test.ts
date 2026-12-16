@@ -53,12 +53,17 @@ describe("findOrCreateGoogleUser", () => {
   });
 
   it("converges concurrent first sign-ins for one Google account on a single user", async () => {
-    const results = await Promise.all(Array.from({ length: 6 }, () => findOrCreateGoogleUser(profile())));
-    const ids = new Set(results.map((r) => (r.ok ? r.userId : r.reason)));
-    expect(ids.size).toBe(1);
-    expect(results.filter((r) => r.ok && r.created)).toHaveLength(1);
+    // Several rounds: on a fast machine one request can miss the Google link and then see the new account by
+    // email, which used to answer "exists" (first seen in CI). Each round is a different Google account.
+    for (let round = 1; round <= 5; round++) {
+      const who = profile({ sub: `google-sub-race-${round}`, email: `race${round}@example.com` });
+      const results = await Promise.all(Array.from({ length: 6 }, () => findOrCreateGoogleUser(who)));
+      const ids = new Set(results.map((r) => (r.ok ? r.userId : r.reason)));
+      expect(ids.size).toBe(1);
+      expect(results.filter((r) => r.ok && r.created)).toHaveLength(1);
+    }
     const count = await one<{ n: number }>("select count(*)::int as n from users");
-    expect(count?.n).toBe(1);
+    expect(count?.n).toBe(5);
   });
 
   it("keeps different Google accounts apart even when one later reuses an address", async () => {

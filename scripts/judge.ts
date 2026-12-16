@@ -13,7 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { manifest } from "../src/lib/project/manifest";
 
-type Assertion = { title: string; fullName?: string; status: string };
+type Assertion = { title: string; fullName?: string; status: string; failureMessages?: string[] };
 type FileResult = { name: string; assertionResults: Assertion[] };
 
 interface Claim {
@@ -72,10 +72,15 @@ try {
 const all = files.flatMap((f) => f.assertionResults.map((a) => ({ file: f.name.replace(/\\/g, "/"), ...a })));
 const passed = all.filter((a) => a.status === "passed").length;
 const failed = all.filter((a) => a.status === "failed");
+/** The test's title and the first line of its error, so a failed run (for example in CI) says why. */
+const failure = (a: Assertion) => {
+  const why = (a.failureMessages?.[0] ?? "").split("\n")[0]!.trim();
+  return why ? `${a.title}: ${why.slice(0, 240)}` : a.title;
+};
 results.push({
   name: `All tests: ${passed} of ${all.length} passed, on a real PostgreSQL for the integration suite`,
   ok: failed.length === 0 && all.length > 0,
-  detail: `${((Date.now() - started) / 1000).toFixed(0)}s${failed.length ? `\n  failed: ${failed.map((f) => f.title).join("\n  failed: ")}` : ""}`,
+  detail: `${((Date.now() - started) / 1000).toFixed(0)}s${failed.length ? `\n  failed: ${failed.map(failure).join("\n  failed: ")}` : ""}`,
 });
 print(results.at(-1)!);
 if (all.length === 0 || vitest.status !== 0) {

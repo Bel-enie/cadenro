@@ -131,7 +131,19 @@ export async function findOrCreateGoogleUser(p: { sub: string; email: string; na
           await q("update user_identities set last_used_at = now(), email = $2 where provider = 'google' and subject = $1", [p.sub, p.email], tx);
           return { ok: true, userId: linked.user_id, created: false };
         }
-        const taken = await one<{ id: string }>("select id from users where lower(email) = lower($1)", [p.email], tx);
+        // One statement, so a concurrent first sign-in that has just committed is seen with its Google link:
+        // the account it created is this person's, not a password account that happens to share the email.
+        const taken = await one<{ id: string; status: string; same_google: boolean }>(
+          `select u.id, u.status,
+                  exists (select 1 from user_identities i where i.user_id = u.id and i.provider = 'google' and i.subject = $2) as same_google
+             from users u where lower(u.email) = lower($1)`,
+          [p.email, p.sub],
+          tx,
+        );
+        if (taken?.same_google) {
+          if (taken.status !== "ACTIVE") return { ok: false, reason: "disabled" };
+          return { ok: true, userId: taken.id, created: false };
+        }
         if (taken) return { ok: false, reason: "exists" };
         const user = await one<{ id: string }>(
           "insert into users (email, password_hash, display_name) values ($1, null, $2) returning id",
@@ -170,6 +182,18 @@ export async function listMemberships(userId: string, client?: Tx): Promise<Memb
     client,
   );
   return rows.map((r) => ({ vendorId: r.vendor_id, role: r.role, vendorName: r.name, vendorSlug: r.slug }));
+}
+
+/** Of these kitchens, the one whose payment Cadenro verified most recently, or null if none has a paid order. */
+export async function latestPaidVendorId(vendorIds: string[], client?: Tx): Promise<string | null> {
+  if (vendorIds.length === 0) return null;
+  const row = await one<{ vendor_id: string }>(
+    `select vendor_id from orders where vendor_id = any($1::uuid[]) and payment_state = 'VERIFIED'
+      order by verified_at desc nulls last, created_at desc limit 1`,
+    [vendorIds],
+    client,
+  );
+  return row?.vendor_id ?? null;
 }
 
 export async function getMembership(userId: string, vendorId: string, client?: Tx): Promise<Membership | null> {
