@@ -1,0 +1,30 @@
+# Runs the same proof a judge can run locally: typecheck, lint, every test (the integration suite on a
+# disposable real PostgreSQL started by the tests themselves), then each README claim against the tests
+# that prove it. Needs no secrets and touches no hosted database or payment provider.
+name: judge
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: judge-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run judge
