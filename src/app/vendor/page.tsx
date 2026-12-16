@@ -269,7 +269,7 @@ export default async function VendorOverviewPage({
           hint={
             config().PAYMENT_MODE === "mock"
               ? "Paid portions not cooked yet"
-              : "Verified with Novac, not cooked yet"
+              : "Payment verified, not cooked yet"
           }
           icon={ClipboardList}
           tone={KPI_TONES.primary}
