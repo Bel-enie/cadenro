@@ -1,8 +1,22 @@
 # Test report
 
-**Project:** Cadenro · **Date:** 10 to 15 December 2026 · **Branch:** `main` (pushed to `github.com/Bel-enie/cadenro`; hosted demo at https://cadenro.vercel.app)
+**Project:** Cadenro · **Date:** 10 to 16 December 2026 · **Branch:** `main` (pushed to `github.com/Bel-enie/cadenro`; hosted demo at https://cadenro.vercel.app)
 
 Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
+
+## Run of 16 December 2026 (feedback, team admin access, webhook, team named; commit `f3e5bc5`)
+
+| Check | Result |
+|---|---|
+| `npm run judge` at `f3e5bc5` | **All 20 gates passed**: typecheck (24 s), lint (93 s), **235 of 235 tests** on a real PostgreSQL (318 s), and all 17 claims. Output in `JUDGE.md` |
+| New tests in that run | `tests/unit/feedback.test.ts` 9, `tests/integration/feedback.test.ts` 8 (including "does not credit a verified order to someone who answered while signed in to a shared sample account"), `tests/integration/staff-grants.test.ts` 3 |
+| `npx tsc --noEmit`, `npx eslint src scripts tests`, `npm run docs:check` | exit 0; "All 7 generated files match PROJECT_MANIFEST.json", 9/9 |
+| Production build after `GRANT_ADMIN_EMAILS` was set (redeploy of `08b0ca3`) | Build log: "Team admin grants: 1 granted, 0 already admin, 0 with no Google sign-in yet, 0 refused." The build of `f3e5bc5`: "0 granted, 1 already admin" |
+| Novac test webhook (Vercel request log) | `POST /api/v1/webhooks/novac` at 22:18:50, 23:16:50, 23:18:10 and 23:24:05 UTC on 15 December and 00:02:15 UTC on 16 December, each answered `200`. The log gives the country (US), not the sender's address |
+| Live pages after `f3e5bc5` | `/project`, `/help`, `/privacy` answer 200. The three names are on `/project` and in the structured data, the support inbox is on `/help` and `/privacy`, no placeholder text remains, and `/llms.txt` lists `/feedback`. `/project` screenshots at 1440 and 390 px inspected (byline and Team section) |
+| Feedback in production (15 December, `61ebdeb` and `336b32b`) | Build log "applied 0007_feedback.sql". `/feedback` 200; CSV signed out 401; cross-origin POST 403; an invalid role 422. Signed in as the public sample admin: the sample notice, no CSV link or status buttons, CSV 403 |
+| Google sign-in in production (15 December) | Sign-in and sign-up show Continue with Google with the sample accounts still listed; `/api/v1/auth/google/start` answers 303 to Google with the registered redirect URI, scope `openid email profile`, state and nonce. The account owner then signed in with Google |
+| Full suite before the sample-staff change (15 December) | 31 files, 230 of 230 (375 s) |
 
 ## Run of 15 December 2026, evening (presentation pass, commit `7b00f3f`)
 

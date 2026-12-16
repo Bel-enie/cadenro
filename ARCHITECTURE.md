@@ -56,7 +56,7 @@ flowchart TB
     events["events<br/>enquiries, quotations, checkEventFit"]
     notifications["notifications"]
     jobs["jobs<br/>runJobsOnce, dispatchOutbox"]
-    other["reviews · support · analytics · demo"]
+    other["reviews · feedback · support · analytics · demo"]
   end
 
   lib["src/lib<br/>db, auth, session, config, money, time"]
