@@ -31,14 +31,14 @@ npm run judge
 
 It needs no credential and no network: the integration tests start their own PostgreSQL. GitHub Actions runs the same command on every push to `main` ([workflow](.github/workflows/judge.yml)). It runs the typecheck, the lint and every test once, then prints each claim from the README (kept in `PROJECT_MANIFEST.json`) with ✓ only if every test it names ran and passed. A claim with fewer matching tests than expected fails, so a renamed or deleted test cannot pass silently.
 
-A real run on 16 December 2026, on this repository at commit `f3e5bc5`. Every gate passed. The 20 tests added since the previous recorded run cover the feedback form, its staff view and sample-account rules, and the deploy-time admin grant. The previous runs also passed every gate: 215 of 215 tests on 15 December at commit `7b00f3f`, 201 of 201 earlier that day at `5bb4e55`, and 184 of 184 (19 gates) on 12 December at `e3fd269`.
+A real run on 16 December 2026, on this repository with the code at commit `4804cce`. Every gate passed. The 3 tests added since the previous recorded run cover the sample staff accounts opening every sample kitchen, showing on /project only the feedback answers the team chose, and correcting the name shown with an answer. GitHub Actions ran the same judge on `4804cce` with the same result (run 49694498679). The previous runs also passed every gate: 235 of 235 tests on 16 December at commit `f3e5bc5`, 215 of 215 on 15 December at `7b00f3f`, 201 of 201 earlier that day at `5bb4e55`, and 184 of 184 (19 gates) on 12 December at `e3fd269`.
 
 ```
 Cadenro judge: every gate runs here, now. ✓ means it passed on this run.
 
-✓ Typecheck: tsc --noEmit  (24s)
-✓ Lint: eslint  (93s)
-✓ All tests: 235 of 235 passed, on a real PostgreSQL for the integration suite  (318s)
+✓ Typecheck: tsc --noEmit  (21s)
+✓ Lint: eslint  (77s)
+✓ All tests: 238 of 238 passed, on a real PostgreSQL for the integration suite  (276s)
 
 Claims, each held to the tests that prove it:
 
@@ -53,7 +53,7 @@ Claims, each held to the tests that prove it:
 ✓ One kitchen's staff cannot read or change another kitchen's menu, windows or orders  (4 tests in catalog.test.ts, fulfilment.test.ts)
 ✓ The cooking plan is deterministic and states the exact shortfall instead of hiding it  (12 tests in planner.test.ts)
 ✓ An event booking counts only after its payment is verified, and only the latest quotation can be accepted  (10 tests in events.test.ts)
-✓ Sample data refreshes for the coming days without deleting or changing any order  (3 tests in demo-refresh.test.ts)
+✓ Sample data refreshes for the coming days without deleting or changing any order  (4 tests in demo-refresh.test.ts)
 ✓ Only a student who collected an order can review it, once  (2 tests in reviews.test.ts)
 ✓ A wrong configuration refuses to start: no simulated payments with real data, no live money without opt-in  (11 tests in config.test.ts)
 ✓ Kitchen notifications are delivered once, even when a handler crashes and retries  (2 tests in fulfilment.test.ts, vendor-notifications.test.ts)

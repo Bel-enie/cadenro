@@ -230,7 +230,7 @@ Code: [`src/app/admin`](src/app/admin), [`src/modules/support/index.ts`](src/mod
 
 > Hypothesis, not validated with kitchens.
 
-- A small per-order platform fee, shown as its own line at checkout. The code supports it (PLATFORM_FEE_KOBO) and it is set to ₦0 today; as built, the fee is added to the student's total. Whether students, kitchens or both should carry it is an open pricing question for the pilot.
+- Proposed: a 3% fee to kitchens on each order verified with Novac, for example ₦54 on a ₦1,800 meal and ₦4,800 on a ₦160,000 event booking. These are illustrative numbers, not validated pricing: the fee is ₦0 today and nobody has been charged. As built, the code's platform fee (PLATFORM_FEE_KOBO) is shown as its own line at checkout and added to the student's total, so who finally carries it is still open for the pilot.
 - Catering bookings carry larger order values and could carry a separate fee.
 - Later, Novac split payments could pay each kitchen its share directly at payment time (evaluated, not enabled).
 
@@ -284,9 +284,9 @@ The full list: [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## Last verified
 
-Last checked on 2026-12-16. Checked against the code at commit f3e5bc5 (team named, feedback form, deploy-time admin grant) on 16 December 2026. GitHub Actions has run the same judge on every push since: at a42a43a, all 20 gates and 237 of 237 tests. Each run below names its own date and commit.
+Last checked on 2026-12-16. Checked against the code at commit 4804cce (homepage reviews with stars, pilot readiness on /project, feedback name correction) on 16 December 2026. GitHub Actions runs the same judge on every push: at 4804cce (run 49694498679), all 20 gates and 238 of 238 tests. Each run below names its own date and commit.
 
-- **Local run** (2026-12-16, commit `f3e5bc5`): `npm run judge`. All 20 gates passed: typecheck, lint, 235 of 235 tests, and all 17 claims. Recorded in [JUDGE.md](JUDGE.md).
+- **Local run** (2026-12-16, commit `4804cce`): `npm run judge`. All 20 gates passed: typecheck, lint, 238 of 238 tests, and all 17 claims. Recorded in [JUDGE.md](JUDGE.md).
 - **Hosted run** (2026-12-12, commit `e3fd269`): `npm run e2e:smoke against https://cadenro.vercel.app`. 81 of 81 checks passed in Novac test mode, with a card payment made with Novac's documented test card; 2 checks that need the payment simulator were skipped. Recorded in [docs/test-report.md](docs/test-report.md).
 
 ## Check it yourself

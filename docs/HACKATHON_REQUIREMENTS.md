@@ -233,12 +233,12 @@ Read on 2026-12-15 from the event data the challenge page at https://build.gdgoa
 | The problem it solves | ready | Students queue in short breaks and at night and find meals sold out; kitchens cook from guesses and lose sales or food when demand swings. |
 | Code repository | ready | https://github.com/Bel-enie/cadenro |
 | Live link | ready | https://cadenro.vercel.app |
-| Demo | ready | A 2 minute 30 second recording of the live site in Novac test mode, docs/media/cadenro-demo.mp4 (recorded 15 and 16 December 2026). The live demo follows JUDGE.md and docs/DEMO_GUIDE.md. |
+| Demo | ready | A 2 minute 30 second recording of the live site in Novac test mode, docs/media/cadenro-demo.mp4 (recorded 15 and 16 December 2026), also on Google Drive: https://drive.google.com/file/d/1NAEJYxOtpVMAlJ-XCk6kiaGbswr6VMmY/view. The live demo follows JUDGE.md and docs/DEMO_GUIDE.md. |
 | Submitted on build.gdgoau.com before the deadline | needs manual verification | 16 December 2026, 11:59 PM WAT |
 
 ## Last verified
 
-Last checked on 2026-12-16. Checked against the code at commit f3e5bc5 (team named, feedback form, deploy-time admin grant) on 16 December 2026. GitHub Actions has run the same judge on every push since: at a42a43a, all 20 gates and 237 of 237 tests. Each run below names its own date and commit.
+Last checked on 2026-12-16. Checked against the code at commit 4804cce (homepage reviews with stars, pilot readiness on /project, feedback name correction) on 16 December 2026. GitHub Actions runs the same judge on every push: at 4804cce (run 49694498679), all 20 gates and 238 of 238 tests. Each run below names its own date and commit.
 
-- **Local run** (2026-12-16, commit `f3e5bc5`): `npm run judge`. All 20 gates passed: typecheck, lint, 235 of 235 tests, and all 17 claims. Recorded in [JUDGE.md](../JUDGE.md).
+- **Local run** (2026-12-16, commit `4804cce`): `npm run judge`. All 20 gates passed: typecheck, lint, 238 of 238 tests, and all 17 claims. Recorded in [JUDGE.md](../JUDGE.md).
 - **Hosted run** (2026-12-12, commit `e3fd269`): `npm run e2e:smoke against https://cadenro.vercel.app`. 81 of 81 checks passed in Novac test mode, with a card payment made with Novac's documented test card; 2 checks that need the payment simulator were skipped. Recorded in [docs/test-report.md](test-report.md).

@@ -4,7 +4,7 @@
 
 A student picks dishes from one campus kitchen, chooses a pickup time that still has room, and pays through **Novac**. The order counts as paid only when Cadenro has asked Novac itself; the browser's word is never enough. Paid orders become the kitchen's cooking plan. The kitchen marks each order cooking, then ready. The student collects it with a pickup code that works once, at that kitchen only. Both sides then see the same completed handover and the same ledger row.
 
-**[Live app](https://cadenro.vercel.app)** · [Demo video (2:30)](docs/media/cadenro-demo.mp4) · [Why we built Cadenro](https://cadenro.vercel.app/project) · [Project overview](PROJECT.md) · [Architecture](ARCHITECTURE.md) · [Judge in 3 minutes](JUDGE.md) · [Demo script](docs/DEMO_GUIDE.md) · [Novac integration](docs/NOVAC_INTEGRATION.md) · [Decisions](docs/DECISIONS.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · Run the proof: `npm run judge`
+**[Live app](https://cadenro.vercel.app)** · [Demo video (2:30)](https://drive.google.com/file/d/1NAEJYxOtpVMAlJ-XCk6kiaGbswr6VMmY/view) ([file in repo](docs/media/cadenro-demo.mp4)) · [Why we built Cadenro](https://cadenro.vercel.app/project) · [Project overview](PROJECT.md) · [Architecture](ARCHITECTURE.md) · [Judge in 3 minutes](JUDGE.md) · [Demo script](docs/DEMO_GUIDE.md) · [Novac integration](docs/NOVAC_INTEGRATION.md) · [Decisions](docs/DECISIONS.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · Run the proof: `npm run judge`
 
 [![judge](https://github.com/Bel-enie/cadenro/actions/workflows/judge.yml/badge.svg)](https://github.com/Bel-enie/cadenro/actions/workflows/judge.yml)
 

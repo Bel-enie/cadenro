@@ -4,6 +4,15 @@
 
 Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
 
+## Run of 16 December 2026, latest (consistency pass before submission; code at `4804cce`)
+
+| Check | Result |
+|---|---|
+| `npm run judge` on this machine, code at `4804cce` | **All 20 gates passed**: typecheck (21 s), lint (77 s), **238 of 238 tests** on a real PostgreSQL (276 s), and all 17 claims. Output in `JUDGE.md` |
+| An earlier local run the same night | **Failed 2 of 20 gates, 237 of 238 tests**: the generated documents were out of date because `PROJECT_MANIFEST.json` was edited while the run was going. After `npm run docs:generate` the run above passed |
+| GitHub Actions, `npm run judge` at `4804cce` (run 49694498679) | **Passed: all 20 gates**, typecheck (8 s), lint (10 s), **238 of 238 tests** (17 s), all 17 claims |
+| Changes checked | Documentation only: the proposed 3% fee in the business model, the Google Drive link to the demo video, and test counts brought up to date. No application code changed |
+
 ## Run of 16 December 2026, later (CI, sample kitchen access, published feedback; commits `85948da` to `a42a43a`)
 
 | Check | Result |

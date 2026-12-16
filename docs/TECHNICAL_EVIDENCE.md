@@ -8,9 +8,9 @@ Each technical claim, the tests that prove it and the code behind it, then how p
 
 ## Last verified
 
-Last checked on 2026-12-16. Checked against the code at commit f3e5bc5 (team named, feedback form, deploy-time admin grant) on 16 December 2026. GitHub Actions has run the same judge on every push since: at a42a43a, all 20 gates and 237 of 237 tests. Each run below names its own date and commit.
+Last checked on 2026-12-16. Checked against the code at commit 4804cce (homepage reviews with stars, pilot readiness on /project, feedback name correction) on 16 December 2026. GitHub Actions runs the same judge on every push: at 4804cce (run 49694498679), all 20 gates and 238 of 238 tests. Each run below names its own date and commit.
 
-- **Local run** (2026-12-16, commit `f3e5bc5`): `npm run judge`. All 20 gates passed: typecheck, lint, 235 of 235 tests, and all 17 claims. Recorded in [JUDGE.md](../JUDGE.md).
+- **Local run** (2026-12-16, commit `4804cce`): `npm run judge`. All 20 gates passed: typecheck, lint, 238 of 238 tests, and all 17 claims. Recorded in [JUDGE.md](../JUDGE.md).
 - **Hosted run** (2026-12-12, commit `e3fd269`): `npm run e2e:smoke against https://cadenro.vercel.app`. 81 of 81 checks passed in Novac test mode, with a card payment made with Novac's documented test card; 2 checks that need the payment simulator were skipped. Recorded in [docs/test-report.md](test-report.md).
 
 ## Claims and their proof
