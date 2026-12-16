@@ -30,7 +30,7 @@ export function modeCopy() {
         ? {
             label: "Test payments",
             detail:
-              "Checkout runs on Novac's test environment with test cards. No real money is charged.",
+              "Checkout runs on Novac's test environment with test cards. No real money is charged. Live payments are not available to Cadenro yet; we will switch them on as soon as they are.",
             tone: "info" as const,
           }
         : {
@@ -46,7 +46,7 @@ export function modeCopy() {
     c.PAYMENT_MODE === "mock"
       ? "Payments are simulated; no money moves."
       : c.PAYMENT_MODE === "novac_sandbox"
-        ? "Payments run in Novac test mode; no real money is charged."
+        ? "Payments run in Novac test mode until live payments are available to us; no real money is charged."
         : null;
   const footnote =
     [sample ? "Menus, prices and reviews are illustrative." : null, paymentsNote]

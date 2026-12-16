@@ -1306,7 +1306,7 @@
     },
     {
       "title": "Live Novac payments",
-      "detail": "After merchant approval, with the live-mode gates already in place.",
+      "detail": "As soon as live payments are available to Cadenro (after Novac's merchant approval), with the live-mode gates already in place.",
       "status": "planned"
     },
     {
@@ -1338,8 +1338,8 @@
   "limitations": [
     {
       "area": "Payments",
-      "limitation": "Novac runs in test mode only; no real money has moved.",
-      "mitigation": "Live mode is locked behind pilot data, live keys, an explicit opt-in and merchant approval."
+      "limitation": "Novac runs in test mode only, because live payments were not available to the team in time; no real money has moved.",
+      "mitigation": "Live mode is built and locked behind pilot data, live keys, an explicit opt-in and merchant approval. The team will switch it on as soon as live payments are available."
     },
     {
       "area": "Payments",
@@ -1460,7 +1460,7 @@
         ],
         "implications": "A kitchen can cook from Cadenro's paid figures without double-checking them, and a student is never charged twice or for a plate that does not exist.",
         "limitations": [
-          "Novac test mode only; live payments need merchant approval.",
+          "Novac test mode only, because live payments are not available to the team yet; they need merchant approval and will be switched on once available.",
           "Declines cannot be produced in Novac's test environment, so they are tested with stubbed responses.",
           "Novac's webhooks are unsigned, so a webhook only prompts Cadenro's own check; the first test-mode webhook reached production on 15 December 2026."
         ]

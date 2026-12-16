@@ -84,7 +84,7 @@ Read on 2026-12-15 from the event data the challenge page at https://build.gdgoa
 
 ### Limits
 
-- Novac test mode only; live payments need merchant approval.
+- Novac test mode only, because live payments are not available to the team yet; they need merchant approval and will be switched on once available.
 - Declines cannot be produced in Novac's test environment, so they are tested with stubbed responses.
 - Novac's webhooks are unsigned, so a webhook only prompts Cadenro's own check; the first test-mode webhook reached production on 15 December 2026.
 

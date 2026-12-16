@@ -8,7 +8,7 @@ A student picks dishes from one campus kitchen, chooses a pickup time that still
 
 [![judge](https://github.com/Bel-enie/cadenro/actions/workflows/judge.yml/badge.svg)](https://github.com/Bel-enie/cadenro/actions/workflows/judge.yml)
 
-Built by **Team Offscript** (Eniola Akingbade, team lead and an OAU student; Jayeoba Victor; David Adedeji) for the GDG OAU Builders Jam 2026. The specification documents in `docs/` use the working name "Demanova". Payments run in **Novac test mode**: no real money has moved.
+Built by **Team Offscript** (Eniola Akingbade, team lead and an OAU student; Jayeoba Victor; David Adedeji) for the GDG OAU Builders Jam 2026. The specification documents in `docs/` use the working name "Demanova". Payments run in **Novac test mode**: no real money has moved. Live payments were not available to the team in time; we will switch them on as soon as they are.
 
 ## Claims, and where each one is proved
 
@@ -178,7 +178,7 @@ PROJECT_MANIFEST.json  what the project says about itself, in one place; read by
 
 ## Known limitations
 
-- **Novac test mode only.** No real money has moved, and live mode is locked behind pilot data, live keys and an explicit opt-in. Novac's test webhook has reached production since 15 December 2026; it only prompts Cadenro's own check, and the return page and the poller verify payments without it.
+- **Novac test mode only.** Live payments were not available to the team in time, so no real money has moved; live mode is built, will be switched on as soon as live payments are available, and stays locked behind pilot data, live keys and an explicit opt-in. Novac's test webhook has reached production since 15 December 2026; it only prompts Cadenro's own check, and the return page and the poller verify payments without it.
 - **The kitchens are a demo for the presentation.** Riverside Rice Corner and Sunrise Amala Spot are invented. The other eight use the names of Ile-Ife restaurants the team chose for the presentation, with invented menus and prices. None of them has agreed to anything or joined Cadenro; onboarding them would come first.
 - **Reviews on the live app come from seeded orders** that went through the real flow: paid, cooked, and collected with the pickup code. They exist only on the two invented kitchens; the eight restaurant-named kitchens have none.
 - **No pilot has run**, so no outcome is claimed: no waste reduction, no time saved, no user count.

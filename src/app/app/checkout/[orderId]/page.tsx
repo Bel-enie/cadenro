@@ -66,6 +66,8 @@ export default async function CheckoutPage({
           <Badge tone="info">Test payments</Badge> This checkout runs on
           Novac&apos;s test environment, so no real money is charged. We still
           confirm every result with Novac before your order counts as paid.
+          Live payments are not available to Cadenro yet; we will switch them on
+          as soon as they are.
           <p className="mt-2 text-xs">
             Test card from Novac&apos;s documentation:{" "}
             <span className="font-mono">{NOVAC_TEST_CARD.number}</span>, expiry{" "}

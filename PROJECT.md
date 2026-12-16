@@ -257,7 +257,7 @@ Code: [`src/app/admin`](src/app/admin), [`src/modules/support/index.ts`](src/mod
 Nothing in this list is built. *Planned* means we intend to build it; *evaluated* means we looked at it and decided when it would be worth building.
 
 - **Pilot with one kitchen** (planned). Real menus with permission, consenting testers and measured outcomes.
-- **Live Novac payments** (planned). After merchant approval, with the live-mode gates already in place.
+- **Live Novac payments** (planned). As soon as live payments are available to Cadenro (after Novac's merchant approval), with the live-mode gates already in place.
 - **Forecasting from measured data** (planned). Walk-in demand estimates from recorded production logs, always shown apart from paid demand and never cooked against silently.
 - **Planner-aware pickup suggestions** (planned). Suggest pickup times the kitchen can actually cook for.
 - **Split payments to kitchens** (evaluated). Settle each kitchen's share directly once refunds and reversals have a tested path.
@@ -268,7 +268,7 @@ Nothing in this list is built. *Planned* means we intend to build it; *evaluated
 
 | Area | Limitation | What we do about it |
 |---|---|---|
-| Payments | Novac runs in test mode only; no real money has moved. | Live mode is locked behind pilot data, live keys, an explicit opt-in and merchant approval. |
+| Payments | Novac runs in test mode only, because live payments were not available to the team in time; no real money has moved. | Live mode is built and locked behind pilot data, live keys, an explicit opt-in and merchant approval. The team will switch it on as soon as live payments are available. |
 | Payments | Only Novac's test-mode webhook is set up; the first one reached the production URL on 15 December 2026. There are no live keys, so there is no live webhook, and Novac's webhooks are unsigned. | A webhook only prompts Cadenro's own check with Novac; the return page and the background poller verify payments without it. |
 | Payments | Novac's test environment cannot produce a declined payment; its failure test card is charged successfully. | Failed, abandoned and reversed payments are tested against Novac's documented responses with a stubbed HTTP layer. |
 | Evidence | The kitchens, menus, prices and reviews on the live site are sample data, and no pilot has run. | A line on every public page says so; a pilot measurement plan is written down. |
