@@ -57,7 +57,26 @@ The app refuses to boot on unsafe combinations: a live key in sandbox mode, a te
 | Initiate hosted checkout | `POST /api/v1/initiate` | public | Body: `transactionReference` (16–50 chars, unique), `amount` (naira), `currency` `NGN`, `checkoutCustomerData` (email, first and last name), `redirectUrl`, `metaData` (a JSON string). Returns `data.paymentRedirectUrl`. |
 | Verify a checkout | `GET /api/v1/checkout/{transactionReference}/verify` | secret | Returns `status` (`pending`, `successful`, `failed`, `abandoned`, `reversed`, …), `amount`, `currency`, `domain` (`test`/`live`), `checkoutMetadata`. 404 = unknown reference. |
 
-Not used, and why: refunds (`POST /api/v1/refund`) are recorded manually by support with evidence, because the documentation warns that the refund API's response "doesn't confirm that the customer has been refunded" for hosted-card payments; split payments and payouts are not enabled; see "Split payments" below.
+## Which Novac features Cadenro uses, and why
+
+Checked on 16 December 2026 against Novac's developer documentation (developer.novacpayment.com).
+
+Cadenro is pay-per-order. A student pays for one order from one kitchen, into one merchant account, and the kitchen cooks only after Cadenro has checked the payment with Novac. That needs three things from Novac:
+
+| Used | Why we picked it |
+|---|---|
+| Hosted checkout (`POST /api/v1/initiate`) | Novac's own page takes the payment, so Cadenro never handles card details. Each payment attempt has its own reference; if Novac's answer is lost, the retry asks Novac about that same reference first, so nobody is charged twice. |
+| Verify (`GET /api/v1/checkout/{ref}/verify`) | The only thing that turns an order paid. Cadenro checks the status, amount, currency, test or live, and its own per-payment code. A browser return or a webhook is never enough on its own. |
+| Webhooks, with polling as a fallback | A fast signal to run the check above. Novac's webhooks are unsigned, so they only trigger verify; if none arrives, the poller keeps asking. |
+
+The other Novac features we looked at, and why each is left out:
+
+| Not used | Why not |
+|---|---|
+| Refund (`POST /api/v1/refund`) and partial refund (`POST /api/v1/partial-refund`) | Novac's refund guide says: "Don't use the refund API for apple_pay or hosted_card payments, or for card payments completed on the hosted page. Its response doesn't confirm that the customer has been refunded." Every Cadenro payment is made on the hosted page. The guide says to contact Novac support with the transaction reference instead, so support does that and records the refund in Cadenro with evidence. The refund pages also disagree with each other on which key to use, whether a full refund takes an amount, and in what unit. |
+| Virtual accounts (`POST /api/v1/virtual-account`) | A bank account number Novac issues, for example one reserved for a customer, that people pay into by bank transfer. It suits a wallet that students top up. Cadenro has no wallet by design: each order is paid at checkout, so there is no balance to top up. |
+| Transfers (`POST /api/v1/transfers`) | Transfers send money out to a bank account, which here would mean paying kitchens. Cadenro makes no automatic payouts: that needs live merchant approval, kitchens with checked bank accounts, and a tested path for payouts that fail or must be reversed. Until then each kitchen's share is kept in a per-kitchen ledger. |
+| Split payment (`POST /api/v1/split-payment`) | Novac describes it as dividing "a single transaction's settlement between your primary account and one or more sub-settlement accounts". It is the planned way to pay each kitchen its share at the moment of payment, once kitchens are onboarded; see "Split payments" below. |
 
 ## Payment lifecycle
 

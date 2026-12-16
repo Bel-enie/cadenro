@@ -149,7 +149,7 @@ Start with [PROJECT.md](PROJECT.md) for the whole story, or with the page [Why w
 | [docs/INNOVATION.md](docs/INNOVATION.md) | The central idea, how the cooking plan is made, and what is not built (*from the manifest*) |
 | [JUDGE.md](JUDGE.md) | The three-minute walkthrough on the live app, and a real `npm run judge` run |
 | [docs/DEMO_GUIDE.md](docs/DEMO_GUIDE.md) | The two-browser demo script, every test account, and the seeded scenario |
-| [docs/NOVAC_INTEGRATION.md](docs/NOVAC_INTEGRATION.md) | The Novac calls Cadenro makes and why, the modes, the redacted sandbox evidence, and rollback |
+| [docs/NOVAC_INTEGRATION.md](docs/NOVAC_INTEGRATION.md) | The Novac calls Cadenro makes and why, the Novac features it leaves out (refunds, virtual accounts, transfers, split payment) and why, the modes, the redacted sandbox evidence, and rollback |
 | [docs/novac-contract.md](docs/novac-contract.md) | The provider contract as documented, and what Cadenro does not rely on |
 | [docs/test-report.md](docs/test-report.md) | Every command that was run, with its result, including each hosted smoke run |
 | [docs/IMPLEMENTATION_STATUS.md](docs/IMPLEMENTATION_STATUS.md) | What is done (with evidence), blocked or deferred |
