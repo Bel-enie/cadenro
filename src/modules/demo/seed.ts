@@ -188,6 +188,26 @@ export interface SeedSummary {
   accounts: typeof DEMO_ACCOUNTS;
 }
 
+/**
+ * The public sample staff accounts (owner, kitchen staff, pickup desk) can open every kitchen marked as sample
+ * data, so an order placed at any sample kitchen can be followed through to pickup. Never a real kitchen.
+ * Idempotent; returns how many memberships it added.
+ */
+export async function ensureSampleStaffAccess(): Promise<number> {
+  const rows = await q<{ vendor_id: string }>(
+    `insert into vendor_memberships (vendor_id, user_id, role)
+     select v.id, u.id, s.role
+       from vendors v
+       cross join (values ($1::text, 'OWNER'), ($2::text, 'KITCHEN'), ($3::text, 'PICKUP')) as s(email, role)
+       join users u on lower(u.email) = lower(s.email)
+      where v.is_demo
+     on conflict (vendor_id, user_id) do nothing
+     returning vendor_id`,
+    [DEMO_ACCOUNTS.owner.email, DEMO_ACCOUNTS.kitchen.email, DEMO_ACCOUNTS.pickup.email],
+  );
+  return rows.length;
+}
+
 export async function seedDemo(log: (m: string) => void = () => undefined): Promise<SeedSummary> {
   assertDemoEnvironment();
   const already = await one("select 1 from vendors where slug = 'riverside-rice-corner'");
@@ -270,6 +290,8 @@ export async function seedDemo(log: (m: string) => void = () => undefined): Prom
     }
     hours.push({ vendorId: vid, open: k.open, close: k.close, units: k.units });
   }
+
+  await ensureSampleStaffAccess();
 
   // Service days: fixture date and the following two days for every sample kitchen.
   const serviceDate = fixtureServiceDate();

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { resetDb } from "./fixtures";
+import { randomBytes } from "node:crypto";
+import { makeVendorFixture, resetDb } from "./fixtures";
 
 /**
  * Automatic sample-data freshness (cron, deploy and opportunistic runs) on a real PostgreSQL: it adds the coming days
@@ -8,7 +9,12 @@ import { resetDb } from "./fixtures";
 
 const { q, one, closePool } = await import("@/lib/db");
 const { localDateWAT, watToUtc } = await import("@/lib/time");
-const { seedDemo } = await import("@/modules/demo/seed");
+const { DEMO_ACCOUNTS, ensureSampleStaffAccess, seedDemo } = await import("@/modules/demo/seed");
+const { latestPaidVendorId, listMemberships } = await import("@/lib/auth");
+const { createHold } = await import("@/modules/reservations");
+const { startCheckout } = await import("@/modules/payments/checkout");
+const { settleMockTransaction } = await import("@/modules/payments/mock-provider");
+const { verifyAttempt } = await import("@/modules/payments/verify");
 const { refreshSampleData } = await import("@/modules/demo/refresh");
 
 const addDays = (date: string, n: number) => localDateWAT(new Date(watToUtc(date, "12:00").getTime() + n * 86_400_000));
@@ -92,5 +98,35 @@ describe("sample data refresh", () => {
     expect(await fixtureOrdersOn(later)).toBe(9);
     const dup = await one<{ n: number }>("select count(*)::int as n from (select vendor_id, local_date from service_days group by 1, 2 having count(*) > 1) x");
     expect(dup!.n).toBe(0);
+  }, 120_000);
+
+  it("gives the public sample staff accounts every sample kitchen, never a real one, and finds the kitchen paid most recently", async () => {
+    const sampleKitchens = (await one<{ n: number }>("select count(*)::int as n from vendors where is_demo"))!.n;
+    expect(sampleKitchens).toBeGreaterThan(2);
+    for (const [account, role] of [[DEMO_ACCOUNTS.owner, "OWNER"], [DEMO_ACCOUNTS.kitchen, "KITCHEN"], [DEMO_ACCOUNTS.pickup, "PICKUP"]] as const) {
+      const user = (await one<{ id: string }>("select id from users where lower(email) = lower($1)", [account.email]))!;
+      const memberships = await listMemberships(user.id);
+      expect(memberships).toHaveLength(sampleKitchens);
+      expect(new Set(memberships.map((m) => m.role))).toEqual(new Set([role]));
+    }
+
+    // A second kitchen: paid most recently, then marked as a real (non-sample) kitchen.
+    const other = await makeVendorFixture({ portions: 5, slotUnits: 5 });
+    const riverside = (await one<{ id: string }>("select id from vendors where slug = 'riverside-rice-corner'"))!.id;
+    expect(await latestPaidVendorId([riverside, other.vendorId])).toBe(riverside);
+    const hold = await createHold(other.studentId, { vendorId: other.vendorId, slotId: other.slotId, items: [{ menuItemId: other.itemIds[0], quantity: 1, menuVersion: 1 }] }, randomBytes(8).toString("hex"));
+    const checkout = await startCheckout(other.studentId, hold.orderId, randomBytes(8).toString("hex"));
+    await settleMockTransaction(checkout.merchantReference, { outcome: "success" });
+    await verifyAttempt(checkout.merchantReference, { type: "SYSTEM", id: null }, "poll");
+    expect(await latestPaidVendorId([riverside, other.vendorId])).toBe(other.vendorId);
+    expect(await latestPaidVendorId([])).toBeNull();
+
+    await q("update vendors set is_demo = false where id = $1", [other.vendorId]);
+    expect(await ensureSampleStaffAccess()).toBe(0);
+    const intruder = await one(
+      "select 1 from vendor_memberships m join users u on u.id = m.user_id where m.vendor_id = $1 and u.email like '%@demo.cadenro.test'",
+      [other.vendorId],
+    );
+    expect(intruder).toBeUndefined();
   }, 120_000);
 });

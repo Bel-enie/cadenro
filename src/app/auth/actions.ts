@@ -6,12 +6,14 @@ import { z } from "zod";
 import {
   authenticate,
   createSession,
+  latestPaidVendorId,
   rateLimit,
   registerUser,
   revokeSession,
 } from "@/lib/auth";
 import { isDomainError } from "@/lib/errors";
 import { safeNextPath } from "@/lib/redirects";
+import { rememberVendor } from "@/lib/vendor-context";
 import {
   clearSessionCookie,
   currentContext,
@@ -77,6 +79,12 @@ export async function signInAction(
   const session = await createSession(userId);
   await setSessionCookie(session.token, session.expiresAt);
   const ctx = await currentContext();
+  if (ctx && ctx.memberships.length > 1) {
+    // Several kitchens (the sample staff accounts have every sample kitchen): open the one that was paid most
+    // recently, and keep it until the person switches, so it does not change under them mid-session.
+    const latest = await latestPaidVendorId(ctx.memberships.map((m) => m.vendorId));
+    if (latest) await rememberVendor(latest);
+  }
   redirect(safeNextPath(next, ctx ? homeFor(ctx) : "/app"));
 }
 

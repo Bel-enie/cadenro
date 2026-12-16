@@ -5,7 +5,7 @@ import { startCheckout } from "@/modules/payments/checkout";
 import { mockProvider, settleMockTransaction } from "@/modules/payments/mock-provider";
 import { verifyAttempt } from "@/modules/payments/verify";
 import { createHold } from "@/modules/reservations";
-import { DEMO_ACCOUNTS, fixtureServiceDate, isSampleEnvironment, sampleSeedKey } from "./seed";
+import { DEMO_ACCOUNTS, ensureSampleStaffAccess, fixtureServiceDate, isSampleEnvironment, sampleSeedKey } from "./seed";
 
 /**
  * Keeps the sample tenant usable day after day without a reset. It only ever ADDS what is missing:
@@ -39,6 +39,8 @@ export async function refreshSampleData(now = new Date(), log: (m: string) => vo
   if (!isSampleEnvironment()) return out(false, "not a sample environment");
   const loaded = await one<{ value: string }>("select value from app_meta where key = 'demo_seed_version'");
   if (loaded?.value !== sampleSeedKey()) return out(false, "sample tenant not loaded at the current seed version");
+  const access = await ensureSampleStaffAccess();
+  if (access) log(`Sample staff accounts can now open ${access} more kitchen membership(s).`);
   const dates = [0, 1, 2].map((d) => addDays(fixtureDate, d));
   if (await upToDate(fixtureDate, dates[2]!)) return out(false, "up to date");
 

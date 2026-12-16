@@ -222,7 +222,7 @@ const SAMPLE_ROLES: Record<
   },
   owner: {
     label: "Kitchen owner",
-    detail: "Plan, menu, payouts",
+    detail: "Plan, menu, payments",
     icon: ChefHat,
   },
   kitchen: {
@@ -332,6 +332,9 @@ export function SignInForm({
           <p className="mt-1.5 text-xs leading-relaxed text-muted">
             These accounts exist only while Cadenro runs in test mode, which is
             why their passwords can be shown. Pick one to sign in as that role.
+            The three kitchen accounts can open every sample kitchen: they start
+            on the kitchen with the latest paid order, and the kitchen menu at
+            the top switches between them.
           </p>
           <ul className="mt-3 grid grid-cols-2 gap-2">
             {samples.map((a) => {
