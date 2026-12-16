@@ -55,7 +55,7 @@ The specification documents in docs/ (PRD, TRD, research and the master brief) a
 
 ## Who builds it
 
-Cadenro is built by Team Offscript for [Builders Jam 2026](https://build.gdgoau.com/), hosted by GDG on Campus OAU: Eniola Akingbade (team lead), Jayeoba Victor and David Adedeji.
+Cadenro is built by Team Offscript for [Builders Jam 2026](https://build.gdgoau.com/), hosted by GDG and Novac on Campus OAU: Eniola Akingbade (team lead), Jayeoba Victor and David Adedeji.
 
 Cadenro started on campus. The team lead, Eniola Akingbade, is a student at Obafemi Awolowo University, so the problem described here is one the team sees from the inside rather than from a brief.
 

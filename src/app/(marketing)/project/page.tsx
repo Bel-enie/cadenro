@@ -532,7 +532,8 @@ function TestersSection({ f }: { f: PublicFeedback }) {
     <Section id="testers" eyebrow="Testers" title="What testers said">
       <p className="max-w-3xl text-muted">
         From the public <Link href="/feedback" className="underline underline-offset-4 hover:text-primary">feedback form</Link>, by people
-        outside the team who tried Cadenro in Novac test mode. It is not a survey or a pilot: anyone can answer, and the team chooses which
+        outside the team who looked around or ordered on Cadenro while its payments run in Novac test mode. It is not a survey or a pilot:
+        anyone can answer, and the team chooses which
         answers to show, only from people who agreed to be quoted.
       </p>
       <p className="mt-4 text-sm">

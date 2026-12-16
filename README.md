@@ -189,7 +189,7 @@ The full list is in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
 ## Team
 
-Team Offscript, for [Builders Jam 2026](https://build.gdgoau.com/), hosted by GDG and NOVAC on Campus OAU:
+Team Offscript, for [Builders Jam 2026](https://build.gdgoau.com/), hosted by GDG and Novac on Campus OAU:
 
 - **Eniola Akingbade**, team lead, a student at Obafemi Awolowo University
 - **Jayeoba Victor**
