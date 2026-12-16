@@ -209,7 +209,9 @@ export interface FeedbackRow {
   quoteConsent: boolean;
   device: Device;
   signedIn: boolean;
-  /** The respondent was signed in and that account has an order whose payment Cadenro verified. */
+  /** Signed in with one of the public sample accounts, whose passwords are on the sign-in page: anyone could be behind it. */
+  sampleAccount: boolean;
+  /** Signed in with the respondent's own account (not a sample one), and that account has an order whose payment Cadenro verified. */
   verifiedOrder: boolean;
   status: FeedbackStatus;
 }
@@ -236,15 +238,21 @@ type DbRow = {
   quote_consent: boolean;
   device: Device;
   signed_in: boolean;
+  sample_account: boolean;
   verified_order: boolean;
   status: FeedbackStatus;
 };
+
+/** Sample accounts are shared and come with seeded paid orders, so their orders say nothing about who answered. */
+const SAMPLE_ACCOUNT_SQL = "exists (select 1 from users u where u.id = f.user_id and lower(u.email) like '%@demo.cadenro.test')";
+const VERIFIED_ORDER_SQL = `(not ${SAMPLE_ACCOUNT_SQL} and exists (select 1 from orders o where o.student_id = f.user_id and o.payment_state = 'VERIFIED'))`;
 
 const SELECT = `select f.id, f.created_at, f.role, f.tried, f.overall, f.ease, f.trust, f.would_use, f.food_frequency,
                       f.usual_wait, f.sold_out, f.kitchen_planning, f.kitchen_leftovers, f.preorders_help, f.liked,
                       f.improve, f.first_name, f.contact, f.quote_consent, f.device, f.status,
                       f.user_id is not null as signed_in,
-                      exists (select 1 from orders o where o.student_id = f.user_id and o.payment_state = 'VERIFIED') as verified_order
+                      ${SAMPLE_ACCOUNT_SQL} as sample_account,
+                      ${VERIFIED_ORDER_SQL} as verified_order
                  from feedback_responses f`;
 
 const toRow = (r: DbRow): FeedbackRow => ({
@@ -269,6 +277,7 @@ const toRow = (r: DbRow): FeedbackRow => ({
   quoteConsent: r.quote_consent,
   device: r.device,
   signedIn: r.signed_in,
+  sampleAccount: r.sample_account,
   verifiedOrder: r.verified_order,
   status: r.status,
 });
@@ -302,6 +311,7 @@ export interface FeedbackSummary {
   preordersHelp: Record<YesMaybeNo, number>;
   devices: Record<Device, number>;
   signedIn: number;
+  sampleAccount: number;
   verifiedOrder: number;
   quotable: number;
 }
@@ -338,13 +348,14 @@ export async function feedbackSummary(staffUserId: string): Promise<FeedbackSumm
     q<{ status: FeedbackStatus; n: string }>("select status, count(*)::text as n from feedback_responses group by status"),
     one<{
       overall: string | null; overall_n: string; ease: string | null; ease_n: string; trust: string | null; trust_n: string;
-      signed_in: string; verified_order: string; quotable: string;
+      signed_in: string; sample_account: string; verified_order: string; quotable: string;
     }>(
       `select avg(overall)::text as overall, count(overall)::text as overall_n,
               avg(ease)::text as ease, count(ease)::text as ease_n,
               avg(trust)::text as trust, count(trust)::text as trust_n,
               count(*) filter (where user_id is not null)::text as signed_in,
-              count(*) filter (where exists (select 1 from orders o where o.student_id = f.user_id and o.payment_state = 'VERIFIED'))::text as verified_order,
+              count(*) filter (where ${SAMPLE_ACCOUNT_SQL})::text as sample_account,
+              count(*) filter (where ${VERIFIED_ORDER_SQL})::text as verified_order,
               count(*) filter (where quote_consent and (liked is not null or improve is not null))::text as quotable
          from feedback_responses f where status = 'COUNTED'`,
     ),
@@ -373,6 +384,7 @@ export async function feedbackSummary(staffUserId: string): Promise<FeedbackSumm
     preordersHelp,
     devices,
     signedIn: Number(stats!.signed_in),
+    sampleAccount: Number(stats!.sample_account),
     verifiedOrder: Number(stats!.verified_order),
     quotable: Number(stats!.quotable),
   };
@@ -395,7 +407,7 @@ export async function setFeedbackStatus(staffUserId: string, id: string, status:
 const CSV_COLUMNS = [
   "created_at_utc", "status", "role", "tried", "overall", "ease", "trust", "would_use", "food_frequency", "usual_wait", "sold_out",
   "kitchen_planning", "kitchen_leftovers", "preorders_help", "liked", "improve", "first_name", "contact", "quote_consent", "device",
-  "signed_in", "verified_order",
+  "signed_in", "sample_account", "verified_order",
 ];
 
 /** CSV of every response, for the team's own staff accounts. Formula-injection safe (toCsv). The source hash is never exported. */
@@ -426,6 +438,7 @@ export async function feedbackCsv(staffUserId: string): Promise<string> {
       quote_consent: r.quoteConsent ? "yes" : "no",
       device: r.device,
       signed_in: r.signedIn ? "yes" : "no",
+      sample_account: r.sampleAccount ? "yes" : "no",
       verified_order: r.verifiedOrder ? "yes" : "no",
     })),
   );

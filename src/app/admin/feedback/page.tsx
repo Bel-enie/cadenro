@@ -69,7 +69,13 @@ function ResponseCard({ r, canManage }: { r: FeedbackRow; canManage: boolean }) 
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone={statusTone[r.status]}>{FEEDBACK_STATUS[r.status]}</Badge>
         <Badge>{FEEDBACK_ROLES[r.role]}</Badge>
-        {r.verifiedOrder ? <Badge tone="success">Placed a verified test order</Badge> : r.signedIn ? <Badge tone="info">Signed in</Badge> : null}
+        {r.verifiedOrder ? (
+          <Badge tone="success">Placed a verified test order</Badge>
+        ) : r.sampleAccount ? (
+          <Badge>Shared sample account</Badge>
+        ) : r.signedIn ? (
+          <Badge tone="info">Signed in</Badge>
+        ) : null}
         {r.quoteConsent && <Badge tone="info">May be quoted</Badge>}
         <span className="ml-auto text-xs text-muted">
           <TimeWAT iso={r.createdAt} withDate /> · {DEVICES[r.device]}
@@ -148,7 +154,7 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
         <Stat label="Counted responses" value={counted} hint={`${summary.totals.TEAM} team, ${summary.totals.EXCLUDED} excluded`} />
         <Stat label="Overall rating" value={stars(summary.ratings.overall)} hint={`${summary.ratings.overall.count} rated`} />
         <Stat label="Would use it" value={`${summary.wouldUse.YES} yes`} hint={`${summary.wouldUse.MAYBE} maybe, ${summary.wouldUse.NO} no`} />
-        <Stat label="Placed a verified test order" value={summary.verifiedOrder} hint={`${summary.signedIn} were signed in · ${summary.quotable} may be quoted`} />
+        <Stat label="Placed a verified test order" value={summary.verifiedOrder} hint={`With their own account. ${summary.signedIn} were signed in (${summary.sampleAccount} with a shared sample account) · ${summary.quotable} may be quoted`} />
       </div>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <Stat label="Ease of use" value={stars(summary.ratings.ease)} hint={`${summary.ratings.ease.count} rated`} />

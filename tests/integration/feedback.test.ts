@@ -122,6 +122,25 @@ describe("feedback responses on PostgreSQL", () => {
     expect(lines).toHaveLength(4);
   });
 
+  it("does not credit a verified order to someone who answered while signed in to a shared sample account", async () => {
+    await resetDb();
+    const admin = await staff("ADMIN");
+    const f = await makeVendorFixture({ portions: 5, slotUnits: 5 });
+    const hold = await createHold(f.studentId, { vendorId: f.vendorId, slotId: f.slotId, items: [{ menuItemId: f.itemIds[0], quantity: 1, menuVersion: 1 }] }, randomBytes(8).toString("hex"));
+    const checkout = await startCheckout(f.studentId, hold.orderId, randomBytes(8).toString("hex"));
+    await settleMockTransaction(checkout.merchantReference, { outcome: "success" });
+    await verifyAttempt(checkout.merchantReference, { type: "SYSTEM", id: null }, "poll");
+    await q("update users set email = $2 where id = $1", [f.studentId, `student-${randomBytes(4).toString("hex")}@demo.cadenro.test`]);
+
+    const { id } = await feedback.submitFeedback(answer({ tried: "BROWSED", liked: "Looked around" }), from(f.studentId));
+    const { rows } = await feedback.listFeedback(admin);
+    expect(rows.find((r) => r.id === id)).toMatchObject({ signedIn: true, sampleAccount: true, verifiedOrder: false });
+    expect(await feedback.feedbackSummary(admin)).toMatchObject({ signedIn: 1, sampleAccount: 1, verifiedOrder: 0 });
+    const [header, line] = (await feedback.feedbackCsv(admin)).split("\r\n");
+    expect(header).toContain("signed_in,sample_account,verified_order");
+    expect(line).toMatch(/,yes,yes,no$/);
+  });
+
   it("a public sample staff account sees totals and quotable responses only, never contact details, and changes nothing", async () => {
     await resetDb();
     const sample = await sampleStaff();
