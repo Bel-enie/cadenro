@@ -22,6 +22,7 @@ Cadenro is a campus food pre-order system built for Obafemi Awolowo University. 
 - [How it works](https://cadenro.vercel.app/how-it-works): An order from reservation and payment to pickup
 - [For kitchens](https://cadenro.vercel.app/for-vendors): What Cadenro gives a campus kitchen
 - [Help & FAQ](https://cadenro.vercel.app/help): Answers for students and kitchens
+- [Give feedback](https://cadenro.vercel.app/feedback): A short form for students, kitchens and organisers; the team reads every answer
 
 ## Source and documentation
 

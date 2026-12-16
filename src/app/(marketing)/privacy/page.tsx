@@ -7,7 +7,7 @@ export default function PrivacyPage() {
   return (
     <article className="prose-cadenro mx-auto max-w-3xl px-4 py-12 sm:px-6">
       <h1 className="text-3xl font-semibold tracking-tight">Privacy</h1>
-      <p className="mt-2 text-sm text-muted">Draft for the pilot. Last updated 15 December 2026. Written by {BRAND.team}, not legal counsel; it will be reviewed before any real-money pilot.</p>
+      <p className="mt-2 text-sm text-muted">Draft for the pilot. Last updated 16 December 2026. Written by {BRAND.team}, not legal counsel; it will be reviewed before any real-money pilot.</p>
 
       <h2 className="mt-8 text-xl font-semibold">What we collect</h2>
       <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-muted">
@@ -42,7 +42,7 @@ export default function PrivacyPage() {
         <a className="underline" href={`mailto:${BRAND.supportEmail}`}>
           {BRAND.supportEmail}
         </a>{" "}
-        (placeholder until the pilot support channel is agreed).
+        (read by the Cadenro team).
       </p>
     </article>
   );

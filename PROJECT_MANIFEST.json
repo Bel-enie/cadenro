@@ -49,7 +49,12 @@
   "team": {
     "name": "Team Offscript",
     "size": 3,
-    "memberNames": "The members are named in the hackathon submission rather than in the repository.",
+    "members": [
+      { "name": "Eniola Akingbade", "role": "Team lead" },
+      { "name": "Jayeoba Victor" },
+      { "name": "David Adedeji" }
+    ],
+    "origin": "Cadenro started on campus. The team lead, Eniola Akingbade, is a student at Obafemi Awolowo University, so the problem described here is one the team sees from the inside rather than from a brief.",
     "competition": {
       "name": "Builders Jam 2026",
       "host": "GDG on Campus OAU",
@@ -104,7 +109,7 @@
         "detail": "Requests for event food arrive as messages, with no structured quotation and no check that the kitchen can cook it in time alongside its other orders."
       }
     ],
-    "painPointBasis": "These pain points come from everyday campus experience and the sources below. We have not yet run structured interviews or a survey; the questions we would ask are in docs/RESEARCH.md, section 7.",
+    "painPointBasis": "These pain points come from everyday life at OAU, where the team lead studies, and from the sources below. We have not yet run structured interviews or a survey; the questions we would ask are in docs/RESEARCH.md, section 7.",
     "evidence": [
       {
         "id": "qatar-2019",
@@ -766,7 +771,7 @@
       "Roles: students; kitchen OWNER, MANAGER, KITCHEN and PICKUP memberships; platform SUPPORT and ADMIN. Authorisation is checked in the server modules on every read and write, and the workspace layouts gate pages.",
       "Mutating API routes check the request's origin; sign-in redirects only to local paths.",
       "Rate limits per IP and per account are kept in the database for sign-in, sign-up, holds, checkout, verification, code reads, scans, redemptions, events and reviews.",
-      "Continue with Google is implemented and tested with a stubbed token endpoint, but switched off until an OAuth client is configured."
+      "Continue with Google is switched on for cadenro.vercel.app since 15 December 2026, when the account owner created the OAuth client and signed in with Google on the production domain. The flow is also unit-tested with a stubbed token endpoint."
     ],
     "errorHandling": [
       "Unsafe configuration stops the app at boot (for example simulated payments with real data, or a test key in live mode).",
@@ -1266,7 +1271,8 @@
       "Completed, independently confirmed orders, excluding test orders",
       "Ready-on-time rate against the promised pickup time",
       "Pickup wait from recorded arrival to handover",
-      "Prepared, sold and leftover portions per dish and day, before and during the pilot"
+      "Prepared, sold and leftover portions per dish and day, before and during the pilot",
+      "Answers to the public feedback form at /feedback (ratings, whether people would use Cadenro, what they would change), counting only people outside the team"
     ]
   },
   "business": {
@@ -1337,8 +1343,8 @@
     },
     {
       "area": "Payments",
-      "limitation": "Novac's webhook is not yet delivering to the production URL (it must be set in the Novac dashboard).",
-      "mitigation": "The return page and the background poller verify payments; webhooks are only a speed-up."
+      "limitation": "Only Novac's test-mode webhook is set up; the first one reached the production URL on 15 December 2026. There are no live keys, so there is no live webhook, and Novac's webhooks are unsigned.",
+      "mitigation": "A webhook only prompts Cadenro's own check with Novac; the return page and the background poller verify payments without it."
     },
     {
       "area": "Payments",
@@ -1367,8 +1373,8 @@
     },
     {
       "area": "Accounts",
-      "limitation": "No password reset or email verification; Google sign-in is off until an OAuth client is configured.",
-      "mitigation": "Sessions are opaque, hashed and revocable; the Google flow is unit-tested."
+      "limitation": "No password reset or email verification, and an email that already has a password account cannot also sign in with Google.",
+      "mitigation": "Sessions are opaque, hashed and revocable; Continue with Google gives a way in without a password."
     },
     {
       "area": "Notifications",
@@ -1382,8 +1388,8 @@
     },
     {
       "area": "Support",
-      "limitation": "The support address is a placeholder.",
-      "mitigation": "A monitored inbox is required before any pilot."
+      "limitation": "Support is the team lead's own email inbox, with no ticketing and no agreed response time.",
+      "mitigation": "A shared support channel and response times are agreed with kitchens before any pilot."
     }
   ],
   "hackathon": {
@@ -1455,7 +1461,7 @@
         "limitations": [
           "Novac test mode only; live payments need merchant approval.",
           "Declines cannot be produced in Novac's test environment, so they are tested with stubbed responses.",
-          "The webhook is not yet configured in the Novac dashboard."
+          "Novac's webhooks are unsigned, so a webhook only prompts Cadenro's own check; the first test-mode webhook reached production on 15 December 2026."
         ]
       },
       {
@@ -1571,12 +1577,12 @@
       {
         "requirement": "Exactly 3 builders, no solo entries",
         "status": "needs manual verification",
-        "evidence": "The team confirms its three builders on the Builders Jam portal; team membership is not recorded in this repository."
+        "evidence": "The three builders are Eniola Akingbade (team lead), Jayeoba Victor and David Adedeji, named in the README and on /project. The registration itself is on the Builders Jam portal."
       },
       {
         "requirement": "The team lead is an OAU student",
         "status": "needs manual verification",
-        "evidence": "Confirmed by the team at registration; the repository cannot show it."
+        "evidence": "The team lead, Eniola Akingbade, is an OAU student, as declared at registration. The repository can name the lead but cannot prove enrolment."
       },
       {
         "requirement": "Working Novac payments",

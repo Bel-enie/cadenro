@@ -3,6 +3,6 @@ export const BRAND = {
   name: "Cadenro",
   team: "Team Offscript",
   tagline: "Demand meets intelligence.",
-  supportEmail: "support@cadenro.invalid", // placeholder domain: replace with a real monitored inbox before any pilot
+  supportEmail: "akingbadeeniola2020@gmail.com", // the team lead's inbox, monitored by the team
   referencePrefix: "CDN",
 } as const;

@@ -58,9 +58,8 @@ const sections = (
           <a className="underline" href={`mailto:${BRAND.supportEmail}`}>
             {BRAND.supportEmail}
           </a>{" "}
-          with your order reference (shown on the order page). This address is a
-          placeholder until the pilot support channel is agreed; it is not
-          monitored yet.
+          with your order reference (shown on the order page). The Cadenro team
+          reads this inbox.
         </>,
       ],
     ],

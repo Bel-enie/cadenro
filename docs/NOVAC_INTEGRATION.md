@@ -1,6 +1,6 @@
 # Novac integration
 
-**Status (11 December 2026):** Novac **test mode** is connected and running on the production deployment (`PAYMENT_MODE=novac_sandbox`). A real sandbox checkout was created, paid with Novac's documented test card, verified server-side by Cadenro and reflected in the kitchen's paid demand and planner. **Live mode is not enabled**: no real money has moved, and live mode needs pilot data, live keys and an explicit opt-in (see "Modes").
+**Status (11 December 2026):** Novac **test mode** is connected and running on the production deployment (`PAYMENT_MODE=novac_sandbox`). A real sandbox checkout was created, paid with Novac's documented test card, verified server-side by Cadenro and reflected in the kitchen's paid demand and planner. **Live mode is not enabled**: no real money has moved, and live mode needs pilot data, live keys and an explicit opt-in (see "Modes"). Since 15 December 2026, Novac's test-mode webhook also reaches production (see "Webhooks").
 
 How payment verification fits the rest of the system is drawn in [ARCHITECTURE.md](../ARCHITECTURE.md#how-a-payment-is-verified); the tests behind each payment claim are listed in [TECHNICAL_EVIDENCE.md](TECHNICAL_EVIDENCE.md).
 
@@ -78,7 +78,8 @@ Not used, and why: refunds (`POST /api/v1/refund`) are recorded manually by supp
 - Novac's webhooks are **unsigned** per the documentation. The only documented authenticity measure is the source IP `18.233.137.110`, which Novac says may change with notice.
 - Cadenro therefore treats every webhook as an untrusted hint: it records the payload, answers `200` (as Novac requires), and calls verify itself. A forged webhook cannot mark an order paid. Requests from outside the allowlist are additionally rate-limited.
 - If the webhook URL is not configured, nothing breaks. The order page verifies on return, and the poller retries pending attempts.
-- **Status on 12 December 2026: not delivering.** Vercel's request log shows no request to `/api/v1/webhooks/novac` after the test payments at 15:27, 15:29 and 15:31 UTC (`CDN-199M-RWVW-PAY1`, `CDN-0C2R-77TC-PAY1`, `CDN-J7XP-DGH8-PAY1`), although Novac retries three times at 5-second intervals. The URL has to be entered in the Novac dashboard by the account owner; once it is, the next test payment should show a `POST /api/v1/webhooks/novac` answered 200 in the Vercel logs, and the attempt's audit trail should show the webhook-triggered check.
+- **On 12 December 2026 nothing was delivered.** Vercel's request log showed no request to `/api/v1/webhooks/novac` after the test payments at 15:27, 15:29 and 15:31 UTC (`CDN-199M-RWVW-PAY1`, `CDN-0C2R-77TC-PAY1`, `CDN-J7XP-DGH8-PAY1`), because the URL was not yet entered in the Novac dashboard.
+- **Delivering since 15 December 2026.** The account owner entered the URL as the **test** webhook (the live webhook and both callback URL fields are left empty: Cadenro sends its return address with each checkout). After a test payment that evening, Vercel's request log shows `POST /api/v1/webhooks/novac` at 22:18:50 UTC answered `200`, and four more by 00:02 UTC on 16 December, all answered `200`. Vercel's log records the country (US) but not the sender's address, so these log lines do not show which requests passed the address check; either way each one only prompted Cadenro's own verify call. There are no live keys, so there is no live webhook.
 
 ## Merchant binding (the nonce)
 
@@ -143,7 +144,7 @@ Runs against `https://cadenro.vercel.app` on 12 December 2026, evening (commit `
 - **Hosted smoke run: 81 of 81** (2 simulator-only checks skipped). `CDN-E2RM-W0YN-PAY1` paid and verified; `CDN-ZM33-GV59-PAY1` left unpaid stayed unpaid and was cancelled.
 - **Event booking paid through Novac:** `CDN-199M-RWVW-PAY1`, ₦54,000 for 30 portions, accepted from a quotation, paid on the hosted page, verified, then confirmed on the enquiry and on the kitchen's orders and plan.
 - **Concurrency against the sandbox:** four checkouts at once with one key and three with different keys each produced one attempt and the same address; six verify calls at once after paying `CDN-J7XP-DGH8-PAY1` produced one verified attempt and one ledger line.
-- **Webhook:** none delivered (see "Webhooks").
+- **Webhook:** none delivered that day; the URL was entered on 15 December (see "Webhooks").
 
 Hosted smoke references from before 12 December (for example `CDN-HW7H-65AP-PAY1`) are not payment evidence; see "Earlier evidence was affected" above.
 
@@ -165,7 +166,7 @@ How each row was verified:
 | Amount and currency checked | Stubbed | **Pass.** `novac.test.ts`: amount mismatch is recorded as unmatched money with a case, and the order stays unpaid. `payments.test.ts` T12. Fractional amounts are refused before any call (`novac:check`) |
 | Test vs live domain checked | Stubbed | **Pass.** `novac.test.ts`: "quarantines a live-domain success seen by a sandbox deployment" |
 | Merchant binding | Stubbed + real sandbox | **Pass.** The nonce survives Novac's round trip (`novac:check`). A success without it is quarantined (`novac.test.ts`) |
-| Webhook source validation | Stubbed | **Pass in tests.** Only Novac's documented IP is trusted, and a webhook only triggers a verify; redelivery is recognised (`novac.test.ts`). **Not verified live:** the webhook URL is not yet set in the Novac dashboard |
+| Webhook source validation | Stubbed | **Pass in tests.** Only Novac's documented IP is trusted, and a webhook only triggers a verify; redelivery is recognised (`novac.test.ts`). **Delivered live in test mode:** five webhooks reached production on 15 and 16 December, each answered 200 (see "Webhooks"); the request log does not show their source address |
 | Idempotency | Stubbed + real sandbox | **Pass.** Concurrent verification gives exactly one ledger entry and one allocation (T10/T11). A lost create response resumes without a second charge (T13). Novac refused a duplicate reference (`novac:check`). The browser retry made no duplicate order |
 | Failed payment | Stubbed only | **Pass in tests; not verifiable in the sandbox.** `novac.test.ts`: "keeps watching a failed Novac payment". In the real sandbox the failure card verified `successful` (above) |
 | Abandoned payment | Real sandbox + stubbed | **Pass.** Novac's test environment answers `successful` with no channel for an abandoned checkout once it is checked. Cadenro keeps it unpaid (`CDN-WS6Q-J7QE`), and the poll waits five minutes before its first check of a new checkout. Unpaid holds expire and release exactly once (T08). Novac's documented `abandoned` status is covered with stubbed responses only |
@@ -191,7 +192,7 @@ The current design keeps one merchant account with a per-kitchen ledger, so spli
 ## Security notes
 
 - Keys live only in Vercel environment variables (marked sensitive) and the git-ignored `.env`. A repository scan before each push confirms that no key value is committed.
-- The test keys were shared in a chat during setup. **Regenerate them in the Novac dashboard after testing**, then update the two Vercel variables and redeploy.
+- The test keys shared in a chat during setup have been regenerated by the account owner and replaced in Vercel.
 - Every Novac call has an 8-second timeout. Responses are schema-validated. Unknown statuses are treated as not paid.
 
 ## Rollback

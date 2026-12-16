@@ -32,12 +32,15 @@ export const ManifestSchema = z.strictObject({
     workingName: text,
   }),
   executiveSummary: texts,
-  team: z.strictObject({
-    name: text,
-    size: z.number().int().positive(),
-    memberNames: text,
-    competition: z.strictObject({ name: text, host: text, url: z.url() }),
-  }),
+  team: z
+    .strictObject({
+      name: text,
+      size: z.number().int().positive(),
+      members: z.array(z.strictObject({ name: text, role: text.optional() })).min(1),
+      origin: text,
+      competition: z.strictObject({ name: text, host: text, url: z.url() }),
+    })
+    .refine((t) => t.members.length === t.size, { message: "team.size must equal the number of team.members" }),
   problem: z.strictObject({
     statement: text,
     whyWeChoseIt: texts,

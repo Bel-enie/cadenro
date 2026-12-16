@@ -72,11 +72,18 @@ export function sectionOverview(m: Manifest, _t: Target, level: number): string 
   );
 }
 
+/** "Eniola Akingbade (team lead), Jayeoba Victor and David Adedeji" */
+export function teamMemberList(m: Manifest): string {
+  const names = m.team.members.map((p) => (p.role ? `${p.name} (${p.role.charAt(0).toLowerCase()}${p.role.slice(1)})` : p.name));
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
 export function sectionTeam(m: Manifest, _t: Target, level: number): string {
   const c = m.team.competition;
   return join(
     H(level, "Who builds it"),
-    `${m.identity.name} is built by ${m.team.name}, a team of ${m.team.size}, for [${c.name}](${c.url}), hosted by ${c.host}. ${m.team.memberNames}`,
+    `${m.identity.name} is built by ${m.team.name} for [${c.name}](${c.url}), hosted by ${c.host}: ${teamMemberList(m)}.`,
+    m.team.origin,
   );
 }
 
@@ -599,6 +606,7 @@ const PUBLIC_PAGES: Array<[path: string, title: string, what: string]> = [
   ["/how-it-works", "How it works", "An order from reservation and payment to pickup"],
   ["/for-vendors", "For kitchens", "What Cadenro gives a campus kitchen"],
   ["/help", "Help & FAQ", "Answers for students and kitchens"],
+  ["/feedback", "Give feedback", "A short form for students, kitchens and organisers; the team reads every answer"],
 ];
 
 /** llms.txt: a short, linked summary in the llms.txt format, for language-model tools reading the site. */

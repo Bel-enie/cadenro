@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { ArrowRight, ChevronDown } from "lucide-react";
 import { Badge, buttonClass, cn } from "@/components/ui";
 import { manifest as m } from "@/lib/project/manifest";
-import { repoHref } from "@/lib/project/render";
+import { repoHref, teamMemberList } from "@/lib/project/render";
 import { EVENT_ORDER_ID, SCENARIO, at, runScenario } from "@/lib/project/scenario";
 import type { Plan } from "@/modules/planning/planner";
 
@@ -34,6 +34,7 @@ const SECTIONS = [
   ["criteria", "Judging criteria"],
   ["limits", "Limits"],
   ["next", "What comes next"],
+  ["team", "Team"],
 ] as const;
 
 export default function ProjectPage() {
@@ -46,6 +47,9 @@ export default function ProjectPage() {
         <div className="mx-auto max-w-4xl px-4 pb-12 pt-14 sm:px-6 sm:pt-20">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">Project overview</p>
           <h1 className="mt-3 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">Why we built Cadenro</h1>
+          <p className="mt-4 text-sm text-muted">
+            By {m.team.name}: {teamMemberList(m)}.
+          </p>
           <div className="mt-6 max-w-3xl space-y-4 text-lg leading-relaxed text-ink">
             {m.identity.opening.map((p) => (
               <p key={p}>{p}</p>
@@ -449,6 +453,26 @@ export default function ProjectPage() {
             <p className="text-sm font-medium">{m.business.modelStatus}</p>
             <Bullets items={[...m.business.model, ...m.business.sustainability]} />
           </Disclosure>
+        </Section>
+
+        {/* Team */}
+        <Section id="team" eyebrow="Team" title={m.team.name}>
+          <p className="max-w-3xl text-lg leading-relaxed">{m.team.origin}</p>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-3">
+            {m.team.members.map((p) => (
+              <li key={p.name} className="rounded-card border border-border bg-surface p-4">
+                <p className="font-semibold">{p.name}</p>
+                {p.role && <p className="mt-1 text-sm text-muted">{p.role}</p>}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-4 text-sm text-muted">
+            Built for{" "}
+            <a href={m.team.competition.url} className="underline underline-offset-4 hover:text-primary" rel="noreferrer" target="_blank">
+              {m.team.competition.name}
+            </a>
+            , hosted by {m.team.competition.host}.
+          </p>
         </Section>
 
         {/* Further reading */}

@@ -36,7 +36,7 @@ On campus, demand for food arrives in spikes: in the short break between lecture
 - **Checking payments by hand.** Confirming informal transfers takes time at the busiest moment and is easy to get wrong.
 - **Catering by chat.** Requests for event food arrive as messages, with no structured quotation and no check that the kitchen can cook it in time alongside its other orders.
 
-> These pain points come from everyday campus experience and the sources below. We have not yet run structured interviews or a survey; the questions we would ask are in docs/RESEARCH.md, section 7.
+> These pain points come from everyday life at OAU, where the team lead studies, and from the sources below. We have not yet run structured interviews or a survey; the questions we would ask are in docs/RESEARCH.md, section 7.
 
 ## Research behind the problem
 
@@ -169,3 +169,4 @@ Each use case is a hypothetical example of how the product is meant to be used. 
 2. Ready-on-time rate against the promised pickup time
 3. Pickup wait from recorded arrival to handover
 4. Prepared, sold and leftover portions per dish and day, before and during the pilot
+5. Answers to the public feedback form at /feedback (ratings, whether people would use Cadenro, what they would change), counting only people outside the team

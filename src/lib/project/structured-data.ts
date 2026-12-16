@@ -25,6 +25,7 @@ export function structuredData(site: string) {
         "@id": org,
         name: m.team.name,
         url: `${site}/project`,
+        member: m.team.members.map((p) => ({ "@type": "Person", name: p.name })),
         logo: `${site}/brand/icon-512.png`,
         sameAs: [m.identity.repository],
       },

@@ -1,6 +1,6 @@
 # Known limitations
 
-Last updated 15 December 2026. What this build does not do or has not proven. The short version, with what we do about each, is in [PROJECT.md](../PROJECT.md#limitations).
+Last updated 16 December 2026. What this build does not do or has not proven. The short version, with what we do about each, is in [PROJECT.md](../PROJECT.md#limitations).
 
 ## Integration and evidence
 
@@ -17,7 +17,7 @@ What Novac's test environment does, or does not let us prove, as observed betwee
 - **A status check settles an unpaid test checkout.** Novac's verify endpoint then answers `successful` with an empty payment `channel` and no fee, and the hosted page refuses a card afterwards ("Transaction Completed"). Cadenro treats a `successful` answer without a channel as unpaid, and its background poll waits five minutes before first checking a new checkout so it cannot end a payment the student is still making.
 - **Declines cannot be produced.** Novac's documented failure test card is charged successfully (`channel: card`). Cadenro's handling of `failed`, `abandoned` and reversed payments is proven only against Novac's documented responses with a stubbed HTTP layer (`tests/integration/novac.test.ts`).
 - **The test verify endpoint does not check the key**, and its response names no merchant account. Cadenro sends a per-attempt nonce at initiation and credits a payment only when the same nonce comes back.
-- **Webhooks are unsigned.** The only documented authenticity signal is Novac's source address (`18.233.137.110`). Cadenro treats a webhook as a hint that triggers its own verification, so webhook delivery is a speed-up, not a dependency. On 12 December no webhook reached the production URL after three test payments, so the URL is not yet active in the Novac dashboard; webhook verification is therefore unproven (`NOVAC_INTEGRATION.md`, "Webhooks").
+- **Webhooks are unsigned.** The only documented authenticity signal is Novac's source address (`18.233.137.110`). Cadenro treats a webhook as a hint that triggers its own verification, so webhook delivery is a speed-up, not a dependency. The test webhook URL was entered in the Novac dashboard on 15 December 2026, and the first webhook reached production that evening (`POST /api/v1/webhooks/novac` at 22:18 UTC, answered 200). That proves delivery, not authenticity. There is no live webhook, because there are no live keys (`NOVAC_INTEGRATION.md`, "Webhooks").
 - **Card digits are unreliable** (filled on some paid checkouts, empty on others), so nothing depends on them.
 - **Only whole-naira amounts work**; a fractional amount fails, so sample prices are whole naira.
 - **A reused reference is rejected** with "Transaction record exist" (the documentation says "Duplicate transaction reference."). Two checkouts started for one order at the same instant used to hit this; the second now waits for the first (T13b).
@@ -48,18 +48,20 @@ What Novac's test environment does, or does not let us prove, as observed betwee
 - **Camera scanning needs `BarcodeDetector`** (Chrome/Edge/Android browsers). Elsewhere staff use the manual code, which is always available.
 - **Ledger CSV** is capped at 500 entries per export and the audit page shows the latest 200 rows.
 - **Time zone is fixed to Africa/Lagos (+01:00)**; the campus has no DST, but a future multi-campus deployment would need per-vendor zones.
-- **Support contact** `support@cadenro.invalid` is a placeholder and not monitored.
+- **Support is one inbox.** The address on /help and /privacy is the team lead's own email, read by the team. There is no ticketing and no agreed response time; a pilot would need a shared channel.
+- **The feedback form cannot tell people apart.** Answers are anonymous unless someone signs in or leaves a contact, and one person can answer more than once (an identical answer is refused, and each network address is limited to five an hour). The team marks its own answers as Team member by hand so they are not counted. Answers given while signed in to a public sample account are labelled as such and never credited with a verified order.
+- **Staff roles have no admin screen.** ADMIN and SUPPORT are granted with `npm run staff:grant`, or on the hosted database at deploy time from `GRANT_ADMIN_EMAILS` (only accounts that signed in with Google qualify). Revoking a role is done in the database.
 
 ## Hackathon and documentation
 
 - **"Live Novac payments."** The organisers' judging line says judges test "live Novac payments". Cadenro's payments are real calls to Novac's API in Novac's test environment, with test cards; live mode is built but locked behind pilot data, live keys and an explicit opt-in. Whether test mode meets the rule needs confirming with the organisers ([HACKATHON_REQUIREMENTS.md](HACKATHON_REQUIREMENTS.md#eligibility)).
-- **Team eligibility cannot be shown from the code.** The rules require exactly three builders and an OAU student as team lead; the team confirms this on the submission form. The documents name the team, not its members.
+- **Team eligibility cannot be proven from the code.** The rules require exactly three builders and an OAU student as team lead. The README and /project name them: Eniola Akingbade (team lead, an OAU student), Jayeoba Victor and David Adedeji. Enrolment and the registration itself are confirmed on the Builders Jam portal, not here.
 - **The documents are built from one manifest.** `PROJECT.md`, the focused documents in `docs/`, the README claims table and `llms.txt` come from `PROJECT_MANIFEST.json`. `npm run docs:check` proves they match it and that every file and test it names exists; it reads test titles from the source, while `npm run judge` checks the same claims against a real test run. Prose in the hand-written documents (`ARCHITECTURE.md`, this file, `NOVAC_INTEGRATION.md`) is checked only for broken links.
 
 ## Security notes
 
 - Webhook ingress exists but is untrusted by design: without a documented Novac signature it can only trigger an independent server-side check.
 - Sessions are opaque tokens in an HTTP-only cookie; there is no password reset or email verification flow yet.
-- **Google sign-in needs an OAuth client.** The sign-in and sign-up pages show email only until the owner creates a Web OAuth client in Google Cloud Console and sets `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`. Each host needs its redirect URI registered (`<APP_URL>/api/v1/auth/google/callback`); Vercel preview URLs change per deployment, so Google sign-in is expected to work on the production domain and localhost only. The full Google round trip has not been exercised against Google yet (no client configured); the flow is covered by unit tests with a stubbed token endpoint and by real-database account tests.
+- **Google sign-in works on the production domain only.** Continue with Google was switched on for `https://cadenro.vercel.app` on 15 December 2026, and the account owner signed in with Google there. Each host needs its redirect URI registered (`<APP_URL>/api/v1/auth/google/callback`) and only the production domain is. The two Google variables are set for Production only, so Vercel previews and local copies show email sign-in alone. The flow is also covered by unit tests with a stubbed token endpoint and by real-database account tests.
 - **Google and password accounts are not linked.** An email that already has a password account cannot sign in with Google (deliberate, see `DECISIONS.md`), and a Google-created account cannot add a password yet.
 - Service-role style credentials are never used in the browser; all mutations are server actions or same-origin API routes with role checks in the modules.

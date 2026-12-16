@@ -240,7 +240,7 @@ The calls, the redacted sandbox evidence and the audit against Novac's documenta
 - Roles: students; kitchen OWNER, MANAGER, KITCHEN and PICKUP memberships; platform SUPPORT and ADMIN. Authorisation is checked in the server modules on every read and write, and the workspace layouts gate pages.
 - Mutating API routes check the request's origin; sign-in redirects only to local paths.
 - Rate limits per IP and per account are kept in the database for sign-in, sign-up, holds, checkout, verification, code reads, scans, redemptions, events and reviews.
-- Continue with Google is implemented and tested with a stubbed token endpoint, but switched off until an OAuth client is configured.
+- Continue with Google is switched on for cadenro.vercel.app since 15 December 2026, when the account owner created the OAuth client and signed in with Google on the production domain. The flow is also unit-tested with a stubbed token endpoint.
 
 ### Errors and failure
 

@@ -85,7 +85,7 @@ Read on 2026-12-15 from the event data the challenge page at https://build.gdgoa
 
 - Novac test mode only; live payments need merchant approval.
 - Declines cannot be produced in Novac's test environment, so they are tested with stubbed responses.
-- The webhook is not yet configured in the Novac dashboard.
+- Novac's webhooks are unsigned, so a webhook only prompts Cadenro's own check; the first test-mode webhook reached production on 15 December 2026.
 
 ## Creativity and innovation (20%)
 
@@ -217,8 +217,8 @@ Read on 2026-12-15 from the event data the challenge page at https://build.gdgoa
 
 | Rule | Status | Evidence |
 |---|---|---|
-| Exactly 3 builders, no solo entries | needs manual verification | The team confirms its three builders on the Builders Jam portal; team membership is not recorded in this repository. |
-| The team lead is an OAU student | needs manual verification | Confirmed by the team at registration; the repository cannot show it. |
+| Exactly 3 builders, no solo entries | needs manual verification | The three builders are Eniola Akingbade (team lead), Jayeoba Victor and David Adedeji, named in the README and on /project. The registration itself is on the Builders Jam portal. |
+| The team lead is an OAU student | needs manual verification | The team lead, Eniola Akingbade, is an OAU student, as declared at registration. The repository can name the lead but cannot prove enrolment. |
 | Working Novac payments | needs manual verification | Implemented and demonstrated in Novac test mode on the live site (docs/NOVAC_INTEGRATION.md). The judging step mentions live Novac payments; confirm with the organisers that test-mode payments meet this requirement, since live mode needs Novac's merchant approval. |
 | Working software, not slides or ideas | confirmed | Deployed at https://cadenro.vercel.app; npm run judge runs every automated test. |
 | Original work only | confirmed | The code is the team's own, written in this repository from 10 December 2026, after the event opened on 7 December (see the git history). Dependencies are open-source packages listed in package.json. The sources of some food photos are not yet confirmed (docs/photo-requests.md). |

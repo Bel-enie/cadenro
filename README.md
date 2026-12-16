@@ -6,7 +6,7 @@ A student picks dishes from one campus kitchen, chooses a pickup time that still
 
 **[Live app](https://cadenro.vercel.app)** · [Why we built Cadenro](https://cadenro.vercel.app/project) · [Project overview](PROJECT.md) · [Architecture](ARCHITECTURE.md) · [Judge in 3 minutes](JUDGE.md) · [Demo script](docs/DEMO_GUIDE.md) · [Novac integration](docs/NOVAC_INTEGRATION.md) · [Decisions](docs/DECISIONS.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · Run the proof: `npm run judge`
 
-Built by **Team Offscript** for the GDG OAU Builders Jam 2026. The specification documents in `docs/` use the working name "Demanova". Payments run in **Novac test mode**: no real money has moved.
+Built by **Team Offscript** (Eniola Akingbade, team lead and an OAU student; Jayeoba Victor; David Adedeji) for the GDG OAU Builders Jam 2026. The specification documents in `docs/` use the working name "Demanova". Payments run in **Novac test mode**: no real money has moved.
 
 ## Claims, and where each one is proved
 
@@ -83,6 +83,8 @@ Try it on the [live app](https://cadenro.vercel.app) with the test accounts list
 - **Race a friend for the last portion.** One of you gets it; the other is told it is gone, and nothing is charged (T03, T04).
 - **Close the payment tab, or come back without paying.** The order never turns paid on the browser's word.
 
+Tried it? [Tell us what you think](https://cadenro.vercel.app/feedback). The form needs no account, and the team reads every answer.
+
 ## Try it locally
 
 Node 22 or later. No Docker: a real PostgreSQL runs from `embedded-postgres`.
@@ -111,6 +113,7 @@ With no Novac keys, use `PAYMENT_MODE=mock`. Checkout then opens Cadenro's own p
 | `npm run demo:reset` | Rebuild the demo kitchens, keeping accounts and sign-ins; refuses real data and live payments |
 | `npm run demo:refresh` | Add the coming days' pickup times and the planner fixture to the demo kitchens, without deleting or changing any order (also run by the daily job, each deploy and, at most every 10 minutes, by live traffic) |
 | `npm run jobs:run` | One pass of hold expiry, payment polling, notification dispatch and no-show flagging |
+| `npm run staff:grant -- <email> [ADMIN\|SUPPORT]` | Give a team member's existing account a staff role, so they can read every feedback response and work the case queue; refuses sample accounts |
 | `npm run docs:generate` / `npm run docs:check` | Rebuild the documents that come from `PROJECT_MANIFEST.json` / check that they, and the manifest's file and test references, still match the code |
 
 Environment variable names (values never go in the repository):
@@ -125,6 +128,7 @@ Environment variable names (values never go in the repository):
 | `HOLD_TTL_SECONDS`, `PLATFORM_FEE_KOBO` | Hold lifetime (default 600) and disclosed fee (default 0) |
 | `NOVAC_PUBLIC_KEY`, `NOVAC_SECRET_KEY` | Novac keys, server-side only. Optional: `NOVAC_API_BASE_URL`, `NOVAC_WEBHOOK_ALLOWED_IPS` |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional "Continue with Google"; off unless both are set |
+| `GRANT_ADMIN_EMAILS` | Optional: team emails to make ADMIN at deploy time, only if that account signed in with Google |
 | `ENABLE_LIVE_CHECKOUT`, `ENABLE_AI`, `ENABLE_FORECAST`, `GEMINI_API_KEY` | Live-payment opt-in and features not yet built; all off |
 
 Unsafe combinations stop the app at boot, for example simulated payments with pilot data, or a test key in live mode.
@@ -161,7 +165,7 @@ Start with [PROJECT.md](PROJECT.md) for the whole story, or with the page [Why w
 db/migrations/   SQL schema; constraints enforce the money and capacity rules in the database itself
 src/modules/     catalog, reservations, payments (Novac adapter, simulator, checkout, verify, webhook),
                  orders, fulfilment (pickup codes, scanner), planning (deterministic planner),
-                 notifications, jobs (outbox), reviews, analytics, support, demo seed
+                 notifications, jobs (outbox), reviews, events, feedback, analytics, support, demo seed
 src/app/         public site · auth · app (student) · vendor (kitchen) · admin · api/v1
 src/components/  interface components
 scripts/         local database, migrations, seed, demo reset, jobs, smoke journey, judge
@@ -172,7 +176,7 @@ PROJECT_MANIFEST.json  what the project says about itself, in one place; read by
 
 ## Known limitations
 
-- **Novac test mode only.** No real money has moved, and live mode is locked behind pilot data, live keys and an explicit opt-in. The webhook URL still has to be entered in the Novac dashboard by the account owner; until then, the return page and the poller verify payments.
+- **Novac test mode only.** No real money has moved, and live mode is locked behind pilot data, live keys and an explicit opt-in. Novac's test webhook has reached production since 15 December 2026; it only prompts Cadenro's own check, and the return page and the poller verify payments without it.
 - **The kitchens are a demo for the presentation.** Riverside Rice Corner and Sunrise Amala Spot are invented. The other eight use the names of Ile-Ife restaurants the team chose for the presentation, with invented menus and prices. None of them has agreed to anything or joined Cadenro; onboarding them would come first.
 - **Reviews on the live app come from seeded orders** that went through the real flow: paid, cooked, and collected with the pickup code. They exist only on the two invented kitchens; the eight restaurant-named kitchens have none.
 - **No pilot has run**, so no outcome is claimed: no waste reduction, no time saved, no user count.
@@ -180,6 +184,16 @@ PROJECT_MANIFEST.json  what the project says about itself, in one place; read by
 - **Photos:** where each one came from is not yet confirmed (`docs/photo-requests.md`).
 
 The full list is in [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+
+## Team
+
+Team Offscript, for [Builders Jam 2026](https://build.gdgoau.com/), hosted by GDG on Campus OAU:
+
+- **Eniola Akingbade**, team lead, a student at Obafemi Awolowo University
+- **Jayeoba Victor**
+- **David Adedeji**
+
+Questions or problems: the support address on the [Help page](https://cadenro.vercel.app/help).
 
 ## Built with
 

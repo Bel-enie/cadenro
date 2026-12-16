@@ -55,7 +55,9 @@ The specification documents in docs/ (PRD, TRD, research and the master brief) a
 
 ## Who builds it
 
-Cadenro is built by Team Offscript, a team of 3, for [Builders Jam 2026](https://build.gdgoau.com/), hosted by GDG on Campus OAU. The members are named in the hackathon submission rather than in the repository.
+Cadenro is built by Team Offscript for [Builders Jam 2026](https://build.gdgoau.com/), hosted by GDG on Campus OAU: Eniola Akingbade (team lead), Jayeoba Victor and David Adedeji.
+
+Cadenro started on campus. The team lead, Eniola Akingbade, is a student at Obafemi Awolowo University, so the problem described here is one the team sees from the inside rather than from a brief.
 
 ## The problem
 
@@ -87,7 +89,7 @@ On campus, demand for food arrives in spikes: in the short break between lecture
 - **Checking payments by hand.** Confirming informal transfers takes time at the busiest moment and is easy to get wrong.
 - **Catering by chat.** Requests for event food arrive as messages, with no structured quotation and no check that the kitchen can cook it in time alongside its other orders.
 
-> These pain points come from everyday campus experience and the sources below. We have not yet run structured interviews or a survey; the questions we would ask are in docs/RESEARCH.md, section 7.
+> These pain points come from everyday life at OAU, where the team lead studies, and from the sources below. We have not yet run structured interviews or a survey; the questions we would ask are in docs/RESEARCH.md, section 7.
 
 The research behind the problem, who Cadenro is for and how we will measure its effect: [docs/CAMPUS_IMPACT.md](docs/CAMPUS_IMPACT.md).
 
@@ -267,16 +269,16 @@ Nothing in this list is built. *Planned* means we intend to build it; *evaluated
 | Area | Limitation | What we do about it |
 |---|---|---|
 | Payments | Novac runs in test mode only; no real money has moved. | Live mode is locked behind pilot data, live keys, an explicit opt-in and merchant approval. |
-| Payments | Novac's webhook is not yet delivering to the production URL (it must be set in the Novac dashboard). | The return page and the background poller verify payments; webhooks are only a speed-up. |
+| Payments | Only Novac's test-mode webhook is set up; the first one reached the production URL on 15 December 2026. There are no live keys, so there is no live webhook, and Novac's webhooks are unsigned. | A webhook only prompts Cadenro's own check with Novac; the return page and the background poller verify payments without it. |
 | Payments | Novac's test environment cannot produce a declined payment; its failure test card is charged successfully. | Failed, abandoned and reversed payments are tested against Novac's documented responses with a stubbed HTTP layer. |
 | Evidence | The kitchens, menus, prices and reviews on the live site are sample data, and no pilot has run. | A line on every public page says so; a pilot measurement plan is written down. |
 | Operations | There is no resident background worker; on the current plan the cron runs once a day. | Live traffic runs jobs at most every 20 seconds per instance, and correctness is decided in transactions, not by jobs. |
 | Planner | No forecasting; ready stock is not yet an input; the plan-approval staleness logic has no automated test. | The plan uses paid demand only and says so; forecasting waits for measured data. |
 | Events | Full payment only, one kitchen and one collection per event; the 60-day quotation window is enforced in the interface, not on the server; no live chat push or attachments. | The planner's capacity check runs again under a lock when a quotation is accepted, which is the binding check. |
-| Accounts | No password reset or email verification; Google sign-in is off until an OAuth client is configured. | Sessions are opaque, hashed and revocable; the Google flow is unit-tested. |
+| Accounts | No password reset or email verification, and an email that already has a password account cannot also sign in with Google. | Sessions are opaque, hashed and revocable; Continue with Google gives a way in without a password. |
 | Notifications | In-app only. | Pages that need it poll for changes. |
 | Accessibility | Checked with headless Chrome at four widths; no full keyboard, screen-reader or real-device audit yet. | Listed for the pilot. |
-| Support | The support address is a placeholder. | A monitored inbox is required before any pilot. |
+| Support | Support is the team lead's own email inbox, with no ticketing and no agreed response time. | A shared support channel and response times are agreed with kitchens before any pilot. |
 
 The full list: [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
 
