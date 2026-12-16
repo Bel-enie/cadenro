@@ -442,12 +442,32 @@ export async function setFeedbackPublished(staffUserId: string, id: string, publ
   });
 }
 
+/**
+ * Corrects the name shown with an answer, for example a nickname, once the team has checked with its author. Only the
+ * name changes, never the answer; the change is audited with the old and new name.
+ */
+export async function setFeedbackName(staffUserId: string, id: string, name: string): Promise<void> {
+  await requireFullAccess(staffUserId);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new DomainError("NOT_FOUND", "Response not found.");
+  const next = name.trim().replace(/\s+/g, " ");
+  if (!next || next.length > NAME_MAX) invalid(`Enter a name of 1 to ${NAME_MAX} characters.`);
+  await withTx(async (tx) => {
+    const r = await one<{ first_name: string | null }>("select first_name from feedback_responses where id = $1 for update", [id], tx);
+    if (!r) throw new DomainError("NOT_FOUND", "Response not found.");
+    if (r.first_name === next) return;
+    await q("update feedback_responses set first_name = $2 where id = $1", [id, next], tx);
+    await audit(tx, { actor: { type: "SUPPORT", id: staffUserId }, action: "feedback.rename", objectType: "feedback_response", objectId: id, metadata: { from: r.first_name, to: next } });
+  });
+}
+
 export interface PublicQuote {
   id: string;
   /** The first word of the name the author gave (they agreed to their first name being quoted), or null. */
   firstName: string | null;
   role: FeedbackRole;
   createdAt: string;
+  /** Their overall rating, 1 to 5 stars. */
+  overall: number | null;
   liked: string | null;
   improve: string | null;
 }
@@ -460,11 +480,11 @@ export interface PublicFeedback {
   overall: Average;
 }
 
-/** What /project shows: the answers the team chose to publish, and totals across every Counted answer. No contact details, ever. */
+/** What /project and the homepage show: the answers the team chose to publish, and totals across every Counted answer. No contact details, ever. */
 export async function publicFeedback(limit = 12): Promise<PublicFeedback> {
   const [quotes, totals] = await Promise.all([
-    q<{ id: string; first_name: string | null; role: FeedbackRole; created_at: Date; liked: string | null; improve: string | null }>(
-      `select id, first_name, role, created_at, liked, improve from feedback_responses
+    q<{ id: string; first_name: string | null; role: FeedbackRole; created_at: Date; overall: number | null; liked: string | null; improve: string | null }>(
+      `select id, first_name, role, created_at, overall, liked, improve from feedback_responses
         where published_at is not null and status = 'COUNTED' and quote_consent
         order by created_at desc limit $1`,
       [limit],
@@ -484,6 +504,7 @@ export async function publicFeedback(limit = 12): Promise<PublicFeedback> {
       firstName: r.first_name?.trim().split(/\s+/)[0] || null,
       role: r.role,
       createdAt: r.created_at.toISOString(),
+      overall: r.overall === null ? null : Number(r.overall),
       liked: r.liked,
       improve: r.improve,
     })),

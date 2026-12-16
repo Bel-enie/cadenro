@@ -89,7 +89,7 @@ On campus, demand for food arrives in spikes: in the short break between lecture
 - **Checking payments by hand.** Confirming informal transfers takes time at the busiest moment and is easy to get wrong.
 - **Catering by chat.** Requests for event food arrive as messages, with no structured quotation and no check that the kitchen can cook it in time alongside its other orders.
 
-> These pain points come from everyday life at OAU, where the team lead studies, and from the sources below. We have not yet run structured interviews or a survey; the questions we would ask are in docs/RESEARCH.md, section 7.
+> These pain points come from everyday life at OAU, where the team lead studies, and from the sources below. We have not yet run structured interviews or a survey; the questions we would ask are in docs/RESEARCH.md, section 7. The team has visited one food seller, Peter, to show him Cadenro: one conversation, not a partnership or a pilot.
 
 The research behind the problem, who Cadenro is for and how we will measure its effect: [docs/CAMPUS_IMPACT.md](docs/CAMPUS_IMPACT.md).
 

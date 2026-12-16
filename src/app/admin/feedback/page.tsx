@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { setFeedbackPublishedAction, setFeedbackStatusAction } from "@/app/admin/actions";
+import { setFeedbackNameAction, setFeedbackPublishedAction, setFeedbackStatusAction } from "@/app/admin/actions";
 import { Flash } from "@/components/flash";
-import { Badge, Button, buttonClass, Card, EmptyState, Notice, PageHeader, Stat, TimeWAT } from "@/components/ui";
+import { Badge, Button, buttonClass, Card, EmptyState, inputClass, Notice, PageHeader, Stat, TimeWAT } from "@/components/ui";
 import { requireContext } from "@/lib/session";
 import { feedbackSummary, listFeedback, type Average, type FeedbackRow } from "@/modules/feedback";
 import {
@@ -123,6 +123,26 @@ function ResponseCard({ r, canManage }: { r: FeedbackRow; canManage: boolean }) 
               </Button>
             </form>
           )}
+          <details className="w-full text-sm">
+            <summary className="cursor-pointer text-muted hover:text-ink">Correct the name</summary>
+            <form action={setFeedbackNameAction} className="mt-2 flex flex-wrap items-end gap-2">
+              <input type="hidden" name="id" value={r.id} />
+              <label className="grid gap-1">
+                <span className="text-xs text-muted">Name to show (only the first word appears on the site)</span>
+                <input
+                  name="name"
+                  defaultValue={r.firstName ?? ""}
+                  required
+                  maxLength={40}
+                  className={`${inputClass} sm:w-64`}
+                />
+              </label>
+              <Button type="submit" size="sm" variant="secondary">
+                Save name
+              </Button>
+            </form>
+            <p className="mt-1 text-xs text-muted">Only after checking with the person. The change is recorded in the audit log.</p>
+          </details>
         </div>
       )}
     </Card>

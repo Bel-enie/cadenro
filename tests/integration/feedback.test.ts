@@ -138,7 +138,7 @@ describe("feedback responses on PostgreSQL", () => {
     await feedback.setFeedbackPublished(admin, quotable.id, true);
     const shown = await feedback.publicFeedback();
     expect(shown.quotes).toEqual([
-      { id: quotable.id, firstName: "Ada", role: "STUDENT", createdAt: expect.any(String), liked: "Paid ahead, collected on time", improve: null },
+      { id: quotable.id, firstName: "Ada", role: "STUDENT", createdAt: expect.any(String), overall: 5, liked: "Paid ahead, collected on time", improve: null },
     ]);
     expect(JSON.stringify(shown)).not.toContain("ada@example.test");
     expect((await feedback.listFeedback(admin)).rows.find((r) => r.id === quotable.id)?.published).toBe(true);
@@ -149,6 +149,27 @@ describe("feedback responses on PostgreSQL", () => {
     expect((await feedback.listFeedback(admin)).rows.find((r) => r.id === quotable.id)?.published).toBe(false);
     const actions = await q<{ action: string }>("select action from audit_logs where object_id = $1 order by recorded_at, id", [quotable.id]);
     expect(actions.map((a) => a.action)).toEqual(["feedback.publish", "feedback.status"]);
+  });
+
+  it("lets the team correct the name shown with an answer, audited, without touching the answer", async () => {
+    await resetDb();
+    const admin = await staff("ADMIN");
+    const a = await feedback.submitFeedback(answer({ liked: "Order ahead works", quoteConsent: true, firstName: "Beloved" }), from());
+    await feedback.setFeedbackPublished(admin, a.id, true);
+
+    await expect(feedback.setFeedbackName(await sampleStaff(), a.id, "Covenant")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(feedback.setFeedbackName(admin, a.id, "   ")).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(feedback.setFeedbackName(admin, a.id, "x".repeat(41))).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+
+    await feedback.setFeedbackName(admin, a.id, "  Covenant  ");
+    await feedback.setFeedbackName(admin, a.id, "Covenant"); // unchanged: no second audit entry
+    const [quote] = (await feedback.publicFeedback()).quotes;
+    expect(quote).toMatchObject({ id: a.id, firstName: "Covenant", liked: "Order ahead works" });
+    const logs = await q<{ action: string; metadata: { from: string; to: string } }>(
+      "select action, metadata from audit_logs where object_id = $1 and action = 'feedback.rename'",
+      [a.id],
+    );
+    expect(logs).toEqual([{ action: "feedback.rename", metadata: { from: "Beloved", to: "Covenant" } }]);
   });
 
   it("does not credit a verified order to someone who answered while signed in to a shared sample account", async () => {

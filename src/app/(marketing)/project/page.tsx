@@ -8,10 +8,10 @@ import { repoHref, teamMemberList } from "@/lib/project/render";
 import { EVENT_ORDER_ID, SCENARIO, at, runScenario } from "@/lib/project/scenario";
 import type { Plan } from "@/modules/planning/planner";
 import { publicFeedback, type PublicFeedback } from "@/modules/feedback";
-import { FEEDBACK_ROLES } from "@/modules/feedback/options";
+import { TesterQuote } from "@/components/feedback/tester-quote";
 
 const description =
-  "Why Team Offscript built Cadenro for OAU: the campus food problem, how verified Novac payments drive what kitchens cook, the evidence for every technical claim, and what is not proven yet.";
+  "Why Team Offscript built Cadenro for OAU: the campus food problem, how verified Novac payments drive what kitchens cook, and the evidence for every technical claim.";
 
 export const metadata: Metadata = {
   title: { absolute: "Why we built Cadenro" },
@@ -38,7 +38,7 @@ const SECTIONS = [
   ["evidence", "Evidence"],
   ["testers", "What testers said"],
   ["criteria", "Judging criteria"],
-  ["limits", "Limits"],
+  ["pilot", "Pilot readiness"],
   ["next", "What comes next"],
   ["team", "Team"],
 ] as const;
@@ -432,20 +432,30 @@ export default async function ProjectPage() {
           </Disclosure>
         </Section>
 
-        {/* Limits */}
-        <Section id="limits" eyebrow="Limits" title="What is not proven yet">
-          <p className="max-w-3xl text-muted">{m.impact.measured}</p>
+        {/* Pilot readiness: the short version. Every limitation is in docs/KNOWN_LIMITATIONS.md, linked below. */}
+        <Section id="pilot" eyebrow="Where we are" title="Pilot readiness">
+          <p className="max-w-3xl text-muted">
+            Cadenro is deployed and works end to end with Novac sandbox payments; no real money has moved yet. Our next milestone is a
+            controlled campus pilot with kitchens that agree to take part, measuring waiting time, food waste, order fulfilment and
+            customer satisfaction.
+          </p>
           <dl className="mt-6 divide-y divide-border rounded-card border border-border bg-surface text-sm">
-            {m.limitations.map((l) => (
-              <div key={l.area + l.limitation} className="grid gap-1 p-4 sm:grid-cols-[1fr_3fr] sm:gap-4">
-                <dt className="font-semibold">{l.area}</dt>
-                <dd>
-                  <p>{l.limitation}</p>
-                  <p className="mt-1 text-muted">{l.mitigation}</p>
-                </dd>
+            {[
+              ["Payments", "Novac sandbox integration active. Live payments are not available to us yet; we will switch them on as soon as they are."],
+              ["Validation", "Early feedback from students and a food seller. No pilot or structured interviews yet."],
+              ["Next milestone", "Live merchant onboarding with Novac, then a campus pilot."],
+            ].map(([k, v]) => (
+              <div key={k} className="grid gap-1 p-4 sm:grid-cols-[1fr_3fr] sm:gap-4">
+                <dt className="font-semibold">{k}</dt>
+                <dd>{v}</dd>
               </div>
             ))}
           </dl>
+          <p className="mt-4 text-sm">
+            <a href={source("docs/KNOWN_LIMITATIONS.md")} className="font-medium text-primary underline-offset-4 hover:underline" rel="noreferrer" target="_blank">
+              View technical limitations
+            </a>
+          </p>
           <Disclosure summary="How we will measure impact">
             <ol className="list-decimal space-y-1.5 pl-5 text-sm text-muted">
               {m.impact.measurementPlan.map((s) => (
@@ -524,8 +534,6 @@ export default async function ProjectPage() {
   );
 }
 
-const longDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
-
 function TestersSection({ f }: { f: PublicFeedback }) {
   const { YES, MAYBE, NO } = f.wouldUse;
   return (
@@ -545,20 +553,8 @@ function TestersSection({ f }: { f: PublicFeedback }) {
       </p>
       <ul className="mt-6 grid gap-4 md:grid-cols-2">
         {f.quotes.map((q) => (
-          <li key={q.id} className="rounded-card border border-border bg-surface p-5">
-            <figure>
-              <blockquote className="space-y-2 text-sm leading-relaxed">
-                {q.liked && <p>“{q.liked}”</p>}
-                {q.improve && (
-                  <p className="text-muted">
-                    <span className="font-medium text-ink">What they would change: </span>“{q.improve}”
-                  </p>
-                )}
-              </blockquote>
-              <figcaption className="mt-3 text-xs text-muted">
-                {q.firstName ?? "A tester"}, {FEEDBACK_ROLES[q.role]} · {longDate(q.createdAt)}
-              </figcaption>
-            </figure>
+          <li key={q.id}>
+            <TesterQuote q={q} />
           </li>
         ))}
       </ul>

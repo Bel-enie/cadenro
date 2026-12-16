@@ -21,6 +21,7 @@ import { localDateWAT, requestTime } from "@/lib/time";
 import { vendorOverview } from "@/modules/analytics";
 import { listPublishedVendors } from "@/modules/catalog";
 import { cleanName, featuredFirst, todaysDishes } from "@/modules/catalog/dishes";
+import { publicFeedback, type PublicQuote } from "@/modules/feedback";
 import { getPlan } from "@/modules/planning";
 import type { Plan } from "@/modules/planning/planner";
 import { one } from "@/lib/db";
@@ -35,6 +36,7 @@ const HERO_SLIDES = [
   { src: "/images/hero/jollof-chicken-plantain.webp", alt: "Jollof rice with grilled chicken, fried plantain and a fresh salad" },
 ];
 import { BrandFilm } from "@/components/marketing/brand-film";
+import { TesterQuote } from "@/components/feedback/tester-quote";
 import { EcosystemMarquee } from "@/components/marketing/ecosystem-marquee";
 import { HeroCarousel } from "@/components/marketing/hero-carousel";
 import { VendorCard } from "@/components/marketing/vendor-card";
@@ -43,6 +45,15 @@ import { PlateTile } from "@/components/plate-tile";
 import { Badge, buttonClass, Money, TimeWAT } from "@/components/ui";
 
 export const dynamic = "force-dynamic";
+
+/** Feedback answers the team chose to show (with the author's consent); none, and no section, if the database cannot be reached. */
+async function testerQuotes(): Promise<PublicQuote[]> {
+  try {
+    return (await publicFeedback(4)).quotes;
+  } catch {
+    return [];
+  }
+}
 
 async function landingData() {
   const vendors = featuredFirst(await listPublishedVendors().catch(() => []));
@@ -149,7 +160,7 @@ const faq = (mock: boolean): Array<[string, string]> => [
 export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default async function LandingPage() {
-  const { vendors, dishes, preview } = await landingData();
+  const [{ vendors, dishes, preview }, quotes] = await Promise.all([landingData(), testerQuotes()]);
   // The film's phone shows a real published jollof (name, price, prep time) so it matches the marketplace.
   const jollof =
     dishes.find((d) => /^jollof rice & chicken$/i.test(cleanName(d.item.name))) ??
@@ -545,6 +556,40 @@ export default async function LandingPage() {
           </div>
         </Reveal>
       </section>
+
+      {/* What people said: answers chosen from the feedback form, only from people who agreed to be quoted. */}
+      {quotes.length > 0 && (
+        <section aria-labelledby="said" className="border-b border-border">
+          <Reveal effect="fade-up">
+            <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 id="said" className="text-3xl font-semibold sm:text-4xl">
+                    What people said
+                  </h2>
+                  <p className="mt-2 max-w-2xl text-muted">
+                    From Cadenro&apos;s feedback form. We pick which answers
+                    appear, only from people who agreed to be quoted.
+                  </p>
+                </div>
+                <Link
+                  href="/project#testers"
+                  className={buttonClass("secondary", "sm")}
+                >
+                  All ratings <ArrowRight className="size-4" aria-hidden />
+                </Link>
+              </div>
+              <ul className="mt-8 grid gap-4 md:grid-cols-2">
+                {quotes.map((q) => (
+                  <li key={q.id}>
+                    <TesterQuote q={q} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Reveal>
+        </section>
+      )}
 
       {/* FAQ */}
       <section

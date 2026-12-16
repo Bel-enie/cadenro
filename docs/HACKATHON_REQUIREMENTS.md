@@ -170,7 +170,7 @@ Read on 2026-12-15 from the event data the challenge page at https://build.gdgoa
 ### Limits
 
 - No pilot and no measured outcome yet.
-- No structured student or vendor interviews yet.
+- No structured student or vendor interviews yet; the team has visited one food seller to show him Cadenro, which is one conversation, not a partnership.
 - The kitchens on the live site are sample data.
 
 ## Presentation and demo (20%)

@@ -5,7 +5,7 @@ import { requirePlatformRole } from "@/lib/auth";
 import { isDomainError } from "@/lib/errors";
 import { requireContext } from "@/lib/session";
 import { isSampleEnvironment, nonSampleVendorCount, resetDemo } from "@/modules/demo/seed";
-import { setFeedbackPublished, setFeedbackStatus } from "@/modules/feedback";
+import { setFeedbackName, setFeedbackPublished, setFeedbackStatus } from "@/modules/feedback";
 import { runJobsOnce } from "@/modules/jobs";
 import { approveVendor, recordConfirmedRefund, rejectRefund, resolveCase, suspendVendor } from "@/modules/support";
 
@@ -81,6 +81,14 @@ export async function setFeedbackPublishedAction(formData: FormData): Promise<vo
   await run("/admin/feedback", async () => {
     await setFeedbackPublished(ctx.user.id, s(formData, "id"), publish);
     return publish ? "Shown on /project." : "Taken off /project.";
+  });
+}
+
+export async function setFeedbackNameAction(formData: FormData): Promise<void> {
+  const ctx = await requireContext("/admin/feedback");
+  await run("/admin/feedback", async () => {
+    await setFeedbackName(ctx.user.id, s(formData, "id"), s(formData, "name"));
+    return "Name corrected.";
   });
 }
 
