@@ -214,6 +214,8 @@ export interface FeedbackRow {
   /** Signed in with the respondent's own account (not a sample one), and that account has an order whose payment Cadenro verified. */
   verifiedOrder: boolean;
   status: FeedbackStatus;
+  /** Shown on the public site (/project); only possible for a Counted answer with a comment and quoting consent. */
+  published: boolean;
 }
 
 type DbRow = {
@@ -241,6 +243,7 @@ type DbRow = {
   sample_account: boolean;
   verified_order: boolean;
   status: FeedbackStatus;
+  published: boolean;
 };
 
 /** Sample accounts are shared and come with seeded paid orders, so their orders say nothing about who answered. */
@@ -250,6 +253,7 @@ const VERIFIED_ORDER_SQL = `(not ${SAMPLE_ACCOUNT_SQL} and exists (select 1 from
 const SELECT = `select f.id, f.created_at, f.role, f.tried, f.overall, f.ease, f.trust, f.would_use, f.food_frequency,
                       f.usual_wait, f.sold_out, f.kitchen_planning, f.kitchen_leftovers, f.preorders_help, f.liked,
                       f.improve, f.first_name, f.contact, f.quote_consent, f.device, f.status,
+                      f.published_at is not null as published,
                       f.user_id is not null as signed_in,
                       ${SAMPLE_ACCOUNT_SQL} as sample_account,
                       ${VERIFIED_ORDER_SQL} as verified_order
@@ -280,6 +284,7 @@ const toRow = (r: DbRow): FeedbackRow => ({
   sampleAccount: r.sample_account,
   verifiedOrder: r.verified_order,
   status: r.status,
+  published: r.published,
 });
 
 /**
@@ -399,9 +404,93 @@ export async function setFeedbackStatus(staffUserId: string, id: string, status:
     const before = await one<{ status: FeedbackStatus }>("select status from feedback_responses where id = $1 for update", [id], tx);
     if (!before) throw new DomainError("NOT_FOUND", "Response not found.");
     if (before.status === status) return;
-    await q("update feedback_responses set status = $2, status_changed_by = $3, status_changed_at = now() where id = $1", [id, status, staffUserId], tx);
+    // An answer that stops counting also leaves the public site (the database would refuse it otherwise).
+    await q(
+      `update feedback_responses set status = $2, status_changed_by = $3, status_changed_at = now(),
+              published_at = case when $2 = 'COUNTED' then published_at end,
+              published_by = case when $2 = 'COUNTED' then published_by end
+        where id = $1`,
+      [id, status, staffUserId],
+      tx,
+    );
     await audit(tx, { actor: { type: "SUPPORT", id: staffUserId }, action: "feedback.status", objectType: "feedback_response", objectId: id, metadata: { from: before.status, to: status } });
   });
+}
+
+/** Shows an answer on /project, or takes it off. Team staff only; audited; refuses anything the author did not agree to. */
+export async function setFeedbackPublished(staffUserId: string, id: string, publish: boolean): Promise<void> {
+  await requireFullAccess(staffUserId);
+  if (!/^[0-9a-f-]{36}$/i.test(id)) throw new DomainError("NOT_FOUND", "Response not found.");
+  await withTx(async (tx) => {
+    const r = await one<{ status: FeedbackStatus; quote_consent: boolean; has_comment: boolean; published: boolean }>(
+      `select status, quote_consent, (liked is not null or improve is not null) as has_comment, published_at is not null as published
+         from feedback_responses where id = $1 for update`,
+      [id],
+      tx,
+    );
+    if (!r) throw new DomainError("NOT_FOUND", "Response not found.");
+    if (r.published === publish) return;
+    if (publish && !(r.status === "COUNTED" && r.quote_consent && r.has_comment)) {
+      invalid("Only a Counted answer with a comment, whose author ticked the quoting box, can be shown on the site.");
+    }
+    await q(
+      "update feedback_responses set published_at = case when $2 then now() end, published_by = case when $2 then $3::uuid end where id = $1",
+      [id, publish, staffUserId],
+      tx,
+    );
+    await audit(tx, { actor: { type: "SUPPORT", id: staffUserId }, action: publish ? "feedback.publish" : "feedback.unpublish", objectType: "feedback_response", objectId: id });
+  });
+}
+
+export interface PublicQuote {
+  id: string;
+  /** The first word of the name the author gave (they agreed to their first name being quoted), or null. */
+  firstName: string | null;
+  role: FeedbackRole;
+  createdAt: string;
+  liked: string | null;
+  improve: string | null;
+}
+
+export interface PublicFeedback {
+  quotes: PublicQuote[];
+  /** Totals over every Counted answer (the team's own and excluded answers are left out). Counts, not percentages. */
+  counted: number;
+  wouldUse: Record<YesMaybeNo, number>;
+  overall: Average;
+}
+
+/** What /project shows: the answers the team chose to publish, and totals across every Counted answer. No contact details, ever. */
+export async function publicFeedback(limit = 12): Promise<PublicFeedback> {
+  const [quotes, totals] = await Promise.all([
+    q<{ id: string; first_name: string | null; role: FeedbackRole; created_at: Date; liked: string | null; improve: string | null }>(
+      `select id, first_name, role, created_at, liked, improve from feedback_responses
+        where published_at is not null and status = 'COUNTED' and quote_consent
+        order by created_at desc limit $1`,
+      [limit],
+    ),
+    one<{ counted: string; yes: string; maybe: string; no: string; overall: string | null; overall_n: string }>(
+      `select count(*)::text as counted,
+              count(*) filter (where would_use = 'YES')::text as yes,
+              count(*) filter (where would_use = 'MAYBE')::text as maybe,
+              count(*) filter (where would_use = 'NO')::text as no,
+              avg(overall)::text as overall, count(overall)::text as overall_n
+         from feedback_responses where status = 'COUNTED'`,
+    ),
+  ]);
+  return {
+    quotes: quotes.map((r) => ({
+      id: r.id,
+      firstName: r.first_name?.trim().split(/\s+/)[0] || null,
+      role: r.role,
+      createdAt: r.created_at.toISOString(),
+      liked: r.liked,
+      improve: r.improve,
+    })),
+    counted: Number(totals!.counted),
+    wouldUse: { YES: Number(totals!.yes), MAYBE: Number(totals!.maybe), NO: Number(totals!.no) },
+    overall: avg(totals!.overall, totals!.overall_n),
+  };
 }
 
 const CSV_COLUMNS = [

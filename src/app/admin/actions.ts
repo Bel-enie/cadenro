@@ -5,7 +5,7 @@ import { requirePlatformRole } from "@/lib/auth";
 import { isDomainError } from "@/lib/errors";
 import { requireContext } from "@/lib/session";
 import { isSampleEnvironment, nonSampleVendorCount, resetDemo } from "@/modules/demo/seed";
-import { setFeedbackStatus } from "@/modules/feedback";
+import { setFeedbackPublished, setFeedbackStatus } from "@/modules/feedback";
 import { runJobsOnce } from "@/modules/jobs";
 import { approveVendor, recordConfirmedRefund, rejectRefund, resolveCase, suspendVendor } from "@/modules/support";
 
@@ -72,6 +72,15 @@ export async function rejectRefundAction(formData: FormData): Promise<void> {
   await run(back, async () => {
     await rejectRefund(ctx.user.id, s(formData, "refundCaseId"), s(formData, "reason"));
     return "Refund request rejected.";
+  });
+}
+
+export async function setFeedbackPublishedAction(formData: FormData): Promise<void> {
+  const ctx = await requireContext("/admin/feedback");
+  const publish = s(formData, "publish") === "yes";
+  await run("/admin/feedback", async () => {
+    await setFeedbackPublished(ctx.user.id, s(formData, "id"), publish);
+    return publish ? "Shown on /project." : "Taken off /project.";
   });
 }
 

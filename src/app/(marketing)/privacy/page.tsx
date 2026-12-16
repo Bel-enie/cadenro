@@ -28,7 +28,7 @@ export default function PrivacyPage() {
 
       <h2 className="mt-8 text-xl font-semibold">Feedback</h2>
       <p className="mt-2 text-sm text-muted">
-        If you use the <a className="underline" href="/feedback">feedback form</a>, we store your answers, the kind of device (phone, tablet or computer) and a one-way hash of your network address, used only to stop spam and duplicates. If you are signed in, the response is linked to your account. An email or phone number you give is seen only by the Cadenro team. We quote your first name and comments publicly only if you tick the box that allows it.
+        If you use the <a className="underline" href="/feedback">feedback form</a>, we store your answers, the kind of device (phone, tablet or computer) and a one-way hash of your network address, used only to stop spam and duplicates. If you are signed in, the response is linked to your account. An email or phone number you give is seen only by the Cadenro team. We quote your first name and comments publicly only if you tick the box that allows it, and only after the team chooses to. We may publish totals across all answers (for example how many said they would use Cadenro), never one person&rsquo;s other answers.
       </p>
 
       <h2 className="mt-8 text-xl font-semibold">Retention</h2>

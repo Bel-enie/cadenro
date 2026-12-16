@@ -122,6 +122,35 @@ describe("feedback responses on PostgreSQL", () => {
     expect(lines).toHaveLength(4);
   });
 
+  it("shows on /project only answers the team chose that count, have a comment and consent, with the first name only", async () => {
+    await resetDb();
+    const admin = await staff("ADMIN");
+    const quotable = await feedback.submitFeedback(answer({ liked: "Paid ahead, collected on time", quoteConsent: true, firstName: "Ada Lovelace", contact: "ada@example.test" }), from());
+    const noConsent = await feedback.submitFeedback(answer({ liked: "Keep this private" }), from());
+    const noComment = await feedback.submitFeedback(answer({ quoteConsent: true, wouldUse: "MAYBE" }), from());
+
+    expect(await feedback.publicFeedback()).toMatchObject({ quotes: [], counted: 3, wouldUse: { YES: 2, MAYBE: 1, NO: 0 } });
+    await expect(feedback.setFeedbackPublished(admin, noConsent.id, true)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(feedback.setFeedbackPublished(admin, noComment.id, true)).rejects.toMatchObject({ code: "VALIDATION_ERROR" });
+    await expect(feedback.setFeedbackPublished(await sampleStaff(), quotable.id, true)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(q("update feedback_responses set published_at = now() where id = $1", [noConsent.id])).rejects.toMatchObject({ code: "23514" });
+
+    await feedback.setFeedbackPublished(admin, quotable.id, true);
+    const shown = await feedback.publicFeedback();
+    expect(shown.quotes).toEqual([
+      { id: quotable.id, firstName: "Ada", role: "STUDENT", createdAt: expect.any(String), liked: "Paid ahead, collected on time", improve: null },
+    ]);
+    expect(JSON.stringify(shown)).not.toContain("ada@example.test");
+    expect((await feedback.listFeedback(admin)).rows.find((r) => r.id === quotable.id)?.published).toBe(true);
+
+    // Marked as the team's own answer: it leaves the page and the totals in the same step.
+    await feedback.setFeedbackStatus(admin, quotable.id, "TEAM");
+    expect(await feedback.publicFeedback()).toMatchObject({ quotes: [], counted: 2 });
+    expect((await feedback.listFeedback(admin)).rows.find((r) => r.id === quotable.id)?.published).toBe(false);
+    const actions = await q<{ action: string }>("select action from audit_logs where object_id = $1 order by recorded_at, id", [quotable.id]);
+    expect(actions.map((a) => a.action)).toEqual(["feedback.publish", "feedback.status"]);
+  });
+
   it("does not credit a verified order to someone who answered while signed in to a shared sample account", async () => {
     await resetDb();
     const admin = await staff("ADMIN");

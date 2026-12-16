@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { setFeedbackStatusAction } from "@/app/admin/actions";
+import { setFeedbackPublishedAction, setFeedbackStatusAction } from "@/app/admin/actions";
 import { Flash } from "@/components/flash";
 import { Badge, Button, buttonClass, Card, EmptyState, Notice, PageHeader, Stat, TimeWAT } from "@/components/ui";
 import { requireContext } from "@/lib/session";
@@ -77,6 +77,7 @@ function ResponseCard({ r, canManage }: { r: FeedbackRow; canManage: boolean }) 
           <Badge tone="info">Signed in</Badge>
         ) : null}
         {r.quoteConsent && <Badge tone="info">May be quoted</Badge>}
+        {r.published && <Badge tone="success">On /project</Badge>}
         <span className="ml-auto text-xs text-muted">
           <TimeWAT iso={r.createdAt} withDate /> · {DEVICES[r.device]}
         </span>
@@ -113,6 +114,15 @@ function ResponseCard({ r, canManage }: { r: FeedbackRow; canManage: boolean }) 
                 </Button>
               </form>
             ))}
+          {(r.published || (r.status === "COUNTED" && r.quoteConsent && (r.liked || r.improve))) && (
+            <form action={setFeedbackPublishedAction}>
+              <input type="hidden" name="id" value={r.id} />
+              <input type="hidden" name="publish" value={r.published ? "no" : "yes"} />
+              <Button type="submit" size="sm" variant={r.published ? "secondary" : "primary"}>
+                {r.published ? "Take off /project" : "Show on /project"}
+              </Button>
+            </form>
+          )}
         </div>
       )}
     </Card>
@@ -129,7 +139,7 @@ export default async function AdminFeedbackPage({ searchParams }: { searchParams
     <div>
       <PageHeader
         title="Feedback"
-        lead="Answers sent through the public form at /feedback. Totals count only responses marked Counted: mark the team's own answers as Team member and junk as Excluded. Nothing is deleted."
+        lead="Answers sent through the public form at /feedback. Totals count only responses marked Counted: mark the team's own answers as Team member and junk as Excluded. Nothing is deleted. Show on /project puts an answer on the public project page; only a Counted answer with a comment and quoting consent can be shown, and only the author's first name appears."
         actions={
           <>
             <Button href="/feedback" variant="secondary" size="sm">

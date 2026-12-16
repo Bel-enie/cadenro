@@ -7,6 +7,8 @@ import { manifest as m } from "@/lib/project/manifest";
 import { repoHref, teamMemberList } from "@/lib/project/render";
 import { EVENT_ORDER_ID, SCENARIO, at, runScenario } from "@/lib/project/scenario";
 import type { Plan } from "@/modules/planning/planner";
+import { publicFeedback, type PublicFeedback } from "@/modules/feedback";
+import { FEEDBACK_ROLES } from "@/modules/feedback/options";
 
 const description =
   "Why Team Offscript built Cadenro for OAU: the campus food problem, how verified Novac payments drive what kitchens cook, the evidence for every technical claim, and what is not proven yet.";
@@ -18,6 +20,9 @@ export const metadata: Metadata = {
   openGraph: { title: "Why we built Cadenro", description, url: "/project", type: "article" },
   twitter: { title: "Why we built Cadenro", description },
 };
+
+// The tester quotes come from the database; everything else on the page comes from the manifest.
+export const revalidate = 60;
 
 const web = { kind: "web" } as const;
 const source = (path: string) => repoHref(m, web, path);
@@ -31,14 +36,27 @@ const SECTIONS = [
   ["kitchen", "In the kitchen"],
   ["built", "What we built"],
   ["evidence", "Evidence"],
+  ["testers", "What testers said"],
   ["criteria", "Judging criteria"],
   ["limits", "Limits"],
   ["next", "What comes next"],
   ["team", "Team"],
 ] as const;
 
-export default function ProjectPage() {
+/** Published tester answers, or null when there are none or the database cannot be reached (the section is then left out). */
+async function testerFeedback(): Promise<PublicFeedback | null> {
+  try {
+    const f = await publicFeedback();
+    return f.quotes.length > 0 ? f : null;
+  } catch {
+    return null;
+  }
+}
+
+export default async function ProjectPage() {
   const scenario = runScenario();
+  const testers = await testerFeedback();
+  const sections = SECTIONS.filter(([id]) => id !== "testers" || testers);
   const claimById = new Map(m.evidence.claims.map((c) => [c.id, c]));
   return (
     <article className="pb-20">
@@ -84,7 +102,7 @@ export default function ProjectPage() {
           </div>
           <nav aria-label="On this page" className="mt-10">
             <ul className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
-              {SECTIONS.map(([id, label]) => (
+              {sections.map(([id, label]) => (
                 <li key={id}>
                   <a href={`#${id}`} className="text-muted underline-offset-4 hover:text-primary hover:underline">
                     {label}
@@ -349,6 +367,8 @@ export default function ProjectPage() {
         </Section>
 
         {/* Criteria */}
+        {testers && <TestersSection f={testers} />}
+
         <Section id="criteria" eyebrow={m.hackathon.event.name} title="The judging criteria, one by one">
           <p className="max-w-3xl text-muted">
             The challenge: &ldquo;{m.hackathon.event.theme}&rdquo; Each criterion below quotes the organisers, then says what we built
@@ -501,6 +521,47 @@ export default function ProjectPage() {
         </section>
       </div>
     </article>
+  );
+}
+
+const longDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Africa/Lagos" });
+
+function TestersSection({ f }: { f: PublicFeedback }) {
+  const { YES, MAYBE, NO } = f.wouldUse;
+  return (
+    <Section id="testers" eyebrow="Testers" title="What testers said">
+      <p className="max-w-3xl text-muted">
+        From the public <Link href="/feedback" className="underline underline-offset-4 hover:text-primary">feedback form</Link>, by people
+        outside the team who tried Cadenro in Novac test mode. It is not a survey or a pilot: anyone can answer, and the team chooses which
+        answers to show, only from people who agreed to be quoted.
+      </p>
+      <p className="mt-4 text-sm">
+        <span className="font-semibold">
+          {f.counted} {f.counted === 1 ? "answer" : "answers"} so far.
+        </span>{" "}
+        Would use Cadenro: {YES} yes, {MAYBE} maybe, {NO} no.
+        {f.overall.average !== null && ` Overall rating ${f.overall.average} out of 5, from ${f.overall.count} ${f.overall.count === 1 ? "answer" : "answers"}.`}
+      </p>
+      <ul className="mt-6 grid gap-4 md:grid-cols-2">
+        {f.quotes.map((q) => (
+          <li key={q.id} className="rounded-card border border-border bg-surface p-5">
+            <figure>
+              <blockquote className="space-y-2 text-sm leading-relaxed">
+                {q.liked && <p>“{q.liked}”</p>}
+                {q.improve && (
+                  <p className="text-muted">
+                    <span className="font-medium text-ink">What they would change: </span>“{q.improve}”
+                  </p>
+                )}
+              </blockquote>
+              <figcaption className="mt-3 text-xs text-muted">
+                {q.firstName ?? "A tester"}, {FEEDBACK_ROLES[q.role]} · {longDate(q.createdAt)}
+              </figcaption>
+            </figure>
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
