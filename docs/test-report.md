@@ -4,6 +4,17 @@
 
 Every result below was produced by actually running the command on this machine. Nothing is extrapolated. Where a scenario has no automated coverage it is listed as such.
 
+## Run of 16 December 2026, later (CI, sample kitchen access, published feedback; commits `85948da` to `a42a43a`)
+
+| Check | Result |
+|---|---|
+| GitHub Actions, `npm run judge` at `85948da` (first run) | **Failed: 234 of 235.** "converges concurrent first sign-ins for one Google account on a single user": one request answered "exists". A real race, fixed in `65281e2` (one statement reads the user and its Google identity); the test now runs five rounds |
+| GitHub Actions, `npm run judge` at `a42a43a` (run 49686920362) | **Passed: all 20 gates**, typecheck (7 s), lint (9 s), **237 of 237 tests** (21 s), all 17 claims |
+| Local, focused | `tests/integration/demo-refresh.test.ts` 4/4 (new: "gives the public sample staff accounts every sample kitchen, never a real one, and finds the kitchen paid most recently"); `feedback.test.ts` 9/9 (new: "shows on /project only answers the team chose that count, have a comment and consent, with the first name only"); `google-accounts.test.ts` passed; `npx tsc --noEmit` and `npx eslint src scripts tests` exit 0 |
+| Production build of `a42a43a` | Build log: "applied 0008_feedback_publish.sql" and "Sample staff accounts can now open 27 more kitchen membership(s)." Deployment Ready |
+| Live checks after `a42a43a` | The sample owner signs in (200) and the kitchen menu lists 10 kitchens; the homepage kitchen section links "Try the planner" to `/for-vendors#planner`; the sign-in page reads "Plan, menu, payments" and "every sample kitchen"; /project shows no tester quotes, because none is published yet |
+| Demo video | `docs/media/cadenro-demo.mp4`: 150 s, 1920 by 1080, H.264 and AAC, 24,851,051 bytes. Twelve frames inspected: sample accounts, test-mode orders and public pages only |
+
 ## Run of 16 December 2026 (feedback, team admin access, webhook, team named; commit `f3e5bc5`)
 
 | Check | Result |

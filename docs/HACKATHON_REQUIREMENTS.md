@@ -76,8 +76,9 @@ Read on 2026-12-15 from the event data the challenge page at https://build.gdgoa
 ### How to verify
 
 1. Run npm run judge: every gate and claim prints ✓ or ✕.
-2. Pay on the live app with Novac's test card and watch the order wait for Cadenro's own check before it turns paid.
-3. Read docs/NOVAC_INTEGRATION.md for the requirement-by-requirement audit against Novac's documentation.
+2. Or read the GitHub Actions runs: the same judge runs on every push to main (.github/workflows/judge.yml).
+3. Pay on the live app with Novac's test card and watch the order wait for Cadenro's own check before it turns paid.
+4. Read docs/NOVAC_INTEGRATION.md for the requirement-by-requirement audit against Novac's documentation.
 
 **What this means.** A kitchen can cook from Cadenro's paid figures without double-checking them, and a student is never charged twice or for a plate that does not exist.
 
@@ -232,12 +233,12 @@ Read on 2026-12-15 from the event data the challenge page at https://build.gdgoa
 | The problem it solves | ready | Students queue in short breaks and at night and find meals sold out; kitchens cook from guesses and lose sales or food when demand swings. |
 | Code repository | ready | https://github.com/Bel-enie/cadenro |
 | Live link | ready | https://cadenro.vercel.app |
-| Demo | needs manual verification | The live demo follows JUDGE.md and docs/DEMO_GUIDE.md; record a backup video if the submission form asks for one. |
+| Demo | ready | A 2 minute 30 second recording of the live site in Novac test mode, docs/media/cadenro-demo.mp4 (recorded 15 and 16 December 2026). The live demo follows JUDGE.md and docs/DEMO_GUIDE.md. |
 | Submitted on build.gdgoau.com before the deadline | needs manual verification | 16 December 2026, 11:59 PM WAT |
 
 ## Last verified
 
-Last checked on 2026-12-16. Checked against the code at commit f3e5bc5 (team named, feedback form, deploy-time admin grant) on 16 December 2026. Each run below names its own date and commit.
+Last checked on 2026-12-16. Checked against the code at commit f3e5bc5 (team named, feedback form, deploy-time admin grant) on 16 December 2026. GitHub Actions has run the same judge on every push since: at a42a43a, all 20 gates and 237 of 237 tests. Each run below names its own date and commit.
 
 - **Local run** (2026-12-16, commit `f3e5bc5`): `npm run judge`. All 20 gates passed: typecheck, lint, 235 of 235 tests, and all 17 claims. Recorded in [JUDGE.md](../JUDGE.md).
 - **Hosted run** (2026-12-12, commit `e3fd269`): `npm run e2e:smoke against https://cadenro.vercel.app`. 81 of 81 checks passed in Novac test mode, with a card payment made with Novac's documented test card; 2 checks that need the payment simulator were skipped. Recorded in [docs/test-report.md](test-report.md).

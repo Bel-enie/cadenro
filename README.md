@@ -4,7 +4,9 @@
 
 A student picks dishes from one campus kitchen, chooses a pickup time that still has room, and pays through **Novac**. The order counts as paid only when Cadenro has asked Novac itself; the browser's word is never enough. Paid orders become the kitchen's cooking plan. The kitchen marks each order cooking, then ready. The student collects it with a pickup code that works once, at that kitchen only. Both sides then see the same completed handover and the same ledger row.
 
-**[Live app](https://cadenro.vercel.app)** · [Why we built Cadenro](https://cadenro.vercel.app/project) · [Project overview](PROJECT.md) · [Architecture](ARCHITECTURE.md) · [Judge in 3 minutes](JUDGE.md) · [Demo script](docs/DEMO_GUIDE.md) · [Novac integration](docs/NOVAC_INTEGRATION.md) · [Decisions](docs/DECISIONS.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · Run the proof: `npm run judge`
+**[Live app](https://cadenro.vercel.app)** · [Demo video (2:30)](docs/media/cadenro-demo.mp4) · [Why we built Cadenro](https://cadenro.vercel.app/project) · [Project overview](PROJECT.md) · [Architecture](ARCHITECTURE.md) · [Judge in 3 minutes](JUDGE.md) · [Demo script](docs/DEMO_GUIDE.md) · [Novac integration](docs/NOVAC_INTEGRATION.md) · [Decisions](docs/DECISIONS.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · Run the proof: `npm run judge`
+
+[![judge](https://github.com/Bel-enie/cadenro/actions/workflows/judge.yml/badge.svg)](https://github.com/Bel-enie/cadenro/actions/workflows/judge.yml)
 
 Built by **Team Offscript** (Eniola Akingbade, team lead and an OAU student; Jayeoba Victor; David Adedeji) for the GDG OAU Builders Jam 2026. The specification documents in `docs/` use the working name "Demanova". Payments run in **Novac test mode**: no real money has moved.
 
@@ -33,7 +35,7 @@ Built by **Team Offscript** (Eniola Akingbade, team lead and an OAU student; Jay
 | Novac test payments work end to end on the live app | After each deploy, `npm run e2e:smoke` is run against https://cadenro.vercel.app: a fresh payment with Novac's documented test card is verified, cooked, collected once and written to the ledger, and a second checkout left unpaid must stay unpaid. (Before 12 December the run entered no card, so its references are not payment evidence.) Each run's reference is in `docs/test-report.md`; the evidence and the integration contract are in `docs/NOVAC_INTEGRATION.md` |
 <!-- claims:end -->
 
-`npm run judge` runs the typecheck, the lint and every test once, then prints each claim above with ✓ only if every test it names ran and passed. A renamed or deleted test fails its claim instead of passing it silently. The output of a real run is in [JUDGE.md](JUDGE.md). The claims and the tests behind each one are written once, in [PROJECT_MANIFEST.json](PROJECT_MANIFEST.json); this table, the judge and [docs/TECHNICAL_EVIDENCE.md](docs/TECHNICAL_EVIDENCE.md) all read them from there.
+`npm run judge` runs the typecheck, the lint and every test once, then prints each claim above with ✓ only if every test it names ran and passed. A renamed or deleted test fails its claim instead of passing it silently. The output of a real run is in [JUDGE.md](JUDGE.md), and GitHub Actions runs the same judge on every push to `main` ([workflow](.github/workflows/judge.yml)). The claims and the tests behind each one are written once, in [PROJECT_MANIFEST.json](PROJECT_MANIFEST.json); this table, the judge and [docs/TECHNICAL_EVIDENCE.md](docs/TECHNICAL_EVIDENCE.md) all read them from there.
 
 ## How an order moves
 
@@ -75,7 +77,7 @@ An order keeps four states apart, each in its own column with a database check: 
 
 ## Can I break it?
 
-Try it on the [live app](https://cadenro.vercel.app) with the test accounts listed on the sign-in page. [JUDGE.md](JUDGE.md) has the steps.
+Try it on the [live app](https://cadenro.vercel.app) with the test accounts listed on the sign-in page. [JUDGE.md](JUDGE.md) has the steps. The three kitchen accounts can open every sample kitchen, so an order placed at any of them can be followed to pickup.
 
 - **Collect the same order twice.** The second scan is refused as already collected (T20).
 - **Scan an order at the wrong kitchen.** It is refused as an invalid code (T19).
@@ -83,7 +85,7 @@ Try it on the [live app](https://cadenro.vercel.app) with the test accounts list
 - **Race a friend for the last portion.** One of you gets it; the other is told it is gone, and nothing is charged (T03, T04).
 - **Close the payment tab, or come back without paying.** The order never turns paid on the browser's word.
 
-Tried it? [Tell us what you think](https://cadenro.vercel.app/feedback). The form needs no account, and the team reads every answer.
+Tried it? [Tell us what you think](https://cadenro.vercel.app/feedback). The form needs no account, and the team reads every answer. Answers whose authors agreed to be quoted can appear on [/project](https://cadenro.vercel.app/project), first name only.
 
 ## Try it locally
 

@@ -3,7 +3,7 @@
   "lastVerified": {
     "date": "2026-12-16",
     "commit": "f3e5bc5",
-    "note": "Checked against the code at commit f3e5bc5 (team named, feedback form, deploy-time admin grant) on 16 December 2026. Each run below names its own date and commit.",
+    "note": "Checked against the code at commit f3e5bc5 (team named, feedback form, deploy-time admin grant) on 16 December 2026. GitHub Actions has run the same judge on every push since: at a42a43a, all 20 gates and 237 of 237 tests. Each run below names its own date and commit.",
     "judgeRun": {
       "date": "2026-12-16",
       "commit": "f3e5bc5",
@@ -1454,6 +1454,7 @@
         ],
         "howToVerify": [
           "Run npm run judge: every gate and claim prints ✓ or ✕.",
+          "Or read the GitHub Actions runs: the same judge runs on every push to main (.github/workflows/judge.yml).",
           "Pay on the live app with Novac's test card and watch the order wait for Cadenro's own check before it turns paid.",
           "Read docs/NOVAC_INTEGRATION.md for the requirement-by-requirement audit against Novac's documentation."
         ],
@@ -1628,8 +1629,8 @@
       },
       {
         "item": "Demo",
-        "status": "needs manual verification",
-        "value": "The live demo follows JUDGE.md and docs/DEMO_GUIDE.md; record a backup video if the submission form asks for one."
+        "status": "ready",
+        "value": "A 2 minute 30 second recording of the live site in Novac test mode, docs/media/cadenro-demo.mp4 (recorded 15 and 16 December 2026). The live demo follows JUDGE.md and docs/DEMO_GUIDE.md."
       },
       {
         "item": "Submitted on build.gdgoau.com before the deadline",

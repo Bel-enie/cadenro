@@ -11,7 +11,7 @@ Live app: **https://cadenro.vercel.app**. Payments run in **Novac test mode**: u
 
 ## 2. Cook it as the kitchen (about a minute)
 
-1. In a second browser or a private window, sign in as the Riverside owner (`owner@demo.cadenro.test`). You land in the kitchen workspace.
+1. In a second browser or a private window, sign in as the kitchen owner (`owner@demo.cadenro.test`). You land in the kitchen workspace of the kitchen that was paid most recently, which is yours if you just paid. The owner, kitchen and pickup accounts can open every sample kitchen; the kitchen menu at the top switches between them.
 2. The new order is in the paid figures, in **Next pickups** and in the cooking plan. The plan states its batches and, when the kitchen cannot finish in time, exactly how many paid plates are at risk.
 3. Open the order or the kitchen board: **Start preparing**, then **Mark ready**.
 
@@ -29,7 +29,7 @@ npm install
 npm run judge
 ```
 
-It needs no credential and no network: the integration tests start their own PostgreSQL. It runs the typecheck, the lint and every test once, then prints each claim from the README (kept in `PROJECT_MANIFEST.json`) with ✓ only if every test it names ran and passed. A claim with fewer matching tests than expected fails, so a renamed or deleted test cannot pass silently.
+It needs no credential and no network: the integration tests start their own PostgreSQL. GitHub Actions runs the same command on every push to `main` ([workflow](.github/workflows/judge.yml)). It runs the typecheck, the lint and every test once, then prints each claim from the README (kept in `PROJECT_MANIFEST.json`) with ✓ only if every test it names ran and passed. A claim with fewer matching tests than expected fails, so a renamed or deleted test cannot pass silently.
 
 A real run on 16 December 2026, on this repository at commit `f3e5bc5`. Every gate passed. The 20 tests added since the previous recorded run cover the feedback form, its staff view and sample-account rules, and the deploy-time admin grant. The previous runs also passed every gate: 215 of 215 tests on 15 December at commit `7b00f3f`, 201 of 201 earlier that day at `5bb4e55`, and 184 of 184 (19 gates) on 12 December at `e3fd269`.
 

@@ -50,12 +50,16 @@ What Novac's test environment does, or does not let us prove, as observed betwee
 - **Time zone is fixed to Africa/Lagos (+01:00)**; the campus has no DST, but a future multi-campus deployment would need per-vendor zones.
 - **Support is one inbox.** The address on /help and /privacy is the team lead's own email, read by the team. There is no ticketing and no agreed response time; a pilot would need a shared channel.
 - **The feedback form cannot tell people apart.** Answers are anonymous unless someone signs in or leaves a contact, and one person can answer more than once (an identical answer is refused, and each network address is limited to five an hour). The team marks its own answers as Team member by hand so they are not counted. Answers given while signed in to a public sample account are labelled as such and never credited with a verified order.
+- **Quotes on /project are chosen by the team.** Only answers that count, carry consent and have a comment can be shown, but the team picks which of those appear. The totals shown beside them cover all counted answers.
+- **The sample staff accounts are shared.** Anyone can sign in as the sample owner, kitchen or pickup account, which open all ten sample kitchens. Two visitors at once see each other's actions.
 - **Staff roles have no admin screen.** ADMIN and SUPPORT are granted with `npm run staff:grant`, or on the hosted database at deploy time from `GRANT_ADMIN_EMAILS` (only accounts that signed in with Google qualify). Revoking a role is done in the database.
 
 ## Hackathon and documentation
 
 - **"Live Novac payments."** The organisers' judging line says judges test "live Novac payments". Cadenro's payments are real calls to Novac's API in Novac's test environment, with test cards; live mode is built but locked behind pilot data, live keys and an explicit opt-in. Whether test mode meets the rule needs confirming with the organisers ([HACKATHON_REQUIREMENTS.md](HACKATHON_REQUIREMENTS.md#eligibility)).
 - **Team eligibility cannot be proven from the code.** The rules require exactly three builders and an OAU student as team lead. The README and /project name them: Eniola Akingbade (team lead, an OAU student), Jayeoba Victor and David Adedeji. Enrolment and the registration itself are confirmed on the Builders Jam portal, not here.
+- **The demo video is dated.** `docs/media/cadenro-demo.mp4` shows 231 tests (237 now) and says webhook delivery had not been observed; it has been since 15 December.
+- **On Windows, an interrupted integration run can leave a test PostgreSQL process** holding port 54330, and the next run fails to start its database. Ending the leftover process fixes it. CI on Linux has not shown this.
 - **The documents are built from one manifest.** `PROJECT.md`, the focused documents in `docs/`, the README claims table and `llms.txt` come from `PROJECT_MANIFEST.json`. `npm run docs:check` proves they match it and that every file and test it names exists; it reads test titles from the source, while `npm run judge` checks the same claims against a real test run. Prose in the hand-written documents (`ARCHITECTURE.md`, this file, `NOVAC_INTEGRATION.md`) is checked only for broken links.
 
 ## Security notes
